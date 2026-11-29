@@ -749,37 +749,41 @@ function showError(msg) { $("error").textContent = msg; $("error").hidden = fals
 let last = null; // the last result
 
 // A route picked from the Routes table: priced until the form changes.
-let pickRoute = "", resend = null, restoredPick = false;
+let pickRoute = "", restoredPick = false;
 f.addEventListener("input", () => { pickRoute = ""; });
-f.addEventListener("submit", async (e) => {
+f.addEventListener("submit", (e) => {
   e.preventDefault();
   let req;
-  // Price this route sends the request kept at submit with its route
-  // (resend), not the form rebuilt; else the form's.
-  let note;
-  if (resend) {
-    req = resend.req; note = resend.note; resend = null;
-  } else {
-    try { req = buildRequest(); } catch (err) { showError(err.message); return; }
-    // The trip as priced: what the result's buttons, note and recent
-    // trips use, whatever the form holds by the time the answer comes.
-    note = noteHeader();
-  }
-  note.req = req;
+  try { req = buildRequest(); } catch (err) { showError(err.message); return; }
+  // The trip as priced: what the result's buttons, note and recent trips
+  // use, whatever the form holds by the time the answer comes.
   const picked = restoredPick;
   restoredPick = false;
+  price(req, noteHeader(), picked);
+});
+const linkOf = (s) => location.origin + location.pathname + "#trip=" + encodeURIComponent(JSON.stringify(s));
+// The form's trip is the one priced (its pick aside, and its route file).
+function sameTrip(n) {
+  const a = { ...state() }, b = { ...n.state };
+  delete a.pick; delete b.pick;
+  return JSON.stringify(a) === JSON.stringify(b) && driven === n.driven;
+}
+// req priced; note its trip. picked: a link's or recent trip's route,
+// which may be gone (a route is a place in the trip's list).
+async function price(req, note, picked) {
+  note.req = req;
   $("go").disabled = true; $("error").hidden = true;
   try {
     const resp = await fetch("v1/carbon-cost", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
     const body = await resp.json();
-    // A link's or recent trip's route picked, no longer among the trip's
-    // routes (it is a place in their list): priced on Sootcase's, said so.
+    // A route picked, no longer among the trip's: priced on Sootcase's
+    // (or the route the form asks), said so; its link without the pick.
     if (!resp.ok && picked && req.route && /^route "/.test(body.error || "")) {
-      pickRoute = ""; delete note.state.pick;
+      if (pickRoute === req.route) pickRoute = "";
+      const s = note.state;
+      delete s.pick; note.url = linkOf(s);
       flash(T("The route picked for this trip isn't among its routes now: priced on Sootcase's."));
-      resend = { req: { ...req, route: undefined }, note };
-      setTimeout(() => f.requestSubmit(), 0);
-      return;
+      return await price({ ...req, route: s.route || undefined, alternatives: s.routes || s.route ? 3 : undefined }, note, false);
     }
     if (!resp.ok) throw new Error(body.error || resp.statusText);
     note.at = new Date();
@@ -789,7 +793,7 @@ f.addEventListener("submit", async (e) => {
   } catch (err) {
     $("out").hidden = true; showError(err.message);
   } finally { $("go").disabled = false; }
-});
+}
 
 // ---- the form's state: for links, recent trips and saved trucks
 const FIELDS = ["date", "time", "cargo_kg", "max_mass_kg", "axles", "tare_kg", "motor_axles", "motor_mass_kg", "trailer_mass_kg", "length_m", "height_m", "width_m", "adr_tunnel_code", "capacity_kg",
@@ -837,7 +841,7 @@ function remember(s = state()) {
   const label = s.country_km ? T("Km by country") + ": " + s.country_km : names.join(" → ") + (s.back ? ` → ${T("back")}` : "");
   const json = JSON.stringify(s);
   const trips = store.get("trips", []).filter((t) => JSON.stringify(t.s) !== json);
-  trips.unshift({ label: `${label} (${s.date || T("today")})` + (s.pick ? ` · ${s.pick}` : ""), s });
+  trips.unshift({ label: `${label} (${s.date || T("today")})` + (s.pick ? " · " + (s.pick === "primary" ? T("Sootcase's route") : s.pick) : ""), s });
   store.set("trips", trips.slice(0, 10));
   fillRecent();
 }
@@ -899,7 +903,7 @@ function noteHeader() {
   const truck = `${num(+f.max_mass_kg.value, 0)} kg, ${f.axles.value} ${T("axles")}, Euro ${f.euro.value}, ${T("CO2 class")} ${f.co2_class.value}`;
   const s = state();
   return { trip: `${names.join(" → ")}`, date: f.date.value, time: f.time.value, truck, state: s, names: stopNames(), driven, drivenName, rfmsStart,
-    url: location.origin + location.pathname + "#trip=" + encodeURIComponent(JSON.stringify(s)) };
+    url: linkOf(s) };
 }
 $("print").addEventListener("click", () => {
   const n = (last && lastNote) || noteHeader();
@@ -913,8 +917,12 @@ $("print").addEventListener("click", () => {
 });
 function openTrip() {
   if (!location.hash.startsWith("#trip=")) return;
-  try { setDriven(null); restore(JSON.parse(decodeURIComponent(location.hash.slice(6)))); setTimeout(() => f.requestSubmit(), 0); }
-  catch { showError(T("The link's trip couldn't be read.")); }
+  // Read first: a link that can't be read leaves the form and its route file.
+  let s = null;
+  try { s = JSON.parse(decodeURIComponent(location.hash.slice(6))); } catch {}
+  if (!s || typeof s !== "object" || Array.isArray(s)) { showError(T("The link's trip couldn't be read.")); return; }
+  try { setDriven(null); restore(s); } catch { showError(T("The link's trip couldn't be read.")); return; }
+  setTimeout(() => f.requestSubmit(), 0);
 }
 openTrip();
 // A trip link opened in this tab (only the # changes).
@@ -1132,13 +1140,11 @@ function show(r) {
       // The result's trip with this route, not the form edited since.
       b.addEventListener("click", () => {
         // The request as priced, with this route; its note and link the
-        // trip's with it (the form is left as it is).
-        if (lastNote && lastNote.req) {
-          const st = { ...lastNote.state, pick: o.id };
-          resend = { req: { ...lastNote.req, route: o.id, alternatives: 3 },
-                     note: { ...lastNote, state: st, url: location.origin + location.pathname + "#trip=" + encodeURIComponent(JSON.stringify(st)) } };
-        }
-        pickRoute = o.id; f.requestSubmit();
+        // trip's with it. The form is left as it is: the route is its pick
+        // only if it still holds that trip.
+        const n = lastNote, st = { ...n.state, pick: o.id };
+        if (sameTrip(n)) pickRoute = o.id;
+        price({ ...n.req, route: o.id, alternatives: 3 }, { ...n, state: st, url: linkOf(st) }, false);
       });
       td.append(b);
     }

@@ -103,6 +103,9 @@ line here, so the next change is checked for it.
 - Each input or output the change touches has a case in
   `tools/web/test_page.cjs`.
 - A result's buttons, links and note act on the trip as priced (the
-  request kept at submit), not on the form edited since.
+  request kept at submit), not on the form edited since. They price
+  without the form's validation and leave nothing behind for the next
+  Calculate: the form takes a route picked only while it holds that trip.
+- A link or recent trip that can't be read leaves the form as it is.
 - A value a file filled is replaced by the next file's, never one typed;
   every string shown goes through T() and has its seven translations.

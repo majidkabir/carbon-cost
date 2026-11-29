@@ -395,6 +395,80 @@ async function reviewed() {
     w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(s)); await tick(); await tick();
     check(sent.length === 2 && sent[0].route === "alt2" && sent[1].route === undefined, "a stale route pick: " + JSON.stringify(sent.map((q) => q.route)));
   }
+  { // fourth review: Price this route on a form made invalid since, then fixed
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) { sent.push(JSON.parse(o.body)); return { json: { ...RESULT, routes } }; } return null; }), f = form(w);
+    const edit = (k, v) => { f(k).value = v; f(k).dispatchEvent(new w.Event("input", { bubbles: true })); };
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; submit(w); await tick();
+    edit("cargo_kg", "0"); edit("to", "DEMUC");
+    w.document.querySelector("#routelines button").click(); await tick();
+    check(sent.length === 2 && sent[1].route === "alt1" && sent[1].to.code === "DEBER", "price this route, form invalid: " + JSON.stringify(sent.map((q) => [q.to, q.route])));
+    check(w.eval("pickRoute") === "" && w.eval("state()").pick === undefined, "an edited form takes no pick: " + w.eval("pickRoute"));
+    edit("cargo_kg", "15000"); submit(w); await tick();
+    const q = sent.at(-1);
+    check(q.to.code === "DEMUC" && q.cargo_kg === 15000 && q.route === undefined, "calculate after: " + JSON.stringify([q.to, q.cargo_kg, q.route]));
+    // the form as priced: the route is its pick
+    w.document.querySelector("#routelines button").click(); await tick();
+    check(w.eval("pickRoute") === "alt1" && sent.at(-1).to.code === "DEMUC", "the form as priced takes the pick: " + w.eval("pickRoute"));
+  }
+  { // a stale pick: the result's link without it; no routes table asked if none was
+    const sent = [];
+    const w = new JSDOM(html, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = async (u, o) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        if (String(u).endsWith("v1/carbon-cost")) sent.push(q);
+        const bad = String(u).endsWith("v1/carbon-cost") && q.route;
+        return { ok: !bad, status: bad ? 400 : 200, headers: { get: () => null }, json: async () => bad ? { error: 'route "alt2": this trip\'s routes are primary' } : RESULT, text: async () => "" };
+      };
+      win.print = () => {};
+    } }).window;
+    const s = JSON.parse(w.eval("JSON.stringify(state())")); s.from = { v: "DEHAM" }; s.to = { v: "DEBER" }; s.pick = "alt2"; s.routes = false;
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(s)); await tick(); await tick();
+    const st = JSON.parse(decodeURIComponent(w.eval("lastNote.url").split("#trip=")[1]));
+    check(sent.length === 2 && st.pick === undefined && sent[1].alternatives === undefined, "stale pick's link: " + JSON.stringify([sent.length, st.pick, sent[1] && sent[1].alternatives]));
+    check(w.document.getElementById("flash").textContent.includes("isn't among its routes"), "stale pick said: " + w.document.getElementById("flash").textContent);
+  }
+  { // a broken link keeps the route file; a recent trip drops it
+    const gpx = `<gpx><trk><trkseg><trkpt lat="55.6" lon="12.5"/><trkpt lat="54.5" lon="11.2"/></trkseg></trk></gpx>`;
+    const w = page(), f = form(w);
+    await load(w, [{ name: "d.gpx", text: async () => gpx }]);
+    w.location.hash = "#trip=%7Bbad"; await tick();
+    check(w.eval("driven") !== null && !w.document.getElementById("error").hidden, "broken link: route file " + (w.eval("driven") ? "kept" : "dropped"));
+    const s = JSON.parse(w.eval("JSON.stringify(state())"));
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "x", s }])); w.eval("fillRecent()");
+    const sel = w.document.getElementById("recent"); sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
+    check(w.eval("driven") === null, "recent trip: route file dropped");
+    void f;
+  }
+  { // state(): the clock time beside an rFMS start left out; a typed one kept
+    const w = page(), f = form(w);
+    await load(w, [{ name: "a.json", text: async () => rfms(100000) }]);
+    f("time").value = "08:00";
+    check(w.eval("state()").time === undefined, "time beside an rFMS start: " + w.eval("state()").time);
+    f("time").dispatchEvent(new w.Event("input", { bubbles: true }));
+    check(w.eval("state()").time === "08:00", "a typed time: " + w.eval("state()").time);
+  }
+  { // recent trip label: Sootcase's route translated
+    const w = new JSDOM(html, { url: "http://localhost/?lang=de", runScripts: "dangerously", pretendToBeVisual: true }).window;
+    w.eval('{ const s = state(); s.from = { v: "DEHAM" }; s.to = { v: "DEBER" }; s.pick = "primary"; remember(s); }');
+    const l = JSON.parse(w.localStorage.getItem("carbon-cost.trips"))[0].label;
+    check(l.endsWith("· " + w.eval('T("Sootcase\'s route")')) && !l.includes("primary"), "de label: " + l);
+  }
+  { // Price this route with rFMS readings and no positions: kWh and start resent, no path
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) { sent.push(JSON.parse(o.body)); return { json: { ...RESULT, routes } }; } return null; }), f = form(w);
+    const nopos = JSON.stringify({ vehicleStatusResponse: { vehicleStatuses: [
+      { vin: "V1", createdDateTime: "2026-11-03T05:00:00Z", totalElectricEnergyUsed: 0 }, { vin: "V1", createdDateTime: "2026-11-03T10:00:00Z", totalElectricEnergyUsed: 300000 }] } });
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true;
+    await load(w, [{ name: "n.json", text: async () => nopos }]);
+    submit(w); await tick();
+    f("to").value = "DEMUC"; f("to").dispatchEvent(new w.Event("input", { bubbles: true }));
+    w.document.querySelector("#routelines button").click(); await tick();
+    const q = sent.at(-1);
+    check(q.path === undefined && q.electricity_kwh === 300 && q.date === "2026-11-03T05:00:00.000Z" && q.route === "alt1" && q.to.code === "DEBER", "rFMS without positions, resent: " + JSON.stringify(q));
+  }
   { // downloads with a BOM; the counter error translated
     const blobs = [];
     const w = page((u) => u.includes("/csv") ? { text: "order;from;to;error\nA-1;DEHAM;DEBER;\n" } : null);

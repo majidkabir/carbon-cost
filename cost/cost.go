@@ -1414,9 +1414,6 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 			return Response{}, err
 		}
 	}
-	if hasFerry {
-		out.Missing = append(out.Missing, p.faresUnknown(res, fd, set)...)
-	}
 
 	// ETS2 on road fuel from 2028: on the share of the road km driven
 	// from then (by the passage times; else the trip's date decides).
@@ -1489,7 +1486,11 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	if err := p.priceZones(set, route); err != nil {
 		return Response{}, err
 	}
-	out.Missing = append(out.Missing, lapsed(set, req, &out, route, out.Trip.FuelL, date)...)
+	spans := p.fareSpans
+	out.Missing = append(out.Missing, lapsed(set, req, &out, route, out.Trip.FuelL, date, &spans)...)
+	if hasFerry {
+		out.Missing = append(out.Missing, p.faresUnknown(res, fd, set, route, spans)...)
+	}
 	out.Complete = len(out.Missing) == 0
 	for i := range out.Missing {
 		out.Missing[i].Text = out.Missing[i].Message()
@@ -1754,11 +1755,13 @@ func ferryParts(res sootcase.Result, fd *ferries.Data, req Request) []ferryPart 
 	return out
 }
 
-// faresUnknown are the crossings the trip takes whose fares this tool has
-// no table for, in force or not (no fare table has stations at both of
-// their terminals), or whose table in force the route didn't match (its
-// ports off the route given).
-func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tariffs.Set) []Missing {
+// faresUnknown are the ferry parts of the trip with no fare: no ticket of
+// a fare table priced over them nor said missing (spans: the km along the
+// trip of those tickets, entry to exit). A part is a ticket's when they
+// overlap by half the shorter: a port out on the ferry line (Faaborg's,
+// 4.3 km), not two objects of one port (0 km) nor a ticket of another
+// ferry on the leg.
+func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tariffs.Set, route *track, spans [][2]float64) []Missing {
 	// A fare table's ports may be out on the ferry line, a few km from the
 	// terminal (Samsø Rederi's Hou, 5.8 km; Bornholmslinjen's Rønne, 3.9).
 	const portKm = 8
@@ -1772,8 +1775,40 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		}
 		return false
 	}
-	passed := func(t ferries.Point) bool {
-		return slices.ContainsFunc(pr.fareAt, func(q rates.Place) bool { return haversine(t.Lat, t.Lon, q.Lat, q.Lon) <= portKm })
+	// Each leg's start along the trip and its path km per km of Sootcase's
+	// (the parts' km are Sootcase's).
+	starts := make([]float64, len(res.Legs))
+	scale := make([]float64, len(res.Legs))
+	at := 0
+	for i, l := range res.Legs {
+		scale[i] = 1
+		if n := len(l.Path); n >= 2 && at+n <= len(route.cum) {
+			starts[i] = route.cum[at]
+			if km := route.cum[at+n-1] - route.cum[at]; l.DistanceKm > 0 && km > 0 {
+				scale[i] = km / l.DistanceKm
+			}
+		}
+		at += len(l.Path)
+	}
+	ticketed := func(p ferryPart) bool {
+		if len(res.Legs[p.leg].Path) < 2 {
+			return false
+		}
+		pos := p.pos // the crossing's boarding place on the path; else Sootcase's km
+		if p.crossing == nil {
+			pos *= scale[p.leg]
+		}
+		a := starts[p.leg] + pos
+		z := a + p.km*scale[p.leg]
+		for _, s := range spans {
+			if s[1]-s[0] < 0.3 {
+				continue
+			}
+			if o := math.Min(z, s[1]) - math.Max(a, s[0]); o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0]) {
+				return true
+			}
+		}
+		return false
 	}
 	var out []Missing
 	nth := map[int]int{}
@@ -1781,15 +1816,13 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		c := p.crossing
 		k := nth[p.leg]
 		nth[p.leg]++
+		if ticketed(p) {
+			continue
+		}
+		l := res.Legs[p.leg]
 		if c == nil {
 			// A crossing ferries/data doesn't know (Sardinia's, Corsica's,
-			// the Baltic's): its fare isn't priced either, unless a fare
-			// table has it (Langelandslinjen's, Norway's: two of its ports
-			// on this leg, as far apart along it as the part is long).
-			l := res.Legs[p.leg]
-			if fareTableOn(l.Path, p.km, set) {
-				continue // priced, or its table's end or start says so (lapsed)
-			}
+			// the Baltic's), or one whose table has no fare for the truck.
 			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
 			for _, cs := range l.CountrySections {
 				if !cs.Ferry && cs.FromKm <= p.pos+0.5 {
@@ -1803,66 +1836,40 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 			if what == "" {
 				what = fmt.Sprintf("the crossing of %.0f km from %s", p.km, m.Area)
 			}
-			pr.note("Ferry: %s isn't a crossing this tool knows, so its fare isn't priced.", what)
+			pr.note("Ferry: %s: no fare table here prices it for this truck, so its fare isn't priced.", what)
 			if !slices.Contains(out, m) {
 				out = append(out, m)
 			}
 			continue
 		}
-		known, inForce := false, false
+		known, inForce, liable := false, false, false
 		for _, ds := range set.All {
 			if ferry := false; ds.Kind == tariffs.Crossings && ds.Ext("ferry", &ferry) && ferry && near(c.Terminals[0], ds) && near(c.Terminals[1], ds) {
 				known = true
-				inForce = inForce || ds.Covers(pr.date)
+				if ds.Covers(pr.date) {
+					inForce = true
+					ok, err := ds.Liable(pr.vehicle)
+					liable = liable || ok && err == nil
+				}
 			}
 		}
 		m := Missing{Area: c.Terminals[0].Country, Charge: FerryFare, Name: c.Name, Reason: "no_table"}
-		if known && inForce && !(passed(c.Terminals[0]) && passed(c.Terminals[1])) {
+		switch {
+		case known && inForce && liable:
 			// Its fare table's ports are off the route given (a path off
 			// the ferry line).
 			m.Reason = "unpriced"
 			pr.note("Ferry: %s: the route doesn't pass its fare table's ports, so the fare isn't priced; give the route along the ferry line.", c.Name)
-		} else if known {
-			continue
+		case known && inForce:
+			pr.note("Ferry: %s: its fare table has no fare for this truck, so the fare isn't priced.", c.Name)
+		default:
+			pr.note("Ferry: %s: no fare table here prices it for this truck, so its fare isn't priced.", c.Name)
 		}
 		if !slices.Contains(out, m) {
 			out = append(out, m)
 		}
 	}
 	return out
-}
-
-// fareTableOn says whether a ferry part of km on a leg's path is a
-// crossing of a fare table, in force or not: two of its ports on the path,
-// as far apart along it as the part is long (within 2 km or 30%), as
-// etsInFare and ferryParts match them.
-func fareTableOn(path [][2]float64, km float64, set *tariffs.Set) bool {
-	if set == nil || len(path) < 2 {
-		return false
-	}
-	tr := newTrack(path)
-	for _, ds := range set.All {
-		if ferry := false; ds.Kind != tariffs.Crossings || !ds.Ext("ferry", &ferry) || !ferry {
-			continue
-		}
-		var at []float64
-		for _, o := range ds.Objects() {
-			for _, q := range pointsOf(o) {
-				if pos, dist, _ := tr.project(q); dist <= 3 {
-					at = append(at, pos)
-					break
-				}
-			}
-		}
-		for i := range at {
-			for j := i + 1; j < len(at); j++ {
-				if along := math.Abs(at[j] - at[i]); math.Abs(km-along) <= math.Max(2, 0.3*along) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 // etsInFare says whether a ferry part of km on a leg's path is a crossing
@@ -2277,7 +2284,7 @@ func opName(op string) string {
 // here yet, or a scheme whose first rates here start after the day. Each
 // such table, priced on its last (or first) day, says whether the route
 // would pay it.
-func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL float64, date time.Time) []Missing {
+func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL float64, date time.Time, spans *[][2]float64) []Missing {
 	var ms []Missing
 	for _, kind := range []string{tariffs.Crossings, tariffs.Zone, tariffs.FuelCO2} {
 		type gap struct {
@@ -2334,6 +2341,9 @@ func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL fl
 					m = Missing{Area: ds.Area(), Charge: charge, Name: ds.Name, Reason: "before_table", Starts: ds.ValidFrom}
 				}
 				ms = append(ms, m)
+				if spans != nil && charge == FerryFare {
+					*spans = append(*spans, p.fareSpans...)
+				}
 			}
 		}
 	}

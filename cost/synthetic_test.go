@@ -409,7 +409,7 @@ func TestLapsedFuelCO2(t *testing.T) {
 	day := time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC)
 	for _, at := range []string{"08:00", ""} {
 		req := Request{Time: at, origin: "CZ", spans: map[string][][2]float64{"CZ": {{0, 1700}}, "DE": {{1700, 1900}}}}
-		ms := lapsed(all(t), req, &Response{CountryKm: map[string]float64{"CZ": 1700, "DE": 200}}, &track{}, 300, day)
+		ms := lapsed(all(t), req, &Response{CountryKm: map[string]float64{"CZ": 1700, "DE": 200}}, &track{}, 300, day, nil)
 		if !slices.ContainsFunc(ms, func(m Missing) bool { return m.Area == "DE" && m.Charge == FuelCO2 && m.Reason == "ended" }) {
 			t.Errorf("time %q: %+v; want DE's CO2 price on diesel ended", at, ms)
 		}

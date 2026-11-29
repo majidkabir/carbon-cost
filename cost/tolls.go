@@ -134,8 +134,9 @@ type pricer struct {
 	// set has the other versions of a scheme, for a use the trip reaches
 	// after its table's last day (nil: none are looked for).
 	set *tariffs.Set
-	// fareAt are the places of the fare tables' ports the route passed.
-	fareAt []rates.Place
+	// fareSpans are the km along the trip, entry to exit, of each ferry
+	// ticket priced or said missing (a truck field, its table's days).
+	fareSpans [][2]float64
 	// shared are the days of shared vignettes paid so far: group, day,
 	// the area charged.
 	shared map[string]map[string]string

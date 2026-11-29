@@ -26,6 +26,10 @@ line here, so the next change is checked for it.
 - A part of the trip no table matches (a crossing ferries/data doesn't
   know) is missing, not free; a "days unknown" or "needs time" is only
   where another count or hour would cost something else.
+- A part counts as priced only by what pricing did on it (a ticket over
+  it), never by geometry alone (ports near the route); each ferry part
+  has a fare line or a fare missing, never both nor neither, for a van
+  and on days before and after its table too.
 - What a price already holds (the CO2 tax in a diesel price) is taken on
   the price's own day, not the trip's.
 

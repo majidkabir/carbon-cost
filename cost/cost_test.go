@@ -4036,6 +4036,117 @@ func TestDanishFerries(t *testing.T) {
 	if n != 1 || r.Complete || !slices.ContainsFunc(r.Lines, func(l Line) bool { return strings.Contains(l.Section, "Ærøfærgerne") }) {
 		t.Errorf("Skarø-Svendborg then Svendborg-Ærøskøbing: %d fares missing, complete %v, lines %v", n, r.Complete, r.Lines)
 	}
+	// Each ferry part has its fare or a fare missing, never both nor neither
+	// (fourth review, 29 November 2026: fareTableOn took a part as priced
+	// by any two of a table's ports on the leg, or a fare table's crossing
+	// for a van it doesn't price; and one with a port out on the line as
+	// also missing).
+	fares := func(name string, legs []sootcase.LegResult, tr rates.Truck, wantLines, wantMissing int) {
+		t.Helper()
+		r, err := Price(sootcase.Result{Legs: legs}, all(t), Request{CargoKg: 1000, Truck: tr}, d26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines, missing := 0, 0
+		for _, l := range r.Lines {
+			if l.Charge == FerryFare {
+				lines++
+			}
+		}
+		for _, m := range r.Missing {
+			if m.Charge == FerryFare {
+				missing++
+			}
+		}
+		if lines != wantLines || missing != wantMissing || r.Complete != (wantMissing == 0) {
+			t.Errorf("%s: %d fare lines, %d missing (complete %v); want %d, %d: %+v %v", name, lines, missing, r.Complete, wantLines, wantMissing, r.Missing, r.Notes)
+		}
+	}
+	part := func(path [][2]float64, kinds ...any) sootcase.LegResult {
+		l := sootcase.LegResult{CountryKm: map[string]float64{"DK": 0}, Path: path}
+		for i := 0; i < len(kinds); i += 2 {
+			km := kinds[i+1].(float64)
+			l.Parts = append(l.Parts, sootcase.Part{Kind: kinds[i].(string), DistanceKm: km, TTWKg: km})
+			l.DistanceKm += km
+		}
+		l.CountryKm["DK"] = l.DistanceKm
+		return l
+	}
+	fares("Faaborg-Søby, its port 4.3 km out on the line", []sootcase.LegResult{part(faaborg, "ferry", 16.8, "road", 0.4)}, truck40, 1, 0)
+	fares("Hou-Sælvig, its port 5.8 km out", []sootcase.LegResult{part(hou, "road", 0.5, "ferry", 19.5, "road", 0.6)}, truck40, 1, 0)
+	van := rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: 6, CO2Class: 1}
+	fares("a van on Svendborg-Ærøskøbing (fares for trucks only)", []sootcase.LegResult{part(aeroeskoebing, "road", 0.8, "ferry", 21.7, "road", 0.6)}, van, 0, 1)
+	// A crossing no table has, 17 km, far from Svendborg-Ærøskøbing on the
+	// same leg.
+	other := [][2]float64{{11.60, 55.30}, {11.62, 55.31}, {11.88, 55.31}, {11.90, 55.30}}
+	fares("an unknown 17 km crossing, then Svendborg-Ærøskøbing", []sootcase.LegResult{part(append(slices.Clone(other), aeroeskoebing...), "road", 1.3, "ferry", 17.0, "road", 60.0, "ferry", 21.7, "road", 0.6)}, truck40, 1, 1)
+	// Out and back on one leg, turning by Ærøskøbing's port: two tickets,
+	// or one and one missing; not one alone.
+	var rev [][2]float64
+	for i := len(aeroeskoebing) - 1; i >= 0; i-- {
+		rev = append(rev, aeroeskoebing[i])
+	}
+	r, err = Price(sootcase.Result{Legs: []sootcase.LegResult{part(append(slices.Clone(aeroeskoebing), rev...), "road", 0.8, "ferry", 21.7, "road", 1.2, "ferry", 21.7, "road", 0.8)}}, all(t), Request{CargoKg: 1000, Truck: truck40}, d26)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(slices.DeleteFunc(slices.Clone(r.Lines), func(l Line) bool { return l.Charge != FerryFare })); n < 2 && r.Complete {
+		t.Errorf("out and back by Ærøskøbing: %d fare lines and complete", n)
+	}
+	// Through Glückstadt's port (the Elbe ferry's, its two objects there
+	// 0 km apart), then a 1.8 km crossing no table has: missing.
+	gl := [][2]float64{{9.40, 53.80}, {9.398622, 53.793962}, {9.39, 53.78}, {8.48, 53.33}, {8.455, 53.33}}
+	fares("past Glückstadt, then an unknown 1.8 km ferry", []sootcase.LegResult{part(gl, "road", 70.0, "ferry", 1.8)}, truck40, 0, 1)
+	// The invariant over every Danish crossing above as Sootcase's ferry
+	// part, for a truck and a van, on days in force, before and after:
+	// a fare line or a fare missing, not a line and "no_table"/"unpriced".
+	for _, path := range [][][2]float64{kalundborg, fynshav, nordby, tars, aarhus, ebeltoft, hou, aeroeskoebing, faaborg, soeby, marstal} {
+		km := 0.0
+		for i := 1; i < len(path); i++ {
+			km += haversine(path[i-1][1], path[i-1][0], path[i][1], path[i][0])
+		}
+		for _, tr := range []rates.Truck{truck40, van, length(18.75)} {
+			for _, day := range []time.Time{d26, d27, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), time.Date(2028, 6, 1, 0, 0, 0, 0, time.UTC)} {
+				r, err := Price(sootcase.Result{Legs: []sootcase.LegResult{part(path, "ferry", km)}}, all(t), Request{CargoKg: 1000, Truck: tr}, day)
+				if err != nil {
+					t.Fatal(err)
+				}
+				lines, unknown, other := 0, 0, 0
+				for _, l := range r.Lines {
+					if l.Charge == FerryFare {
+						lines++
+					}
+				}
+				for _, m := range r.Missing {
+					if m.Charge == FerryFare && (m.Reason == "no_table" || m.Reason == "unpriced") {
+						unknown++
+					} else if m.Charge == FerryFare {
+						other++
+					}
+				}
+				if lines+unknown+other == 0 || lines > 0 && unknown > 0 {
+					t.Errorf("ferry %v, %d kg, %s: %d fare lines, %d unknown, %d other missing: %+v", path[1], tr.MaxMassKg, day.Format(time.DateOnly), lines, unknown, other, r.Missing)
+				}
+			}
+		}
+	}
+	// Świnoujście–Ystad (in ferries/data; POLSCA's Świnoujście points 19.6
+	// km out on the line, beyond the 8 km "known" reach): priced, and not
+	// also missing.
+	fd, err := ferries.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	swi := sootcase.LegResult{DistanceKm: 178, CountryKm: map[string]float64{"PL": 1, "SE": 1}, RouteParts: map[string]float64{"ferry": 176},
+		Path:  [][2]float64{{14.26, 53.895}, {14.256932, 53.899698}, {14.235081, 54.075278}, {13.796019, 55.396026}, {13.828656, 55.424858}, {13.83, 55.43}},
+		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 1}, {Kind: "ferry", DistanceKm: 176, TTWKg: 500}, {Kind: "road", DistanceKm: 1}}}
+	r, err = PriceWith(sootcase.Result{Legs: []sootcase.LegResult{swi}}, all(t), &fd, Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"PLN": 4.25, "SEK": 11.5}}, d26)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(r.Lines, func(l Line) bool { return l.Charge == FerryFare }) || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }) {
+		t.Errorf("Świnoujście-Ystad: lines %v, missing %+v", r.Lines, r.Missing)
+	}
 	// Halhjem–Sandvikvåg (Norway's table, a crossing ferries/data hasn't):
 	// priced in 2026; in 2027, its table ended, "ended" only, not also
 	// "no_table".
@@ -4148,7 +4259,7 @@ func TestMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Missing{Area: "IT", Charge: FerryFare, Name: "Livorno – Olbia", Reason: "no_table"}); r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { m.Text = ""; return m == want }) || !hasNote(r, "Livorno – Olbia isn't a crossing this tool knows") {
+	if want := (Missing{Area: "IT", Charge: FerryFare, Name: "Livorno – Olbia", Reason: "no_table"}); r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { m.Text = ""; return m == want }) || !hasNote(r, "Livorno – Olbia: no fare table here prices it for this truck") {
 		t.Errorf("Livorno–Olbia: complete %v, missing %+v, notes %v", r.Complete, r.Missing, r.Notes)
 	}
 	// Austria's GO-Maut table for 2026 ends on 31 December 2026, and

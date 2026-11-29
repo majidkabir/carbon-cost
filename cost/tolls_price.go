@@ -1298,6 +1298,13 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 			}
 		}
 	}
+	ferry := false
+	ds.Ext("ferry", &ferry)
+	span := func(u sysMatch) {
+		if ferry {
+			p.fareSpans = append(p.fareSpans, [2]float64{u.use.from, u.use.from + u.use.km})
+		}
+	}
 	for _, u := range sm.uses {
 		ch := u.sys.ch
 		free := freeClass(ch)
@@ -1328,9 +1335,11 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 				p.note("%s: %s from %s to %s not priced. Give truck.capacity_kg (the load capacity: the semi-trailer's for a tractor with semi-trailer): the fare goes by it.",
 					country, ch.Name, u.use.entry.Name, u.use.exit.Name)
 				p.missing(Missing{Area: ds.Area(), Charge: u.meta.charge, Name: ds.Name, Reason: "needs_truck_field"})
+				span(u)
 				continue
 			}
 			if day := u.at.Format(time.DateOnly); !u.at.IsZero() && (day < ds.ValidFrom || ds.ValidTo != "" && day > ds.ValidTo) {
+				span(u)
 				continue // reached after the table's last day: missing, "ended"
 			}
 			group := p.groupOf(ds, ch)
@@ -1340,6 +1349,7 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 			p.note("%s: %s has no price from %s to %s for group %s.", country, ch.Name, u.use.entry.Name, u.use.exit.Name, group)
 			continue
 		}
+		span(u)
 		var names []string
 		for _, n := range l.Notes {
 			if strings.HasPrefix(n, "discount ") {
@@ -1734,9 +1744,6 @@ func (p *pricer) priceCrossing(ds *tariffs.Dataset, route *track) error {
 		for i := range b.events {
 			if m, ok := b.events[i].Ref.(*lineMeta); ok && m.charge == RoadToll {
 				m.charge = FerryFare
-			}
-			if o := ds.Object(b.events[i].Object); o != nil {
-				p.fareAt = append(p.fareAt, pointsOf(o)...)
 			}
 		}
 	}

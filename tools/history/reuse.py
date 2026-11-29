@@ -30,7 +30,9 @@ def stale(entry, now):
 
 def main(sources, out, prev, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    ids = {s["id"]: s["url"] for s in json.load(open(sources, encoding="utf-8"))["sources"]}
+    srcs = json.load(open(sources, encoding="utf-8"))["sources"]
+    ids = {s["id"]: s["url"] for s in srcs}
+    expect = {s["id"]: s.get("expect", []) for s in srcs}
     man = json.load(open(os.path.join(out, "manifest.json")))
     try:
         old = {f["file"]: f for f in json.load(open(os.path.join(prev, "manifest.json")))["files"]}
@@ -41,6 +43,10 @@ def main(sources, out, prev, now=None):
         if any(f.startswith(sid + ".") and v.get("status") == 200 for f, v in cur.items()):
             continue
         hit = [v for f, v in old.items() if f.startswith(sid + ".") and v.get("status") == 200 and v.get("url") == url]
+        # Not a copy without what the source expects (a bot check's page
+        # saved with 200): it would be kept run after run.
+        held = lambda f: all(x.encode() in open(os.path.join(prev, f), "rb").read() for x in expect.get(sid, []))
+        hit = [v for v in hit if os.path.exists(os.path.join(prev, v["file"])) and held(v["file"])]
         if not hit:
             continue
         for p in glob.glob(os.path.join(out, sid + ".*")):

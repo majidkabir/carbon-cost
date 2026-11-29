@@ -157,11 +157,16 @@ def test_sources_missing():
     end, London's bank holidays), and London's other zone is still built."""
     import es_ap68, gb_london
     d = tempfile.mkdtemp()
+    # Without the workflow's copy, the one read in Chrome gives the end.
+    assert es_ap68.concession_end(d) == ("2026-11-10", "2026-02-23"), es_ap68.concession_end(d)
+    real_browser, es_ap68.BROWSER = es_ap68.BROWSER, d
     try:
         es_ap68.main(d, d)
         raise AssertionError("AP-68 built without its concession's end")
     except SystemExit:
         pass
+    finally:
+        es_ap68.BROWSER = real_browser
     for f in ("gb-tfl-cc.html", "gb-gazette-cc-2026.html", "gb-london-ccz-osm.json"):
         open(os.path.join(d, f), "w").write("")
     lez = []
@@ -226,6 +231,36 @@ def test_check_browser_fr():
         os.rmdir(d)
 
 
+def test_reuse_expect():
+    """A failed fetch reuses the last run's copy only if it holds what the
+    source expects: a bot check's page saved with 200 (IMT's, 29 November
+    2026) isn't kept run after run; and pt.py stops on such a page."""
+    sys.path.insert(0, os.path.join(here, "history"))
+    import reuse, pt
+    for body, kept in (("<p>Taxas de Portagem de 2026</p>", True), ("<script>setTimeout(reload, 5000)</script>", False)):
+        d = tempfile.mkdtemp()
+        out, prev = os.path.join(d, "out"), os.path.join(d, "prev")
+        os.makedirs(out), os.makedirs(prev)
+        src = os.path.join(d, "sources.json")
+        json.dump({"sources": [{"id": "pt-imt-taxas", "url": "u", "expect": ["Taxas de Portagem de"]}]}, open(src, "w"))
+        json.dump({"files": [{"file": "pt-imt-taxas.html", "url": "u", "status": 0}]}, open(os.path.join(out, "manifest.json"), "w"))
+        json.dump({"files": [{"file": "pt-imt-taxas.html", "url": "u", "status": 200, "fetched": "2026-11-28T09:00:00Z"}]}, open(os.path.join(prev, "manifest.json"), "w"))
+        open(os.path.join(prev, "pt-imt-taxas.html"), "w").write(body)
+        with contextlib.redirect_stdout(io.StringIO()):
+            reuse.main(src, out, prev)
+        assert os.path.exists(os.path.join(out, "pt-imt-taxas.html")) == kept, body
+        if not kept:
+            open(os.path.join(out, "pt-imt-taxas.html"), "w").write(body)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    pt.main(out, out)
+                raise AssertionError("pt.py built from a bot check's page")
+            except SystemExit as e:
+                assert "Taxas de Portagem" in str(e), e
+        import shutil
+        shutil.rmtree(d)
+
+
 if __name__ == "__main__":
     test_hu()
     test_fr()
@@ -235,4 +270,5 @@ if __name__ == "__main__":
     test_es()
     test_sources_missing()
     test_check_browser_fr()
+    test_reuse_expect()
     print("test_next_year: ok")

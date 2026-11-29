@@ -57,6 +57,7 @@ def tables(text):
     return out
 
 
+BROWSER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser")
 ES_MONTHS = {m: i + 1 for i, m in enumerate(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"])}
 
 
@@ -65,10 +66,16 @@ def concession_end(fetched):
     its answer to the Congreso (es-ap68-concession-end.txt: "se gestiona,
     actualmente y hasta el 10 de noviembre de 2026, a través de un contrato
     de concesión"; "Madrid, 23 de febrero de 2026"); None if not fetched."""
-    p = os.path.join(fetched, "es-ap68-concession-end.txt")
-    if not os.path.exists(p):
+    # The workflow's copy; else the one read in Chrome (congreso.es
+    # answers the workflow 403).
+    t = ""
+    for p in (os.path.join(fetched, "es-ap68-concession-end.txt"), os.path.join(BROWSER, "es-ap68-concession-end.txt")):
+        if os.path.exists(p):
+            t = re.sub(r"\s+", " ", open(p, encoding="utf-8", errors="replace").read())
+            if "a través de un contrato de concesión" in t:
+                break
+    if not t:
         return None
-    t = re.sub(r"\s+", " ", open(p, encoding="utf-8", errors="replace").read())
     end = re.search(r"actualmente y hasta el (\d{1,2}) de (\w+) de (\d{4}),? a través de un contrato de concesión", t)
     said = re.search(r"Madrid, (\d{1,2}) de (\w+) de (\d{4})", t)
     if not end or not said or end.group(2) not in ES_MONTHS or said.group(2) not in ES_MONTHS:
@@ -165,7 +172,8 @@ def main(fetched, out, year=None):
                 + (f", {', '.join(label(s) for s in sorted(filled, key=ORDER.index))} by elimination (the only numbered junction between their neighbours)" if filled else "")
                 + ", Bilbao and Zaragoza at the motorway's ends"
                 + (f"; not placed: {', '.join(label(s) for s in miss)}" if miss else "") + ". Bilbao's service area – Arrigorriaga-Bilbao ramp isn't built."
-                + f" The concession runs to {end} (the Government's answer to the Congreso of {said}); after it each administration manages its sections, whose tolls aren't here."),
+                + f" The concession runs to {end} (the Government's answer to the Congreso of {said}); after it the State's sections (La Rioja and Aragón) are free"
+                + " and Bizkaia's, Araba's and Navarra's are their administrations', whose tolls aren't here."),
         "sources": [{"title": f"Ministerio de Transportes: peajes vigentes AP-68 {year}", "url": f"https://cdn.transportes.gob.es/portal-web-transportes/carreteras/nuestrared/autopistaspeaje/peajes-actuales/autopista-ap-68,-bilbao---zaragoza-{year}.pdf"},
                     {"title": f"Congreso de los Diputados: the Government's answer on the AP-68 concession ({said})", "url": "https://www.congreso.es/l15p/e10/e_0102096_n_000.pdf"},
                     {"title": "OpenStreetMap (Overpass API): AP-68 carriageways, junctions and signposted links", "url": "https://www.openstreetmap.org/"}],

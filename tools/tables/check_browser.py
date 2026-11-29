@@ -21,6 +21,7 @@ RULES = {
     "al-g2infra": (None, 92),            # G2 Infra's price list, no date           # tariff under review (concessionaire asked for a rise in Oct 2026)
     "at-nehg-10": ("01-01", 366),      # NEHG prices by calendar year
     "be-liefkenshoek": ("12-01", 366),  # next year's tariffs appear before 1 January
+    "es-ap68-concession-end": (None, 3650),  # the Government's answer of 23 February 2026: it doesn't change
     "de-warnow-mauthvo": ("10-15", 366),  # the Anlage is reset each autumn, from 1 November
     "gb-m6toll-zones": (None, 92),      # the operator reviews prices quarterly
     "gb-tfl-lez-pay": (None, 183),

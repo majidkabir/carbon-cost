@@ -213,6 +213,57 @@ func TestShipmentRowsAndReport(t *testing.T) {
 	if err := summarize([]io.Reader{strings.NewReader("from,to\nA,B\n")}, &rep, nil); err == nil {
 		t.Error("an unpriced CSV: want an error")
 	}
+
+	// One shipment given keeps its id; a group of trip and shipment rows
+	// sums the trips' litres and hours (shipment rows had them blank).
+	in = "from,to,date,shipments,customer\n" +
+		"DEHAM,DEBER,2026-11-03,A1:12000:0-1,Acme\n" +
+		"DEHAM,DEBER,2026-11-04,B1:12000:0-1;B2:6000:0-1,Acme\n" +
+		"DEHAM,DEBER,2026-11-05,,Acme\n"
+	priced.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000", "-l-per-100km", "30"}, strings.NewReader(in), &priced, calcFlagNames(), 0, true); err != nil {
+		t.Fatal(err)
+	}
+	rows, _ = csv.NewReader(strings.NewReader(priced.String())).ReadAll()
+	if len(rows) != 5 || rows[1][col["shipment_id"]] != "A1" || rows[1][col["shipments"]] != "" || rows[4][col["shipment_id"]] != "" {
+		t.Fatalf("one shipment given:\n%s", priced.String())
+	}
+	var litres, hours float64
+	for _, r := range rows[1:] {
+		litres, hours = litres+num(r, "fuel_l"), hours+num(r, "hours")
+	}
+	rep.Reset()
+	if err := summarize([]io.Reader{strings.NewReader(priced.String())}, &rep, []string{"customer"}); err != nil {
+		t.Fatal(err)
+	}
+	r, _ = csv.NewReader(strings.NewReader(rep.String())).ReadAll()
+	rc = map[string]int{}
+	for i, h := range r[0] {
+		rc[h] = i
+	}
+	gotL, _ := strconv.ParseFloat(r[1][rc["fuel_l"]], 64)
+	gotH, _ := strconv.ParseFloat(r[1][rc["hours"]], 64)
+	// Three trips of 30 l/100 km each: the shipment rows' shares add up to theirs.
+	if trips := 3 * 0.3 * num(rows[4], "distance_km"); litres == 0 || math.Abs(litres-trips) > 0.05 || math.Abs(gotL-litres) > 0.1 || math.Abs(gotH-3*num(rows[4], "hours")) > 0.05 {
+		t.Errorf("Acme: fuel_l %v (rows %v, want %v), hours %v (want %v):\n%s", gotL, litres, trips, gotH, 3*num(rows[4], "hours"), rep.String())
+	}
+	// Saved again by Excel with ; between columns: trip_date day first.
+	var semi strings.Builder
+	sw := csv.NewWriter(&semi)
+	sw.Comma = ';'
+	for _, r := range rows {
+		for i, v := range r {
+			if t, err := time.Parse(time.DateOnly, v); err == nil {
+				r[i] = t.Format("02.01.2006")
+			}
+		}
+		sw.Write(r)
+	}
+	sw.Flush()
+	rep.Reset()
+	if err := summarize([]io.Reader{strings.NewReader(semi.String())}, &rep, []string{"month"}); err != nil || !strings.Contains(rep.String(), "\n2026-11;") || strings.Contains(rep.String(), ".11.2") {
+		t.Errorf("day-first trip_date by month: %v\n%s", err, rep.String())
+	}
 }
 
 // A batch or CSV that takes longer than the server's write timeout still
@@ -237,6 +288,7 @@ func TestBatchPastWriteTimeout(t *testing.T) {
 	for path, body := range map[string]string{
 		"/v1/carbon-cost/batch": `{"trips": [` + trip + `]}`,
 		"/v1/carbon-cost/csv":   "from,to,date,cargo-kg\nDEHAM,DEBER,2026-11-03,20000\n",
+		"/v1/carbon-cost":       trip,
 	} {
 		resp, err := http.Post(srv.URL+path, "text/plain", strings.NewReader(body))
 		if err != nil {
@@ -248,5 +300,29 @@ func TestBatchPastWriteTimeout(t *testing.T) {
 		if resp.StatusCode != 200 || !strings.Contains(string(b), "DE") {
 			t.Errorf("%s: %d %s", path, resp.StatusCode, b)
 		}
+	}
+}
+
+// A trip past its time gets a 504 saying so, not an empty reply (276
+// shipments, 29 November 2026).
+func TestTripPastItsTime(t *testing.T) {
+	route := fakeRoute(t)
+	defer route.Close()
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(700 * time.Millisecond)
+		route.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer slow.Close()
+	c, err := calculator(&sootcase.Client{BaseURL: slow.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keep := tripTime
+	tripTime = func(int) time.Duration { return 300 * time.Millisecond }
+	defer func() { tripTime = keep }()
+	rec := httptest.NewRecorder()
+	Handler(c, "none").ServeHTTP(rec, httptest.NewRequest("POST", "/v1/carbon-cost", strings.NewReader(`{"from": {"code": "DEHAM"}, "to": {"code": "DEBER"}, "date": "2026-11-03", "cargo_kg": 20000, "truck": {"max_mass_kg": 40000, "axles": 5, "euro": 6, "co2_class": 1}}`)))
+	if rec.Code != 504 || !strings.Contains(rec.Body.String(), "give fewer shipments") {
+		t.Errorf("%d %s", rec.Code, rec.Body.String())
 	}
 }

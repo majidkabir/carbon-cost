@@ -2205,3 +2205,24 @@ func TestDaysUnknownAtZero(t *testing.T) {
 		}
 	}
 }
+
+// tolled_share, motorway_share and env_zone_km are keyed as country_km:
+// lower case is refused, an area the trip has no km in is noted (29
+// November 2026: "de" and "XX" taken for nothing, the result complete).
+func TestShareKeys(t *testing.T) {
+	calc := Calculator{Tariffs: all(t)}
+	base := Request{CountryKm: map[string]float64{"DE": 100, "CZ": 100}, Date: "2026-11-03", CargoKg: 10000, DieselL: 60, Truck: truck40, FX: map[string]float64{"CZK": 24.3}}
+	for _, r := range []Request{{TolledShare: map[string]float64{"de": 0.5}}, {MotorwayShare: map[string]float64{"cz": 0.1}}, {EnvZoneKm: map[string]float64{"dk": 40}}} {
+		req := base
+		req.TolledShare, req.MotorwayShare, req.EnvZoneKm = r.TolledShare, r.MotorwayShare, r.EnvZoneKm
+		if _, err := calc.Calculate(context.Background(), req); err == nil || !strings.Contains(err.Error(), "upper case") {
+			t.Errorf("%+v: %v", r, err)
+		}
+	}
+	req := base
+	req.TolledShare = map[string]float64{"XX": 0.3}
+	out, err := calc.Calculate(context.Background(), req)
+	if err != nil || !hasNote(out, "tolled_share.XX: the trip has no km in XX") {
+		t.Errorf("XX: %v %v", err, out.Notes)
+	}
+}

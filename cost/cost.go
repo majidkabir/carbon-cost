@@ -211,7 +211,9 @@ type Request struct {
 	Truck rates.Truck `json:"truck"`
 	// TolledShare is the share of each country's km on tolled roads:
 	// default the road classes read from OpenStreetMap where the tool has
-	// them (roads/data), else 1 (all of it). Give it to override.
+	// them (roads/data), else 1 (all of it). Give it to override. Keyed
+	// as country_km (DE, BE-BRU: upper case); an area the trip has no km
+	// in is noted.
 	TolledShare map[string]float64 `json:"tolled_share,omitempty"`
 	// ETC: the truck pays tolls by an electronic toll device or account
 	// agreement, for the operators' discounts and tag or account prices
@@ -224,10 +226,11 @@ type Request struct {
 	// MotorwayShare is the share of an area's tolled km on motorways,
 	// where its rates differ by road type (CZ, PL, BG, SK, HU, RO,
 	// Brussels). Default: on a route, OpenStreetMap's road classes along
-	// it; else the tariff's motorway_share (1; Brussels 0).
+	// it; else the tariff's motorway_share (1; Brussels 0). Keyed as
+	// country_km.
 	MotorwayShare map[string]float64 `json:"motorway_share,omitempty"`
 	// EnvZoneKm is km driven on tolled roads inside environmental zones,
-	// by country (Denmark charges a surcharge there).
+	// by country, keyed as country_km (Denmark charges a surcharge there).
 	EnvZoneKm map[string]float64 `json:"env_zone_km,omitempty"`
 	// EUAEurPerT is the EU ETS allowance price (EUR per t CO2e), for
 	// ferry crossings. 0: ferry ETS is not priced.
@@ -1060,6 +1063,15 @@ func check(req Request) error {
 	if req.AvgSpeedKmh != 0 && (req.AvgSpeedKmh < 5 || req.AvgSpeedKmh > 130) {
 		return fmt.Errorf("avg_speed_kmh must be 5-130 (or 0 for the default)")
 	}
+	// Keyed as country_km is: "de" was taken for no country, quietly
+	// (29 November 2026).
+	for name, m := range map[string]map[string]float64{"tolled_share": req.TolledShare, "motorway_share": req.MotorwayShare, "env_zone_km": req.EnvZoneKm} {
+		for k := range m {
+			if !areaRE.MatchString(k) {
+				return fmt.Errorf("%s: %q is no ISO 3166-1 alpha-2 country or ISO 3166-2 region (upper case: DE, BE-BRU)", name, k)
+			}
+		}
+	}
 	for k, v := range req.TolledShare {
 		if v < 0 || v > 1 {
 			return fmt.Errorf("tolled_share[%s] must be 0-1", k)
@@ -1203,6 +1215,17 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	req = tripEmissions(&out, res, req)
 	for _, w := range res.Warnings {
 		out.Notes = append(out.Notes, "Sootcase: "+w)
+	}
+	// A share or zone km given for an area the trip has no km in.
+	for _, g := range []struct {
+		name string
+		m    map[string]float64
+	}{{"tolled_share", req.TolledShare}, {"motorway_share", req.MotorwayShare}, {"env_zone_km", req.EnvZoneKm}} {
+		for _, k := range sortedKeys(g.m) {
+			if out.CountryKm[k] == 0 && out.RegionKm[k] == 0 {
+				out.Notes = append(out.Notes, fmt.Sprintf("%s.%s: the trip has no km in %s, so it isn't used.", g.name, k, k))
+			}
+		}
 	}
 	if req.Time != "" {
 		if req.AvgSpeedKmh == 0 {

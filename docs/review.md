@@ -23,6 +23,11 @@ line here, so the next change is checked for it.
   checked against lapsed() and an origin whose time zone is ahead.
 - The request and its result are in `TestInvariants` (cost); a new class
   of mistake is a new invariant there.
+- A part of the trip no table matches (a crossing ferries/data doesn't
+  know) is missing, not free; a "days unknown" or "needs time" is only
+  where another count or hour would cost something else.
+- What a price already holds (the CO2 tax in a diesel price) is taken on
+  the price's own day, not the trip's.
 
 ## API, CLI and documents
 
@@ -44,7 +49,16 @@ line here, so the next change is checked for it.
 - A CSV row is read whole: more cells than the header names (a list cell
   unquoted) is an error, not cut.
 - A claim that a tool's output is read ("as Excel writes it") has a test
-  with that output as the tool writes it, quotes and all.
+  with that output as the tool writes it, quotes and all, and its
+  encoding (Windows-1252 too).
+- A map keyed by country is keyed as country_km everywhere (upper case,
+  ISO): one key a request may give but nothing reads is refused or noted.
+- A request has its time: past it, an answer saying so (504), never an
+  empty reply; a number that can't be priced (5e-324 kg) is a 400.
+- A flag's help lists it, and a flag that does nothing without another is
+  refused alone.
+- A row per shipment holds a share of each trip amount (litres, hours),
+  so sums over mixed rows are the trips'.
 
 ## Data pipelines (tools/tables, history, fr, orct, ...)
 
@@ -63,6 +77,13 @@ line here, so the next change is checked for it.
 - A source added for a table, not fetched, stops its build loudly, and
   the builder's other tables are still built, on a stop or a crash
   (older sources fall back on reuse.py's last copy).
+- A source's answer that isn't the source (a bot check's page with 200)
+  is an error, never reused; a dataset in force no workflow built is
+  flagged (tools/orct/unbuilt.py).
+- What a table leaves out of its scheme (stations not placed, prices not
+  archived) is in not_priced, so its coverage is partial.
+- check_lossless finds each value under its own class and object, not
+  only its amount.
 - Dates a builder generates (substitute days) cover every year the table
   can be used in; a reminder to read a page again comes before a page
   kept past its tariff year stops, and on the yearly change's day
@@ -73,8 +94,15 @@ line here, so the next change is checked for it.
 - A change is judged by the tolled km against the law's (per class, per
   road), measured on the real extract before and after; a rule that only a
   made-up case needs is not added.
+- Each gate (a class off the law's km by more than 5%, km not placed) has
+  a test that fails it; a missing input stops the build, not skips its
+  check.
 
 ## Web page
 
 - Each input or output the change touches has a case in
   `tools/web/test_page.cjs`.
+- A result's buttons, links and note act on the trip as priced (the
+  request kept at submit), not on the form edited since.
+- A value a file filled is replaced by the next file's, never one typed;
+  every string shown goes through T() and has its seven translations.

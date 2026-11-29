@@ -216,6 +216,8 @@ var (
 	groupedNumber = regexp.MustCompile(`^-?\d{1,3}(?:\.\d{3})+$`)
 	pointNumber   = regexp.MustCompile(`^-?\d+\.\d+$`)
 	dayFirst      = regexp.MustCompile(`^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$`)
+	groupedWhole  = regexp.MustCompile(`^-?\d{1,3}(?:[.,]\d{3})+$`)
+	isoDay        = regexp.MustCompile(`^\d{4}-\d\d-\d\d`)
 )
 
 // in is a row's value for a flag, as calc reads it: in a ; CSV a number's
@@ -253,6 +255,18 @@ func (l csvLocale) in(name, v string, numeric map[string]bool) (string, error) {
 	if !numeric[name] {
 		return v, nil
 	}
+	// A whole number (mass-kg, axles): 40.000 or 40,000 is a thousand
+	// grouped, refused with the one way it's read (a point would make
+	// 40,000 the flag's "40.000", which it refuses naming that).
+	if calcIntFlags()[name] {
+		if groupedWhole.MatchString(v) {
+			return "", fmt.Errorf("%s %q: a whole number: %s", name, v, strings.NewReplacer(".", "", ",", "").Replace(v))
+		}
+		if strings.ContainsAny(v, ".,") {
+			return "", fmt.Errorf("%s %q: a whole number", name, v)
+		}
+		return v, nil
+	}
 	if groupedNumber.MatchString(v) {
 		return "", fmt.Errorf("%s %q: with ; between columns, a decimal comma: %s or %s", name, v, strings.ReplaceAll(v, ".", ""), strings.Replace(v, ".", ",", 1))
 	}
@@ -286,15 +300,45 @@ func (l csvLocale) out(v string) string {
 // csvText are the result columns that aren't numbers.
 var csvText = map[string]bool{"trip_date": true, "country_km": true, "eur_by_country": true, "shipment_id": true, "currency": true, "data_type": true, "route": true, "complete": true, "fuel_complete": true, "missing": true, "error": true}
 
-// outRow writes a row of results (csvColumns) with the CSV's decimal symbol.
+// csvLists are the result columns that are lists of key=number.
+var csvLists = map[string]bool{"country_km": true, "eur_by_country": true, "shipments": true}
+
+// outRow writes a row of results (csvColumns) with the CSV's decimal
+// symbol, the lists' numbers too (DE=320,5;DK=100,0), as it reads them.
 func (l csvLocale) outRow(cells []string) []string {
 	for i := range cells {
-		if i < len(csvColumns) && !csvText[csvColumns[i]] {
+		switch {
+		case i >= len(csvColumns):
+		case csvLists[csvColumns[i]] && cells[i] != "":
+			es := strings.Split(cells[i], ";")
+			for k, e := range es {
+				if j := strings.LastIndex(e, "="); j >= 0 {
+					es[k] = e[:j+1] + l.out(e[j+1:])
+				}
+			}
+			cells[i] = strings.Join(es, ";")
+		case !csvText[csvColumns[i]]:
 			cells[i] = l.out(cells[i])
 		}
 	}
 	return cells
 }
+
+// calcIntFlags are calc's flags that take a whole number.
+var calcIntFlags = sync.OnceValue(func() map[string]bool {
+	names := map[string]bool{}
+	parseCalcWith(nil, flag.ContinueOnError, func(fs *flag.FlagSet) {
+		fs.VisitAll(func(f *flag.Flag) {
+			if g, ok := f.Value.(flag.Getter); ok {
+				switch g.Get().(type) {
+				case int, int64, uint, uint64:
+					names[f.Name] = true
+				}
+			}
+		})
+	})
+	return names
+})
 
 // calcNumberFlags are calc's flags that take a number.
 func calcNumberFlags() map[string]bool {
@@ -400,20 +444,23 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 		if bad[i] != "" {
 			items[i].Error = bad[i]
 		}
-		if r := items[i].Result; perShipment && r != nil && len(r.Shipments) > 1 {
+		// A trip with shipments given, one too (its id), or several.
+		shipped := len(trips[i].Shipments) > 0
+		if r := items[i].Result; perShipment && r != nil && (len(r.Shipments) > 1 || shipped) {
 			for _, sh := range r.Shipments {
 				w.Write(append(slices.Clone(row[:len(head)]), comma.outRow(csvShipment(r, sh))...))
 			}
 			continue
 		}
-		w.Write(append(row[:len(head)], comma.outRow(csvResult(items[i]))...))
+		w.Write(append(row[:len(head)], comma.outRow(csvResult(items[i], shipped))...))
 	}
 	w.Flush()
 	return labels, w.Error()
 }
 
-// csvResult is a result's columns (csvColumns).
-func csvResult(it BatchItem) []string {
+// csvResult is a result's columns (csvColumns); shipped: the trip's
+// shipments were given (one is named in the shipments column too).
+func csvResult(it BatchItem, shipped bool) []string {
 	if it.Result == nil {
 		out := make([]string, len(csvColumns))
 		out[len(out)-1] = it.Error
@@ -448,7 +495,7 @@ func csvResult(it BatchItem) []string {
 	}
 	// Each shipment's share: id=EUR.
 	var ships []string
-	if len(r.Shipments) > 1 {
+	if len(r.Shipments) > 1 || shipped {
 		for _, s := range r.Shipments {
 			ships = append(ships, s.ID+"="+f(s.TotalEUR))
 		}
@@ -502,7 +549,7 @@ func csvResult(it BatchItem) []string {
 // csvShipment is a shipment's columns (csvColumns): its share of the
 // trip's amounts and CO2e, its own km and tonne-km.
 func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
-	out := csvResult(BatchItem{Result: r})
+	out := csvResult(BatchItem{Result: r}, true)
 	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
 	set := func(col, v string) { out[slices.Index(csvColumns, col)] = v }
 	set("distance_km", strconv.FormatFloat(s.DistanceKm, 'f', 1, 64))
@@ -525,7 +572,6 @@ func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
 		set("fuel_eur", f(s.FuelEUR))
 		set("with_fuel_eur", f(s.WithFuelEUR))
 	}
-	set("kwh", "")
 	if r.InCurrency != nil {
 		set("total_in_currency", f(s.TotalInCurrency))
 	}
@@ -533,9 +579,17 @@ func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
 	if r.TripCostEUR > 0 {
 		set("trip_cost_eur", f(s.TripCostEUR))
 	}
-	set("fuel_l", "")
-	set("hours", "")
-	set("empty_km", "")
+	// The trip's litres, kWh, hours and empty km by the shipment's share of
+	// its costs (as fuel_eur and the driver's): a report's sums over
+	// shipment rows are the trip's (29 November 2026: blank, so too low).
+	share := func(col string) {
+		if v, err := strconv.ParseFloat(out[slices.Index(csvColumns, col)], 64); err == nil {
+			out[slices.Index(csvColumns, col)] = strconv.FormatFloat(v*s.Share, 'f', 2, 64)
+		}
+	}
+	for _, col := range []string{"fuel_l", "kwh", "hours", "empty_km"} {
+		share(col)
+	}
 	set("eur_by_country", strings.Join(cc, ";"))
 	set("shipments", "")
 	set("shipment_id", s.ID)

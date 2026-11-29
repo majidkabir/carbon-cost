@@ -170,8 +170,9 @@ func parseCalc(args []string, errs flag.ErrorHandling) (cost.Request, calcOpts, 
 func calcFlagNames() map[string]bool {
 	names := map[string]bool{}
 	parseCalcWith(nil, flag.ContinueOnError, func(fs *flag.FlagSet) {
-		fs.VisitAll(func(f *flag.Flag) { names[f.Name] = true })
+		fs.VisitAll(func(f *flag.Flag) { names[f.Name] = f.Name != "shipment-rows" })
 	})
+	delete(names, "shipment-rows") // calc's, not a row's
 	return names
 }
 
@@ -245,6 +246,8 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	fs.Float64Var(&req.VehicleEURPerKm, "vehicle-eur-km", 0, "the truck's own cost, EUR per road km (tyres, maintenance, depreciation): adds to the trip cost")
 	fs.BoolVar(&req.Night, "night", false, "the trip passes night-tariff sections at night (22:00-05:00, Austria's A 13)")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
+	// Read by calc before the flags (withoutFlag): here for -h.
+	fs.Bool("shipment-rows", false, "with -csv: a row per shipment of a trip whose shipments are given, with its shipment_id and its share of the amounts")
 	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's; a CSV separated by ; (Excel's where the decimal symbol is a comma) has decimal commas and dates such as 03.11.2026, and is written back so")
 	if inspect != nil {
 		inspect(fs)
@@ -501,10 +504,13 @@ func rfmsFlags(req *cost.Request, opts *calcOpts, names []string, vin string, co
 
 func calc(args []string) error {
 	// -shipment-rows is calcCSV's, not a trip's.
-	tripArgs, _ := withoutFlag(args, "shipment-rows")
+	tripArgs, rows := withoutFlag(args, "shipment-rows")
 	req, opts, err := parseCalc(tripArgs, flag.ExitOnError)
 	if err != nil {
 		return err
+	}
+	if rows && opts.csv == "" {
+		return errors.New("-shipment-rows goes with -csv (a row per shipment of each trip)")
 	}
 	if opts.rfms != "" {
 		fmt.Fprintln(os.Stderr, opts.rfms)
@@ -1116,7 +1122,15 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		if !readJSON(w, r, &req) {
 			return
 		}
-		res, err := c.Calculate(r.Context(), req)
+		// Its time, half a minute a shipment (each asks Sootcase for its
+		// route), at least a minute, and the answer written in it: past
+		// the server's write timeout the client got an empty reply (276
+		// shipments, 29 November 2026).
+		d := tripTime(len(req.Shipments))
+		ctx, cancel := context.WithTimeout(r.Context(), d)
+		defer cancel()
+		http.NewResponseController(w).SetWriteDeadline(time.Now().Add(d + time.Minute))
+		res, err := c.Calculate(ctx, req)
 		if err != nil {
 			// Bad input (ours, or Sootcase refusing the request itself) is
 			// the caller's; Sootcase failing, limiting or refusing this
@@ -1125,6 +1139,8 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 			var he *sootcase.HTTPError
 			var fe *sootcase.Failed
 			switch {
+			case ctx.Err() == context.DeadlineExceeded && r.Context().Err() == nil:
+				status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute): give fewer shipments", d)
 			case errors.As(err, &he) && he.Status == http.StatusTooManyRequests:
 				status = http.StatusServiceUnavailable
 			case errors.As(err, &he) && !he.CallerError():
@@ -1143,6 +1159,9 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 	}
 	return recovered(mux), nil
 }
+
+// tripTime is the time one trip of n shipments may take to price.
+var tripTime = func(n int) time.Duration { return max(time.Minute, time.Duration(n)*30*time.Second) }
 
 // recovered answers a request that fails by a bug with a 500 saying so,
 // and logs it, not by dropping the connection.

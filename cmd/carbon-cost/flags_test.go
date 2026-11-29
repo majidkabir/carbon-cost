@@ -99,7 +99,8 @@ func TestVersionFromModule(t *testing.T) {
 }
 
 // A CSV separated by semicolons (Excel's in most European locales) is
-// read and written back so.
+// read and written back so, the lists' numbers too (country_km DE=100,0:
+// "DE=100.0" until 29 November 2026).
 func TestCSVSemicolons(t *testing.T) {
 	fake := fakeRoute(t)
 	defer fake.Close()
@@ -110,7 +111,7 @@ func TestCSVSemicolons(t *testing.T) {
 	var out strings.Builder
 	labels, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "20000"}, strings.NewReader("from;to;date;co2-class;ref\nDEHAM;DEBER;2026-11-03;1;T1\n"), &out, calcFlagNames(), 100, false)
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	if err != nil || !reflect.DeepEqual(labels, []string{"ref"}) || len(lines) != 2 || !strings.HasPrefix(lines[0], "from;to;date;co2-class;ref;trip_date") || !strings.Contains(lines[1], ";DE=100.0;") {
+	if err != nil || !reflect.DeepEqual(labels, []string{"ref"}) || len(lines) != 2 || !strings.HasPrefix(lines[0], "from;to;date;co2-class;ref;trip_date") || !strings.Contains(lines[1], ";DE=100,0;") {
 		b, _ := json.Marshal(labels)
 		t.Errorf("%v labels %s:\n%s", err, b, out.String())
 	}
@@ -181,6 +182,29 @@ func TestCSVExcelDecimalComma(t *testing.T) {
 		if _, comma, _ := sniffComma(strings.NewReader(in), calcFlagNames()); rune(comma) != want {
 			t.Errorf("%q read as %q", in, rune(comma))
 		}
+	}
+}
+
+// In a ; CSV a whole number's advice is itself accepted: mass-kg 40.000
+// advised 40,000, which then failed as the flag's "40.000" (29 November
+// 2026).
+func TestCSVWholeNumbers(t *testing.T) {
+	numeric := calcNumberFlags()
+	for _, v := range []string{"40.000", "40,000"} {
+		_, err := csvLocale(';').in("mass-kg", v, numeric)
+		if err == nil || !strings.HasSuffix(err.Error(), ": a whole number: 40000") {
+			t.Errorf("mass-kg %q: %v", v, err)
+			continue
+		}
+		if got, err := csvLocale(';').in("mass-kg", "40000", numeric); err != nil || got != "40000" {
+			t.Errorf("the advice 40000: %q %v", got, err)
+		}
+	}
+	if _, err := csvLocale(';').in("axles", "2,5", numeric); err == nil {
+		t.Error("axles 2,5: want an error")
+	}
+	if got, err := csvLocale(';').in("cargo-kg", "12000,5", numeric); err != nil || got != "12000.5" {
+		t.Errorf("cargo-kg 12000,5 (a decimal): %q %v", got, err)
 	}
 }
 

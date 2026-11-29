@@ -92,6 +92,7 @@ func Generate(root, version string) ([]byte, error) {
 		"413": jsonBody(errRef, "The body is over 8 MiB."),
 		"502": jsonBody(errRef, "Sootcase (routes and emissions) failed or refused this server."),
 		"503": jsonBody(errRef, "Sootcase is busy (it limits requests); try again later."),
+		"504": jsonBody(errRef, "The trip took longer to price than its time (half a minute a shipment, at least a minute): give fewer shipments."),
 	}
 	with := func(ok map[string]any) map[string]any {
 		out := map[string]any{"200": ok}

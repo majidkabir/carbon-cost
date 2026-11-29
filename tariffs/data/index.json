@@ -12,7 +12,7 @@
    "name": "Túnel d'Envalira toll",
    "valid_from": "2026-11-16",
    "valid_to": null,
-   "sha256": "1b296db9096f877a87967387bdcbb8ae90d736b747f12686da8769a3441b8b5c",
+   "sha256": "49a6255f657560568b53d8d222e7010586ca85dd4fd1e8f4f237c34de8338364",
    "coverage": "complete"
   },
   {
@@ -23,7 +23,7 @@
    "name": "A1 Rruga e Kombit toll (Milot–Morinë) and Thumanë–Kashar",
    "valid_from": "2026-11-13",
    "valid_to": null,
-   "sha256": "7696d956877264619f60e275b27fac7f4c62766bf6139f6473d9651b3d7e0865",
+   "sha256": "c75f41f31e0a56eea30b4764cd953ec3de1a48a474c8956a4d964750ad07272b",
    "coverage": "complete"
   },
   {
@@ -34,7 +34,7 @@
    "name": "Llogara tunnel toll",
    "valid_from": "2025-10-02",
    "valid_to": null,
-   "sha256": "5ddf7ed1c3228f1169a6296b8508a5e940ef1476497844f55aa47a66cb2a082c",
+   "sha256": "5929dff56fc8fcd7c4369e9c792949811fab4f1e7830562618254dc731661c94",
    "coverage": "complete"
   },
   {
@@ -89,7 +89,7 @@
    "name": "Felbertauerntunnel toll (Felbertauernstraße)",
    "valid_from": "2026-01-01",
    "valid_to": null,
-   "sha256": "b63d32f5b374a6676d71c3ff85a0b36137cccc3c79dc2381644ead89fd79f9bc",
+   "sha256": "0158f53641c1f775d47f6daa14e6dfc672980cdf6fc7bac383e2f6f4468e8f50",
    "coverage": "complete"
   },
   {
@@ -155,7 +155,7 @@
    "name": "A1 motorway tolls (Federation of Bosnia and Herzegovina)",
    "valid_from": "2024-08-22",
    "valid_to": "2026-10-31",
-   "sha256": "11636fbc768fbd28d6096c50e89462e7ee13042a6aa30b803ea66249755a4830",
+   "sha256": "3f407f100c586b8e4d043c3347d3abc3e8c5b8339f617bcec6db5ce4166e9a93",
    "coverage": "complete"
   },
   {
@@ -177,7 +177,7 @@
    "name": "Republika Srpska motorway tolls (Autoputevi Republike Srpske)",
    "valid_from": "2024-10-02",
    "valid_to": null,
-   "sha256": "d549d187b09c39b55187c2c4ce56acd25bae9d19f6552041aedce11eab766ad8",
+   "sha256": "c68812e8c3d3d334626a7def703b3204fa0d669f667e0f238a6adefb5d9eec31",
    "coverage": "complete"
   },
   {
@@ -254,7 +254,7 @@
    "name": "Liefkenshoektunnel toll (Antwerp)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "c9ae0fd0f70555bdda11b386b315a23dba195557754dd6e0fc3d90e6abcc2351",
+   "sha256": "0ad06f24fb2e596012d9da5763ee39f95eebbefb27e0d5812e10a32adc078747",
    "coverage": "complete"
   },
   {
@@ -265,7 +265,7 @@
    "name": "Liefkenshoektunnel toll (Antwerp)",
    "valid_from": "2027-01-01",
    "valid_to": "2027-12-31",
-   "sha256": "77c736639471a1cf202333dff614d9eeeed2a8862238fd8cb8fe37c5ef463bdb",
+   "sha256": "d80d024b80153305e5870d7df3b3668e8b95594f140c3df7d2565b23900e0e6d",
    "coverage": "complete"
   },
   {
@@ -518,7 +518,7 @@
    "name": "Great St Bernard tunnel toll, Bourg-Saint-Pierre (southbound)",
    "valid_from": "2026-02-01",
    "valid_to": null,
-   "sha256": "09f22e96ebdd0ed66f7b9cac1dc3ced570679988f39c9d4838908fa54fd99b31",
+   "sha256": "b94fab1b227a9fa378b8795e078512b4b0a3718a732a12cc0bd42544bedff539",
    "coverage": "complete"
   },
   {
@@ -705,7 +705,7 @@
    "name": "Herrentunnel toll (Lübeck)",
    "valid_from": "2025-03-01",
    "valid_to": null,
-   "sha256": "fb7c18661c71f8719c8b9515c55b828f0bd7f74f180384ae79f7a98a10784c51",
+   "sha256": "0766eb0d1bcb941bff636ed5503c65fb73c1955a5d9ff5373fd7330213213c78",
    "coverage": "complete"
   },
   {
@@ -716,7 +716,7 @@
    "name": "Warnowtunnel toll (Rostock)",
    "valid_from": "2026-11-01",
    "valid_to": null,
-   "sha256": "29b30686fb3870f9e4543d3a9d7a637e53fd9de9b76fee5a08e4d86ad24fb948",
+   "sha256": "2d138e6121b147b0a61e719ceff0940e8cce024abc4b62c457c182f78322965d",
    "coverage": "complete"
   },
   {
@@ -1178,7 +1178,7 @@
    "name": "AP-15 Navarra (Audenasa) barriers",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "ba121f0937959abf959054c48f4c98e9c7f57ece11d040ecd9cd4185cb8182f4",
+   "sha256": "7ca576edcbb4004264c7b7d255655a2bdd60c81627416177810e252adf3a5fd0",
    "coverage": "complete"
   },
   {
@@ -1189,7 +1189,7 @@
    "name": "AP-46 Alto de las Pedrizas–Málaga",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "387d1a9be4d0745457cf9da20f213e3d3cd0e912d54eb0ee07c0cd7a5e3d5f90",
+   "sha256": "a10f0b6c855b919cdcd8ff94ba3164a62cc695deb34cec3aac49b93d4fa3dafa",
    "coverage": "complete"
   },
   {
@@ -1200,7 +1200,7 @@
    "name": "AP-46 Alto de las Pedrizas–Málaga",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "5ca5190a35f08bf1357661c8e6864b72cf148ae61eb13072d32f41f075750154",
+   "sha256": "1a18e46180b74afea9134b38b7746ec7f696a74df0ed7dce2d1f26a42536d393",
    "coverage": "complete"
   },
   {
@@ -1211,7 +1211,7 @@
    "name": "AP-53 Santiago de Compostela – Alto de Santo Domingo",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "71ae0c7a5bcd9dd7a7cb7bedae841251d641be767c09794ec0ce6dda0d5f4554",
+   "sha256": "5a8ebd523e856706187df21ad76e73ae6b5eece0fafcc1f43f70557eeba87a5b",
    "coverage": "complete"
   },
   {
@@ -1255,7 +1255,7 @@
    "name": "AP-7 Alicante–Cartagena",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "37a57aa74f6436ec34d3531637af9654de1a8e38b76ebe4d17e5dd85bfb818a1",
+   "sha256": "3de27bb9576fa82d9c49754b87f0dddc92ecb3fe2eb90516fd21c86048bc816f",
    "coverage": "complete"
   },
   {
@@ -1266,7 +1266,7 @@
    "name": "AP-7 Alicante–Cartagena",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "e66ae8fe3335c10f6c4a5e2068025a7dc3f21c0428460d908560f0b72e08b943",
+   "sha256": "3ca99fa453e31dbf2706ab6e2502d998fbba4b1c444884ca936093f2f46ef2ac",
    "coverage": "complete"
   },
   {
@@ -1277,7 +1277,7 @@
    "name": "AP-71 León–Astorga (Aulesa)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "2fdb281ba0cd72256c411303eec33434dba250c05b672a777f0b51339e2b0430",
+   "sha256": "816b88759fbf24d5aed578f4ed24d6202eb9a79bcdc82688e8b5b33fe4ceb6cd",
    "coverage": "complete"
   },
   {
@@ -1288,7 +1288,7 @@
    "name": "AP-71 León–Astorga (Aulesa)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "77ee281cde039ab335b1412517dfbee39b4caa250388f519e231874912882a59",
+   "sha256": "5f6aeb153025cd4de2c8ba46ee20de0f427ef90a38e7fa666c36c8ac0e14fc9d",
    "coverage": "complete"
   },
   {
@@ -1299,7 +1299,7 @@
    "name": "AP-7 Málaga–Estepona–Guadiaro toll (Ausol), normal season",
    "valid_from": "2026-01-01",
    "valid_to": "2026-03-26",
-   "sha256": "8e3dfd51e96efd27d537df5cb964b3376ab8f5790e1cdfcebc9137f19cffd61b",
+   "sha256": "5dc5425585522e9b05538b640ae598eca8dcf8eeb440cfaf69f9d676cda4a50e",
    "coverage": "complete"
   },
   {
@@ -1310,7 +1310,7 @@
    "name": "AP-7 Málaga–Estepona–Guadiaro toll (Ausol), special season",
    "valid_from": "2026-03-27",
    "valid_to": "2026-04-12",
-   "sha256": "174ba482b5cd6b6b60dcf1798f8b672c1a8eba143f14b176d43d2c3b8226ae5b",
+   "sha256": "c08f468b075f7a90a33452f88f213e3ce163c4e7d3d28ca9fa64f75856f4a58d",
    "coverage": "complete"
   },
   {
@@ -1321,7 +1321,7 @@
    "name": "AP-7 Málaga–Estepona–Guadiaro toll (Ausol), normal season",
    "valid_from": "2026-04-13",
    "valid_to": "2026-05-31",
-   "sha256": "d31570f03f48d340e17cdd1257c7f9972ea66f1d59c992dfa053ed4f4357f7cb",
+   "sha256": "59477841a43a5d2cfa4f59283792d97fc05f18d9695fc28b6cc6833f1ff0f1f4",
    "coverage": "complete"
   },
   {
@@ -1332,7 +1332,7 @@
    "name": "AP-7 Málaga–Estepona–Guadiaro toll (Ausol), special season",
    "valid_from": "2026-06-01",
    "valid_to": "2026-09-30",
-   "sha256": "e6755e4ed1e4adc974ce5f50b13968308ad2c460ff54c3d61aafd689d9948d9a",
+   "sha256": "bedc21ed484c6ec2d098312dbc19b79d03e101fb463c49c0a770d98678cc7003",
    "coverage": "complete"
   },
   {
@@ -1343,7 +1343,7 @@
    "name": "AP-7 Málaga–Estepona–Guadiaro toll (Ausol), normal season",
    "valid_from": "2026-10-01",
    "valid_to": "2026-12-31",
-   "sha256": "afadf54ac704a7932b7bf944611e65e11aa0ae6cfbd7f9b267c0adb768e89ff3",
+   "sha256": "13eeb4e220217b1bb0369e1c9795091396434a83ff65064facb1f06e053d3820",
    "coverage": "complete"
   },
   {
@@ -1354,7 +1354,7 @@
    "name": "N-I and A-15 heavy vehicle canon (Gipuzkoa, Bidegi)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "dacfd49ea1073d7ebf8f44f903ce433dea6562448a0c73cdaf7a242dc6122327",
+   "sha256": "cb0a4846723bce6e9231c1ec14fc2b2a51884ccf4a89f28d26a4573af4919653",
    "coverage": "complete"
   },
   {
@@ -1365,7 +1365,7 @@
    "name": "AP-8, AP-1 and AP-636, Basque Country (Interbiak, Bidegi)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "0686ae6f23f70601616c2c85540127e9bfe67f8c0f1f06517a625fbd0be3079f",
+   "sha256": "7b7221be590c8416b0ed538a57ec95868935040efc935aa56993085c7bd53122",
    "coverage": "complete"
   },
   {
@@ -1376,7 +1376,7 @@
    "name": "AP-6, AP-51 and AP-61 (Castellana de Autopistas, Iberpistas)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "0c176d851e2d1b4bb158a8e0986405739661748af895a6de49e56f86ffa98f8e",
+   "sha256": "e7f663b4d3e4b5196aecea796c8c15292a2a94bab8ff6e42b3c68f325d4668ab",
    "coverage": "complete"
   },
   {
@@ -1387,7 +1387,7 @@
    "name": "AP-6, AP-51 and AP-61 (Castellana de Autopistas, Iberpistas)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "b0a58d0b4b7f5368ea7c63b5e2d7f1857d7f45731d8de9f43f32eeb5292bf544",
+   "sha256": "c9c49fe58eebbe78f0629c249ba81542767e6f2f7303f8dd06b484eb9487d209",
    "coverage": "complete"
   },
   {
@@ -1398,7 +1398,7 @@
    "name": "Catalonia: C-16 tolls (Túnel del Cadí, Túnels de Vallvidrera, les Fonts, Sant Vicenç de Castellet)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "5aa118cadbf1f26bf25e6869e5d42092cc1b2a313beec9f139d82b360fc472c2",
+   "sha256": "1b075c6353dfe08654d5c2c1850b2387cbe5fac17455cd5e23d3bd6cb92ab88b",
    "coverage": "complete"
   },
   {
@@ -1409,7 +1409,7 @@
    "name": "Madrid radials R-2, R-3, R-4 and R-5 (SEITT)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "c8b1bb6faa0ab264b56de3dc304f726953526aee96fb2b7825466bb7fcd12014",
+   "sha256": "5028473b48d3e2e67e61d78bbe314d3ad8285fb26e883cbb5d0466066f65a66c",
    "coverage": "complete"
   },
   {
@@ -1431,7 +1431,7 @@
    "name": "Spanish state toll motorways (SEITT)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "15e15db6499c1ffe6acb377ef0167da1a39786af106c87f52bc17c31f735c177",
+   "sha256": "d77effa83f76ae4ea69070426047e32cfdd6902886958f42e525205c50f79a77",
    "coverage": "complete"
   },
   {
@@ -1486,7 +1486,7 @@
    "name": "Faroe Islands subsea tunnels",
    "valid_from": "2026-11-16",
    "valid_to": null,
-   "sha256": "a50c9e1c1b2967af526abe7cd1fe16ae5ab8e54b2aac293330c33f4b95233b7b",
+   "sha256": "13a72466810f1562814ee244f53aa1715d02885f814c84b81858aad884627a45",
    "coverage": "complete"
   },
   {
@@ -1673,7 +1673,7 @@
    "name": "Dartford Crossing charge (Dart Charge)",
    "valid_from": "2024-01-01",
    "valid_to": "2025-08-31",
-   "sha256": "56d34dc90811ac7fcdbd75d88aee025230504f0ac73d9b6b6b73c95667494676",
+   "sha256": "2fad3fd76937fcf07718756d28a44afa68595a0d6d9431660fa3bd6f35ca151b",
    "coverage": "complete"
   },
   {
@@ -1684,7 +1684,7 @@
    "name": "Dartford Crossing charge (Dart Charge)",
    "valid_from": "2025-09-01",
    "valid_to": null,
-   "sha256": "1e7259ff1769aef76725208ab6117837696bacd77ee85db4db8cf1f803295f06",
+   "sha256": "53e48c5bae8ebcc363cff9659a6b44fa31880436af46afc72a7184d86c3db5e1",
    "coverage": "complete"
   },
   {
@@ -1695,7 +1695,7 @@
    "name": "Humber Bridge toll",
    "valid_from": "2026-11-13",
    "valid_to": null,
-   "sha256": "c7f949a37b032c8a0f147952f2a0bb66621e5471cf9c13b1729f42c12ea56edf",
+   "sha256": "66a997050f22a1fb8b4da131e6dccc2bfa050b529cf1845ec9e35fba381a4bd6",
    "coverage": "complete"
   },
   {
@@ -1706,7 +1706,7 @@
    "name": "M6 Toll",
    "valid_from": "2026-11-13",
    "valid_to": null,
-   "sha256": "d367936d68fdc600d52b06a289bef2bc3d93c294b24e87527b92798eecbd0d78",
+   "sha256": "c984a07d67f2c368c43bd38e38c6e14e8e2eb53a4bf50193976a8312994314a7",
    "coverage": "complete"
   },
   {
@@ -1717,7 +1717,7 @@
    "name": "Mersey Gateway and Silver Jubilee bridges toll",
    "valid_from": "2025-04-01",
    "valid_to": null,
-   "sha256": "fc17dbf8486ed778d6081341f74b6216af1cd1388d5250893de7d19f30b62da6",
+   "sha256": "a0cee9364cb6ebe59c7c225b559952c77d7800604464bb20fff917dde6cafded",
    "coverage": "complete"
   },
   {
@@ -1728,7 +1728,7 @@
    "name": "Tamar Bridge toll",
    "valid_from": "2026-11-13",
    "valid_to": null,
-   "sha256": "76fb69913459aaa4fd299a1b2452e67fb3420fb378577f6e19541916c9908f93",
+   "sha256": "01a3e5c006314a7770a57b6fb40eb2ac9531ef60d033478455c5925ba8d9d041",
    "coverage": "complete"
   },
   {
@@ -1739,7 +1739,7 @@
    "name": "Blackwall and Silvertown tunnels charge",
    "valid_from": "2025-04-07",
    "valid_to": "2026-09-20",
-   "sha256": "574758785c84bf5b8b5298a7658b802325ca70b3e4b0ae15ffcac2c1a239bd44",
+   "sha256": "b749fb77f1600f70e8ed2e34f3a6aaeb3ac1e07d18dba3a952996abe435acddc",
    "coverage": "complete"
   },
   {
@@ -1750,7 +1750,7 @@
    "name": "Blackwall and Silvertown tunnels charge",
    "valid_from": "2026-09-21",
    "valid_to": null,
-   "sha256": "ca975aa25d337f00e577e820b6bd58707728f37a18124065e3e9f5e57aad7cf8",
+   "sha256": "b8bde8c829176539f7f7c0193b3ba4000c003ccfbb0e2c795fddabf1e9ec9d60",
    "coverage": "complete"
   },
   {
@@ -1761,7 +1761,7 @@
    "name": "Tyne Tunnels toll",
    "valid_from": "2024-01-01",
    "valid_to": "2024-04-30",
-   "sha256": "123667f2b6da717b2ebfdea590f2c71649bd11de6d216de4c866be11a0c4cbde",
+   "sha256": "5fb6f4db48352289b5bb92924f392ce2edad47a59ea439bfbea142341d97478c",
    "coverage": "complete"
   },
   {
@@ -1772,7 +1772,7 @@
    "name": "Tyne Tunnels toll",
    "valid_from": "2024-05-01",
    "valid_to": "2025-04-30",
-   "sha256": "5c150f2ac455de0937109deffe5c7cdf2c0dba76a96bef63d4d167d898ada254",
+   "sha256": "e5c57fbf744520b55fc3a7da0e303118ebfb224ee1667d4a20aeaf2e3646b80d",
    "coverage": "complete"
   },
   {
@@ -1783,7 +1783,7 @@
    "name": "Tyne Tunnels toll",
    "valid_from": "2025-05-01",
    "valid_to": null,
-   "sha256": "f18bbd2ccbe791a427ffcd5cf592fb988b58e3812392c3d2760d58781f2ddbef",
+   "sha256": "8edb93a120c77a498629a9c81710335b55b1c71b4963e85c4ca7ab13aae35402",
    "coverage": "complete"
   },
   {
@@ -1794,7 +1794,7 @@
    "name": "London Congestion Charge",
    "valid_from": "2024-01-01",
    "valid_to": "2026-01-01",
-   "sha256": "28ebe80cbfe30909bfa14189260e98251c55776c7c451149e802a72274636e74",
+   "sha256": "998df23d28a909146f1db30dbc5821d19e1cc5ff53c09a93d743d1d9c8819368",
    "coverage": "complete"
   },
   {
@@ -1805,7 +1805,7 @@
    "name": "London Congestion Charge",
    "valid_from": "2026-01-02",
    "valid_to": "2030-03-03",
-   "sha256": "2deb53ac637b80a3fa5da435537695a9c52e8f31bf2ba3ba019b523213f98428",
+   "sha256": "79e33f1e633c1a417defe4c892a877d2644a2ee8e381498896fa8248eadfd395",
    "coverage": "complete"
   },
   {
@@ -1816,7 +1816,7 @@
    "name": "London Congestion Charge",
    "valid_from": "2030-03-04",
    "valid_to": null,
-   "sha256": "49da1383d387b7aef85c4ae24224305aa3e374d10e7a1e28cc82183a286e073d",
+   "sha256": "e6934be2126fda106417b65ad48d63ba0ad61c17214584b1031db76b8a80f9f7",
    "coverage": "complete"
   },
   {
@@ -1827,7 +1827,7 @@
    "name": "London Low Emission Zone",
    "valid_from": "2024-01-01",
    "valid_to": null,
-   "sha256": "ac8e287b106ee8334471c3f1220ab8cb46c704619cc488c291ca8df8e6cff06a",
+   "sha256": "feec40e0d86e7466123189f0c34ac4bea7f7fb692d0b9e10cae14e2e753c4857",
    "coverage": "complete"
   },
   {
@@ -2036,7 +2036,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "9ab3c3dffb6a10494ca15cf8bf862cde912784d8cd30c66114d26809ba8c8c13",
+   "sha256": "0d20cbbbbcfe39998b84325ea6ec55bdb125d831dbf9e1133ba683af5d77f3d2",
    "coverage": "complete"
   },
   {
@@ -2146,7 +2146,7 @@
    "name": "Ring Road (1) through Hornafjörður",
    "valid_from": "2026-09-01",
    "valid_to": null,
-   "sha256": "cf0d1eab4147433d54f9f93ad7ac371dc4fd444146b9f72e5bd749bf75ee33d9",
+   "sha256": "350da0ca82703b0203987a083614df8179b58753923c5eb923e16460d69504d5",
    "coverage": "complete"
   },
   {
@@ -2157,7 +2157,7 @@
    "name": "Vaðlaheiðargöng tunnel",
    "valid_from": "2026-03-02",
    "valid_to": null,
-   "sha256": "c1d8941b8c785aa20a4d162cb462f301790d308bcb9deac3baa15246b6ff854f",
+   "sha256": "64b57bc80deddf0df021aed6476a4143ccdb3717aff5b08ff880d433b33a3e15",
    "coverage": "complete"
   },
   {
@@ -2212,7 +2212,7 @@
    "name": "Sicilian motorways A18 and A20 (Consorzio per le Autostrade Siciliane)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "a5f82ef86dc58523a14bbae6dad732a919177b44afa2db48546a68249dfe1752",
+   "sha256": "2dd4b304e417f563d83869b280f929591a0474c8f58436af582b7942bd792849",
    "coverage": "complete"
   },
   {
@@ -2223,7 +2223,7 @@
    "name": "Great St Bernard tunnel toll, Saint-Rhémy (northbound)",
    "valid_from": "2026-02-01",
    "valid_to": null,
-   "sha256": "816c0751b8a64cda131defb54edb24fdfa233d46ba03c9849522c2b69cdf4357",
+   "sha256": "9bfb35b68af867b28522f54c3c6e3eeae2322404299a81bba169aaacb7c5d0e8",
    "coverage": "complete"
   },
   {
@@ -2498,7 +2498,7 @@
    "name": "North Macedonian road tolls (патарина)",
    "valid_from": "2025-05-01",
    "valid_to": null,
-   "sha256": "5a9e1e70bf6bfa2655dd9f0efb3f49c3a10a24229f59a9f7c091633cca76fca9",
+   "sha256": "71624f3466316eb1087b07ea936709700f6d3ece8e9e5a1dcfb8e32d7ee5ea10",
    "coverage": "complete"
   },
   {
@@ -2564,7 +2564,7 @@
    "name": "Kiltunnel toll",
    "valid_from": "2026-11-13",
    "valid_to": null,
-   "sha256": "eb8b515a6099e9ccbedb485ff5e5bf9afb7d3eccdb61ab465e4b8c7c01fe90ca",
+   "sha256": "ef29f11a7c58eb0ab934d69ab4acf19d85c0b281db720d5e407089f19ff2400d",
    "coverage": "complete"
   },
   {
@@ -2575,7 +2575,7 @@
    "name": "Westerscheldetunnel toll",
    "valid_from": "2026-01-01",
    "valid_to": null,
-   "sha256": "ac7ad3e661310991759a8f5811864e99e387b479492ff92a7944f69ffafa2bb5",
+   "sha256": "4a0a6ef2c8cc2641807e6dc0c9e75d373e70fdddf42a4158049fa5ae6ba696d0",
    "coverage": "complete"
   },
   {
@@ -2729,7 +2729,7 @@
    "name": "A1 Rusocin-Toruń (AmberOne, Gdańsk Transport Company)",
    "valid_from": "2012-02-11",
    "valid_to": null,
-   "sha256": "a0139b56dbe31735747586cc466aec1659db4c3927e1858d9b680d76e703c292",
+   "sha256": "868fd874623cf9d6198cc8fcad2b4d1f87e4f4ed86756131c7b6e7ccf7887bcc",
    "coverage": "complete"
   },
   {
@@ -2795,7 +2795,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-09-11",
    "valid_to": null,
-   "sha256": "0982ccc2840b17313365f87112c2d2e767b28e772a34b50624064e2fac89f44f",
+   "sha256": "9045bdfff193d0d9d377969b3d88d8e25f36f570fcb4ff1cb6cc16c4a742bf5c",
    "coverage": "complete"
   },
   {
@@ -2850,7 +2850,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2026-04-01",
    "valid_to": null,
-   "sha256": "3a0f9a8d89fd4901be78eea3f483c9fea081030091084eff033113c9c3f3fc4c",
+   "sha256": "8fc2408c225652b5f34fd388af831dead28ab999353514575fbd6bf440946119",
    "coverage": "complete"
   },
   {
@@ -3125,7 +3125,7 @@
    "name": "Romania's Danube bridge tolls (tarif de trecere)",
    "valid_from": "2025-09-08",
    "valid_to": "2026-09-30",
-   "sha256": "b78b83375aa728b0a9e86331495eeb9e40bf1eae342d7c9cb658f841c7efe3bf",
+   "sha256": "972799fcd12d3aa5583bcf9da58d1aeef3b2c5af88bc52ea1fea6a552fc18cb9",
    "coverage": "complete"
   },
   {
@@ -3224,7 +3224,7 @@
    "name": "Serbian motorway toll (putarina)",
    "valid_from": "2026-07-01",
    "valid_to": null,
-   "sha256": "0dd8c838a7d6969c725268bfb81eade5d48da51fe5a174323a56456f12fa9495",
+   "sha256": "ea0daca27377b11c42fc70c003732e47592f0bc43b4bcb8812258eb8b02165b5",
    "coverage": "complete"
   },
   {
@@ -3235,7 +3235,7 @@
    "name": "Belgrade bypass toll (Obilaznica oko Beograda), category 4",
    "valid_from": "2026-04-01",
    "valid_to": null,
-   "sha256": "d5f2d5b9090a81b369d49b0bc885ded4221d059e92dcd595b046721ce82cb046",
+   "sha256": "8c0cfc1af5ff780a992db849a5563c74e7cced5905430aefcd1684f94563eb0c",
    "coverage": "complete"
   },
   {
@@ -3367,7 +3367,7 @@
    "name": "Swedish bridge infrastructure charges (broavgift)",
    "valid_from": "2024-05-01",
    "valid_to": null,
-   "sha256": "d8a8369933b7a5d203e4ea43533e7bc1b4ad43020a54219481f24729ae2b934a",
+   "sha256": "43346afc2a7861c628da75393f25899f7670a843016619eb24ee1375ff8d8e47",
    "coverage": "complete"
   },
   {
@@ -3378,7 +3378,7 @@
    "name": "Göteborg congestion tax (trängselskatt)",
    "valid_from": "2020-01-01",
    "valid_to": null,
-   "sha256": "40b36325bb14aef8120efb9cf9da60fe0132c3be3d972ecb921c428559479ab7",
+   "sha256": "d449995d0c6fa254046abe1a7e36b8f723d7a6d5e951a0ca2b66dd00a73237fc",
    "coverage": "complete"
   },
   {
@@ -3389,7 +3389,7 @@
    "name": "Stockholm congestion tax (trängselskatt)",
    "valid_from": "2020-01-01",
    "valid_to": null,
-   "sha256": "373e01fad4869df4bdb5d40544bef4a8ebcc79508d0a2779b4f41ce1bd5c5abb",
+   "sha256": "f9df5cf2e73e243186fd06ab6a1f83c8a4da3025f7f18588eefda894eab1dfd4",
    "coverage": "complete"
   },
   {
@@ -3642,7 +3642,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-07-01",
    "valid_to": "2026-10-18",
-   "sha256": "d31f4a46e34d643edbbcbfb2b309aa147b5a0e104d9e40b8885f64f76d978790",
+   "sha256": "08074e4150321d07da52975d5fc15eb0ecfdbfddd8f5101afccdde11870df2a0",
    "coverage": "complete"
   },
   {
@@ -3653,7 +3653,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-10-19",
    "valid_to": null,
-   "sha256": "97bfbea90aa078e722e87dfdebdba912bf5207c71f482dd705463691966a1905",
+   "sha256": "e2d4aed8e30e4e60c045c988e52921623b143156886ae0fd628607ff10b80586",
    "coverage": "complete"
   }
  ]

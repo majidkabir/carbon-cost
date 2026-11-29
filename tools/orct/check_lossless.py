@@ -36,6 +36,9 @@ def agrees(r, crit):
             return False
     if set(r.get("euro") or []) != {int(e) for e in crit.get("euro_class", []) if e.isdigit() and e != "7"}:
         return False
+    length = crit.get("train_length_m") or {}
+    if (r.get("min_length_m") or None) != length.get("gt") or (r.get("max_length_m") or None) != length.get("max"):
+        return False
     return sorted(r.get("co2_class") or []) == sorted(crit.get("co2_class") or []) and sorted(r.get("energy") or []) == sorted(crit.get("energy") or [])
 
 
@@ -75,11 +78,14 @@ def check(t, d):
 
     # Toll points: the j-th point at the same place, with each of its
     # amounts; a class's rate under a class with its bounds.
-    point_rows, point_classes = {}, {}
+    point_rows, point_classes, point_times = {}, {}, {}
+    starts = {tc["id"]: tc["times"][0][0] for tc in d.get("time_classes", []) if tc.get("times")}
     for ch in d["charges"]:
         if ch["type"] == "point":
             for x in rows_of(ch):
                 point_rows.setdefault(x["object"], set()).add(D(x["amount"]))
+                if x.get("time_class") in starts:
+                    point_times.setdefault(x["object"], {}).setdefault(starts[x["time_class"]], set()).add(D(x["amount"]))
                 if not x.get("user_class") and not x.get("time_class"):
                     point_classes.setdefault(x["object"], []).append((D(x["amount"]), classes.get(x.get("vehicle_class"), {}).get("criteria")))
     for j, p in enumerate(t.get("toll_points", []), 1):
@@ -93,9 +99,18 @@ def check(t, d):
         want += [p["peak_rate"]] if p.get("peak_rate") and not p.get("classes") else []
         sched = (t.get("congestion") or {}).get("schedules", {}).get(p.get("schedule"), [])
         want += [ta["amount"] for ta in sched] + [ta["high"] for ta in sched if ta.get("high")]
+        # Each slot's amount under a time class of its start.
+        misses += [f"point {j} {p['name']}: {ta['from']} {a} not at its time" for ta in sched for a in (ta["amount"], ta.get("high")) if a is not None
+                   and D(a) not in point_times.get(f"pt{j}", {}).get(ta["from"], set())]
         misses += [f"point {j} amount {w}" for w in want if D(w) not in point_rows.get(f"pt{j}", set())]
         misses += [f"point {j} {p['name']}: {c['rate']} not under its class" for c in p.get("classes", [])
                    if c.get("rate") and not any(a == D(c["rate"]) and agrees(c, cr) for a, cr in point_classes.get(f"pt{j}", []))]
+        # A price for a class of vehicles (class_rates): under those criteria;
+        # the point's own price under no class.
+        misses += [f"point {j} {p['name']}: class rate {c['rate']} not under its criteria" for c in p.get("class_rates", [])
+                   if not any(a == D(c["rate"]) and (cr or {}) == c["criteria"] for a, cr in point_classes.get(f"pt{j}", []))]
+        if p.get("class_rates") and not p.get("classes") and not any(a == D(p["rate"]) and cr is None for a, cr in point_classes.get(f"pt{j}", [])):
+            misses.append(f"point {j} {p['name']}: its rate {p['rate']} not under no class")
     caps = {D(r["params"]["amount"]) for r in d.get("rules", []) if r["kind"] == "cap"}
     cong = t.get("congestion") or {}
     misses += [f"congestion {k} {cong[k]}" for k in ("day_cap", "day_cap_high") if cong.get(k) and D(cong[k]) not in caps]
@@ -121,6 +136,11 @@ def check(t, d):
         got = {D(x["amount"]) for x in rows_of(charges["zone-charge"])}
         want = [t["charge"]] + [e["charge"] for e in t.get("euro_charges", [])] + ([0] if t.get("exempt_euro") else [])
         misses += [f"zone {w}" for w in want if D(w) not in got]
+        # Each Euro class's charge under a class of that Euro class.
+        by_class = [(D(x["amount"]), (classes.get(x["vehicle_class"], {}).get("criteria") or {}).get("euro_class", [])) for x in rows_of(charges["zone-charge"])]
+        misses += [f"zone euro {e['min_euro']} {e['charge']}" for e in t.get("euro_charges", [])
+                   if not any(a == D(e["charge"]) and str(e["min_euro"]) in ec for a, ec in by_class)]
+        misses += [f"zone {t['charge']} (no Euro class)" for _ in [0] if not any(a == D(t["charge"]) and not ec for a, ec in by_class)]
     for k, unit in (("rate_per_t", "t_co2"), ("rate_per_l", "litre")):
         if k in t and (D(rows_of(charges["fuel-co2"])[0]["amount"]) != D(t[k]) or charges["fuel-co2"]["unit"] != unit):
             misses.append("fuel rate")

@@ -108,7 +108,7 @@ jobs:
         run: |
           git fetch -q origin main && git reset -q --hard FETCH_HEAD
           for b in tables-out history-out hr-out fr-out; do
-            git fetch -q --depth 1 origin "$b" && git ls-tree -r --name-only FETCH_HEAD orct | grep '\.orct\.json$' | sed 's|^orct/||'
+            git fetch -q --depth 1 origin "$b" && git ls-tree -r --name-only FETCH_HEAD orct | { grep '\.orct\.json$' || true; } | sed 's|^orct/||'
           done > built.txt
           python3 tools/orct/unbuilt.py tariffs/data built.txt | tee unbuilt.txt || {
             printf '## In force, but no workflow built them\n%s\n' "$(sed 's/^::error title=Not built: \([^:]*\)::.*/- \1/' unbuilt.txt)" >> "$GITHUB_STEP_SUMMARY"

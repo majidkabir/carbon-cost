@@ -1155,12 +1155,6 @@
    "what": "Olympia Odos: Τιμές διοδίων (Internet Archive copy of 20251217)"
   },
   {
-   "id": "gr-neaodos-20240302",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240302075109id_/https://www.neaodos.gr/highways/tolls/",
-   "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20240302)"
-  },
-  {
    "id": "gr-neaodos-20241208",
    "table": "archived",
    "url": "https://web.archive.org/web/20241208194044id_/https://www.neaodos.gr/highways/tolls/",
@@ -1177,12 +1171,6 @@
    "table": "archived",
    "url": "https://web.archive.org/web/20251123021248id_/https://www.neaodos.gr/highways/tolls/",
    "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20251123)"
-  },
-  {
-   "id": "gr-kentriki-20240526",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240526150208id_/https://www.kentrikiodos.gr/highways/toll-fees/",
-   "what": "Kentriki Odos: Διόδια Τέλη (Internet Archive copy of 20240526)"
   },
   {
    "id": "gr-kentriki-20241110",

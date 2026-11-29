@@ -98,14 +98,12 @@ def germany(fetched, out, srcs):
         f = line.split(";")
         if len(f) > 5:
             auctions.append((f[0], f[3], float(f[4]), int(f[5])))
+    if not auctions:
+        sys.exit("EEX: no auctions read")
     for y in years:
         rows = [(d, p, v) for d, yr, p, v in auctions if yr == y]
         if not rows:
-            # A year under way (from February: its first auction is in
-            # January) has its auctions.
-            today = datetime.date.today()
-            if (today.year, today.month) > (int(y), 1):
-                sys.exit(f"EEX: no {y} auctions")
+            # (EEX's 2026 auctions began in July: no month to expect them by.)
             print(f"BEHG § 10: the {y} corridor is in the law, but EEX has held no {y} auction yet")
             continue
         if any(not lo <= p <= hi for _, p, _ in rows):

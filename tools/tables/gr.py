@@ -277,12 +277,14 @@ def main(fetched, out):
         "osm_extract": open(os.path.join(fetched, "gr-osm-timestamp.txt")).read().strip()[:10],
         "name": "Greek motorway tolls (open toll stations)",
         "law": "The concession agreements ratified by law (e.g. ν. 3559/2007 for Moreas), prices for " + year + " as published by each concession company: Olympia Odos, Nea Odos, Kentriki Odos, Moreas and Aegean Motorway, and the Rio–Antirrio bridge (Gefyra, by axles). Per passage of a front or side station, category 3 (over 2.20 m, two or three axles) and 4 (four or more axles), excluding 24% VAT. Within a toll zone a trip pays one station only, as the stations are placed. Stations placed with OpenStreetMap's toll booths." + egnatia_attiki(eg, at),
-        "sources": [{"title": "Olympia Odos: Τιμές διοδίων", "url": "https://www.olympiaodos.gr/Diodia-OLYMPIA-PASS/Times-diodion/"},
-                    {"title": "Nea Odos: Διόδια Τέλη", "url": "https://www.neaodos.gr/highways/tolls/"},
-                    {"title": "Kentriki Odos: Διόδια Τέλη", "url": "https://www.kentrikiodos.gr/highways/toll-fees/"},
-                    {"title": "Moreas: Διόδια", "url": "https://www.moreas.com.gr/leitourgia/diodia"},
-                    {"title": f"Aegean Motorway: Τιμές Διοδίων {year}", "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"},
-                    {"title": "Gefyra: Τιμές Διοδίων (Rio–Antirrio bridge)", "url": "https://www.gefyra.gr/prices/Times-Diodion/"},
+        # The operators' pages it read (not one of that year there's no copy of).
+        "sources": [x for sid, x in (("olympia", {"title": "Olympia Odos: Τιμές διοδίων", "url": "https://www.olympiaodos.gr/Diodia-OLYMPIA-PASS/Times-diodion/"}),
+                                     ("neaodos", {"title": "Nea Odos: Διόδια Τέλη", "url": "https://www.neaodos.gr/highways/tolls/"}),
+                                     ("kentriki", {"title": "Kentriki Odos: Διόδια Τέλη", "url": "https://www.kentrikiodos.gr/highways/toll-fees/"}),
+                                     ("moreas", {"title": "Moreas: Διόδια", "url": "https://www.moreas.com.gr/leitourgia/diodia"}),
+                                     ("aegean", {"title": f"Aegean Motorway: Τιμές Διοδίων {year}", "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"}))
+                    if f"gr-{sid}" not in absent]
+                   + [{"title": "Gefyra: Τιμές Διοδίων (Rio–Antirrio bridge)", "url": "https://www.gefyra.gr/prices/Times-Diodion/"},
                     {"title": "OpenStreetMap (Geofabrik extract), toll booths", "url": "https://download.geofabrik.de/europe/greece.html"}]
                    + ([{"title": "Νέα Εγνατία Οδός: Σταθμοί Διοδίων" + (" (read in Chrome: tools/tables/browser/gr-egnatia.txt)" if eg[1] == "browser" else ""), "url": "https://neodos.gr/stathmoi-diodion/"}] if eg else [])
                    + ([{"title": f"Νέα Αττική Οδός: Τιμαριθμική προσαρμογή διοδίων τελών {year}" + (" (read in Chrome: tools/tables/browser/gr-attiki.txt)" if at[1] == "browser" else ""), "url": ATTIKI_URL}] if at else []),

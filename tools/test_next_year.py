@@ -282,21 +282,32 @@ def test_ch_exempt_until():
     (Art. 8b para. 2), not a year written in."""
     sys.path.insert(0, os.path.join(here, "history"))
     import build_ch
-    text = lambda pcts: ("Änderung vom 2. Oktober 2026 dass ab 2029 bis 2035 ein reduzierter Tarif der LSVA gilt. schwere Motorfahrzeuge, die batterieelektrisch oder mit Wasserstoffbrennstoffzellen angetrieben werden "
+    # As pdftotext gives fedlex's layout, a word split at a line's end.
+    text = lambda pcts: ("Bundesgesetz über die Schwerverkehrsabgabe Änderung vom 2. Oktober 2026 Art. 8b Reduzierter Tarif 1 ... schwere Motorfahrzeuge, die batterieelektrisch oder mit Wasserstoff- brennstoffzellen angetrieben werden 2 "
                          + " ".join(f"{'abcdefg'[i]}. {2029 + i}: {p} Prozent;" for i, p in enumerate(pcts)))
     keep = build_ch.pdf_text
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "ch-svag-2026-10-02.pdf"), "w").close()
     try:
         for pcts, want in (((100, 100, 70, 50, 30, 20, 10), "2030-12-31"), ((100, 100, 100, 50, 30, 20, 10), "2031-12-31"), ((100, 90, 100, 50, 30, 20, 10), "2029-12-31")):
             build_ch.pdf_text = lambda p, pcts=pcts: text(pcts)
-            assert build_ch.exempt_until("x") == want, (pcts, build_ch.exempt_until("x"))
+            assert build_ch.exempt_until(d) == want, (pcts, build_ch.exempt_until(d))
         build_ch.pdf_text = lambda p: text((100, 100, 70))
         try:
-            build_ch.exempt_until("x")
+            build_ch.exempt_until(d)
             raise AssertionError("3 years read as Art. 8b's")
         except SystemExit:
             pass
+        # Not fetched: a stop that says so (it was pdftotext's traceback).
+        try:
+            build_ch.exempt_until(tempfile.mkdtemp())
+            raise AssertionError("no PDF, no stop")
+        except SystemExit as e:
+            assert "wasn't fetched" in str(e), e
     finally:
         build_ch.pdf_text = keep
+        import shutil
+        shutil.rmtree(d)
 
 
 if __name__ == "__main__":

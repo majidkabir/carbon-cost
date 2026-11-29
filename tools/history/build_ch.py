@@ -62,11 +62,16 @@ def exempt_until(fetched):
     """The last day electric trucks pay nothing: the end of the last year
     the SVAG's amendment of 2 October 2026 (Art. 8b para. 2) reduces their
     tariff by 100 percent (2030)."""
-    t = pdf_text(os.path.join(fetched, "ch-svag-2026-10-02.pdf"))
-    for c in ("Änderung vom 2. Oktober 2026", "ab 2029 bis 2035 ein reduzierter Tarif der LSVA gilt", "batterieelektrisch oder mit Wasserstoffbrennstoffzellen angetrieben"):
+    pdf = os.path.join(fetched, "ch-svag-2026-10-02.pdf")
+    if not os.path.exists(pdf):
+        sys.exit("ch-svag-2026-10-02 (the SVAG's amendment of 2 October 2026) wasn't fetched: CH's and LI's tables from 2025 not built")
+    # Words split at a line's end joined (fedlex's layout: "Wasserstoff-
+    # brennstoffzellen").
+    t = re.sub(r"(\w)- ([a-zäöü])", r"\1\2", pdf_text(pdf))
+    for c in ("Änderung vom 2. Oktober 2026", "Art. 8b", "Wasserstoff"):
         if c not in t:
             sys.exit(f"ch-svag-2026-10-02: no {c!r}")
-    years = {int(y): int(p) for y, p in re.findall(r"\b[a-g]\. (20\d\d): (\d+) Prozent", t)}
+    years = {int(y): int(p) for y, p in re.findall(r"\b[a-g]\. ?(20\d\d): ?(\d+) ?Prozent", t)}
     if sorted(years) != list(range(2029, 2036)) or years[2029] != 100:
         sys.exit(f"ch-svag-2026-10-02: Art. 8b para. 2's reductions not read: {years}")
     return f"{max(y for y, p in years.items() if p == 100 and all(years[x] == 100 for x in range(2029, y)))}-12-31"

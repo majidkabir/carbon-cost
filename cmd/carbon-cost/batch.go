@@ -255,9 +255,7 @@ func (l csvLocale) in(name, v string, numeric map[string]bool) (string, error) {
 	if !numeric[name] {
 		return v, nil
 	}
-	// A whole number (mass-kg, axles): 40.000 or 40,000 is a thousand
-	// grouped, refused with the one way it's read (a point would make
-	// 40,000 the flag's "40.000", which it refuses naming that).
+	// A whole number (mass-kg, axles).
 	if calcIntFlags()[name] {
 		// 40.000: a thousand grouped (40000) or 40? Refused, with the
 		// way that reads one way. 5,000 has a decimal comma here: 5.
@@ -390,15 +388,32 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	if len(head) > 0 {
 		head[0] = strings.TrimPrefix(head[0], "\ufeff") // a BOM from Excel
 	}
-	// A file priced before: its result columns (csvColumns, in order) are
-	// kept as they are, not read as flags (its shipments column, "A=4.82",
-	// isn't -shipments).
+	// A file priced before: its result columns, from trip_date to the
+	// error after it, each a result column's name (any version's: they
+	// only grow, and one may have been deleted), are kept as they are, not
+	// read as flags (its shipments column, "A=4.82", isn't -shipments).
 	old := map[int]bool{}
-	for k := range head {
-		if k+len(csvColumns) <= len(head) && slices.Equal(head[k:k+len(csvColumns)], csvColumns) {
-			for j := k; j < k+len(csvColumns); j++ {
-				old[j] = true
+	known := map[string]bool{}
+	for _, c := range csvColumns {
+		known[c] = true
+	}
+	for k, name := range head {
+		if name != "trip_date" {
+			continue
+		}
+		for e := k; e < len(head) && known[head[e]]; e++ {
+			if head[e] == "error" {
+				for j := k; j <= e; j++ {
+					old[j] = true
+				}
+				break
 			}
+		}
+	}
+	oldShip := -1 // a row per shipment's (-shipment-rows) id
+	for k := range old {
+		if head[k] == "shipment_id" {
+			oldShip = k
 		}
 	}
 	// Columns that name no flag (a truck, an order number) are kept as
@@ -413,6 +428,12 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	for i, row := range rows[1:] {
 		// More cells than the header names: a cell with the separator in
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
+		// A shipment's row of a file priced with -shipment-rows: its trip
+		// would be priced again for each (rows and km multiplied).
+		if oldShip >= 0 && oldShip < len(row) && strings.TrimSpace(row[oldShip]) != "" {
+			bad[i] = "a shipment's row of a file priced with -shipment-rows: price the trips' file again, not its shipment rows"
+			continue
+		}
 		if len(row) > len(head) && slices.ContainsFunc(row[len(head):], func(c string) bool { return strings.TrimSpace(c) != "" }) {
 			bad[i] = fmt.Sprintf("%d cells, the header names %d: quote a cell with %q in it (\"DE=320%sPL=410\")", len(row), len(head), rune(comma), string(rune(comma)))
 			continue
@@ -603,15 +624,18 @@ func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
 		set("trip_cost_eur", f(s.TripCostEUR))
 	}
 	// The trip's litres, kWh, hours and empty km by the shipment's share of
-	// its tonne-km, as its CO2e (its costs go by cost_share_by): a report's
-	// sums over shipment rows are the trip's, and a customer's litres match
-	// its CO2e (29 November 2026: blank, so too low).
-	var tkm float64
+	// its CO2e (its costs go by cost_share_by): a report's sums over
+	// shipment rows are the trip's, and a customer's litres go with its
+	// CO2e (29 November 2026: blank, so too low).
+	var wtw, tkm float64
 	for _, sh := range r.Shipments {
-		tkm += sh.TKm
+		wtw, tkm = wtw+sh.WTWKg, tkm+sh.TKm
 	}
 	part := s.Share
-	if tkm > 0 {
+	switch {
+	case wtw > 0:
+		part = s.WTWKg / wtw
+	case tkm > 0:
 		part = s.TKm / tkm
 	}
 	share := func(col string) {

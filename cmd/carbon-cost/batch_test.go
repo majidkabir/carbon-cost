@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -275,6 +276,36 @@ func TestShipmentRowsAndReport(t *testing.T) {
 			t.Errorf("priced again: %q", r[last])
 		}
 	}
+	// A file of an older version (no fuel_complete column) priced again.
+	oldv := strings.NewReplacer(",fuel_complete,", ",").Replace(strings.SplitN(once.String(), "\n", 2)[0]) + "\n"
+	for _, l := range strings.Split(strings.TrimSpace(strings.SplitN(once.String(), "\n", 2)[1]), "\n") {
+		cells, _ := csv.NewReader(strings.NewReader(l)).Read()
+		fc := slices.Index(strings.Split(strings.SplitN(once.String(), "\n", 2)[0], ","), "fuel_complete")
+		cells = slices.Delete(cells, fc, fc+1)
+		var b strings.Builder
+		w := csv.NewWriter(&b)
+		w.Write(cells)
+		w.Flush()
+		oldv += b.String()
+	}
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(oldv), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ = csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	for _, r := range ra[1:] {
+		if r[len(ra[0])-1] != "" {
+			t.Errorf("an older version's file priced again: %q", r[len(ra[0])-1])
+		}
+	}
+	// A file of shipment rows priced again: refused (each row would price its trip).
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(priced.String()), &again, calcFlagNames(), 0, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(again.String(), "price the trips' file again") {
+		t.Errorf("shipment rows priced again:\n%s", again.String())
+	}
 	var back bytes.Buffer
 	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,return\nDEHAM,DEBER,2026-11-03,true\n"), &back, calcFlagNames(), 0, true); err != nil {
 		t.Fatal(err)
@@ -366,9 +397,15 @@ func TestTripPastItsTime(t *testing.T) {
 	keep := tripTime
 	tripTime = func(int) time.Duration { return 300 * time.Millisecond }
 	defer func() { tripTime = keep }()
-	rec := httptest.NewRecorder()
-	Handler(c, "none").ServeHTTP(rec, httptest.NewRequest("POST", "/v1/carbon-cost", strings.NewReader(`{"from": {"code": "DEHAM"}, "to": {"code": "DEBER"}, "date": "2026-11-03", "cargo_kg": 20000, "truck": {"max_mass_kg": 40000, "axles": 5, "euro": 6, "co2_class": 1}}`)))
-	if rec.Code != 504 || !strings.Contains(rec.Body.String(), "took longer than") {
-		t.Errorf("%d %s", rec.Code, rec.Body.String())
+	truck := `"date": "2026-11-03", "truck": {"max_mass_kg": 40000, "axles": 5, "euro": 6, "co2_class": 1}`
+	for body, want := range map[string]string{
+		`{"from": {"code": "DEHAM"}, "to": {"code": "DEBER"}, "cargo_kg": 20000, ` + truck + `}`:                                                                                                                     "try again later",
+		`{"stops": [{"code": "DEHAM"}, {"code": "DEHAN"}, {"code": "DEBER"}], "shipments": [{"id": "A", "weight_kg": 1000, "from": 0, "to": 2}, {"id": "B", "weight_kg": 1000, "from": 1, "to": 2}], ` + truck + `}`: "give fewer shipments",
+	} {
+		rec := httptest.NewRecorder()
+		Handler(c, "none").ServeHTTP(rec, httptest.NewRequest("POST", "/v1/carbon-cost", strings.NewReader(body)))
+		if rec.Code != 504 || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%d %s, want %q", rec.Code, rec.Body.String(), want)
+		}
 	}
 }

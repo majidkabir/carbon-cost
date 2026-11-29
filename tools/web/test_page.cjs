@@ -194,8 +194,126 @@ const form = (w) => (n) => w.document.getElementById("f").elements.namedItem(n);
     const t = w.document.getElementById("csvinfo").textContent;
     check(t.startsWith("1 of 2 rows priced, 1 with an error"), "CSV box: " + t);
   }
+  await reviewed();
   done();
 })();
+
+// The last round's findings (29 November 2026), each as a user meets it.
+async function reviewed() {
+  const submit = (w) => w.document.getElementById("f").dispatchEvent(new w.Event("submit", { cancelable: true }));
+  const load = async (w, files) => { const el = form(w)("pathfile"); Object.defineProperty(el, "files", { value: files, configurable: true }); el.dispatchEvent(new w.Event("change")); await tick(); };
+  const rfms = (fuel, kwh) => JSON.stringify({ vehicleStatusResponse: { vehicleStatuses: [
+    { vin: "V1", createdDateTime: "2026-11-03T05:00:00Z", engineTotalFuelUsed: fuel == null ? null : 0, totalElectricEnergyUsed: kwh == null ? null : 0, snapshotData: { gnssPosition: { latitude: 55.6, longitude: 12.5 } } },
+    { vin: "V1", createdDateTime: "2026-11-03T10:00:00Z", engineTotalFuelUsed: fuel, totalElectricEnergyUsed: kwh, snapshotData: { gnssPosition: { latitude: 53.5, longitude: 10.0 } } }] } });
+  { // a second rFMS file's litres replace the first file's, not typed ones
+    const w = page(), f = form(w);
+    await load(w, [{ name: "a.json", text: async () => rfms(100000) }]);
+    await load(w, [{ name: "b.json", text: async () => rfms(250000) }]);
+    check(w.eval("buildRequest()").diesel_l === 250, "second rFMS file: diesel_l " + w.eval("buildRequest()").diesel_l);
+    f("diesel_l").value = "90"; f("diesel_l").dispatchEvent(new w.Event("input", { bubbles: true }));
+    await load(w, [{ name: "c.json", text: async () => rfms(300000) }]);
+    check(w.eval("buildRequest()").diesel_l === 90, "litres typed, then a file: " + w.eval("buildRequest()").diesel_l);
+  }
+  { // the kWh per 100 km typed win over the file's kWh
+    const w = page(), f = form(w); f("kwh_per_100km").value = "120";
+    await load(w, [{ name: "e.json", text: async () => rfms(null, 300000) }]);
+    const r = w.eval("buildRequest()");
+    check(r.kwh_per_100km === 120 && r.electricity_kwh === undefined, "kWh typed and an rFMS file: " + JSON.stringify([r.kwh_per_100km, r.electricity_kwh]));
+  }
+  { // with an rFMS file, its start, not the page's clock; a date typed stays
+    const w = page(), f = form(w);
+    await load(w, [{ name: "a.json", text: async () => rfms(100000) }]);
+    let r = w.eval("buildRequest()");
+    check(r.date === "2026-11-03T05:00:00.000Z" && r.time === undefined, "rFMS start: " + JSON.stringify([r.date, r.time]));
+    const w2 = page(), f2 = form(w2); f2("date").value = "2026-12-01"; f2("date").dispatchEvent(new w2.Event("input", { bubbles: true }));
+    await load(w2, [{ name: "a.json", text: async () => rfms(100000) }]);
+    r = w2.eval("buildRequest()");
+    check(r.date === "2026-12-01", "date typed, then an rFMS file: " + r.date);
+  }
+  { // the result's buttons act on the trip shown, not the form edited since
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) { sent.push(JSON.parse(o.body)); return { json: { ...RESULT, routes } }; } return null; }), f = form(w);
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; submit(w); await tick();
+    f("to").value = "DEMUC"; f("to").dispatchEvent(new w.Event("input", { bubbles: true }));
+    w.document.getElementById("share").click(); await tick();
+    check(JSON.parse(decodeURIComponent(w.location.hash.slice(6))).to.v === "DEBER", "copy link after an edit: " + w.location.hash.slice(0, 80));
+    w.document.querySelector("#routelines button").click(); await tick();
+    const q = sent.at(-1);
+    check(q.to.code === "DEBER" && q.route === "alt1", "price this route after an edit: " + JSON.stringify([q.to, q.route]));
+    check(JSON.parse(w.localStorage.getItem("carbon-cost.trips"))[0].label.startsWith("DEHAM → DEBER"), "recent trip: " + w.localStorage.getItem("carbon-cost.trips").slice(0, 80));
+  }
+  { // a picked route ends when a stop is removed or a truck loaded
+    const w = page(), f = form(w); f("from").value = "DEHAM"; f("to").value = "DEBER"; w.eval('addStop("DEHAN")');
+    w.eval('pickRoute = "leg2:alt1"'); w.document.querySelector("#stops button.x").click();
+    check(w.eval("buildRequest()").route === undefined, "route after a stop removed: " + w.eval("buildRequest()").route);
+    w.eval('pickRoute = "alt1"'); w.localStorage.setItem("carbon-cost.trucks", JSON.stringify({ Low: { max_mass_kg: "18000" } })); w.eval("fillTrucks()");
+    const t = w.document.getElementById("trucks"); t.value = "Low"; t.dispatchEvent(new w.Event("change"));
+    check(w.eval("buildRequest()").route === undefined, "route after a truck loaded: " + w.eval("buildRequest()").route);
+  }
+  { // back empty with km by country: refused, as calc does
+    const w = page(), f = form(w); f("back").checked = true; f("country_km").value = "DE=320, PL=410";
+    let e = ""; try { w.eval("buildRequest()"); } catch (x) { e = x.message; }
+    check(e.includes("way back empty"), "back empty and km by country: " + (e || "sent"));
+  }
+  { // a priced file priced again: the server's error column is the last
+    const w = page((u) => u.includes("v1/carbon-cost/csv") ? { text: 'order;from;to;error;total_eur;error\nA-1;DEHAM;DEBER;;12,3;\nA-2;DEHAN;DEBER;"leg 1 from: unknown";9,1;\n' } : null);
+    Object.defineProperty(w.document.getElementById("csvfile"), "files", { value: [{ name: "t-priced.csv", text: async () => "x" }] });
+    w.document.getElementById("csvgo").click(); await tick();
+    check(w.document.getElementById("csvinfo").textContent.startsWith("2 rows priced"), "CSV priced again: " + w.document.getElementById("csvinfo").textContent);
+  }
+  { // "+ Shipment" after a removal: a new id
+    const w = page(), f = form(w); f("multi").checked = true; f("multi").dispatchEvent(new w.Event("change"));
+    w.document.getElementById("addship").click(); w.document.querySelector("#ships .ship button.x").click(); w.document.getElementById("addship").click();
+    const ids = [...w.document.querySelectorAll("#ships .sid")].map((i) => i.value);
+    check(new Set(ids).size === ids.length, "shipment ids after a removal: " + ids);
+  }
+  { // two GPX files: refused, not the second dropped
+    const gpx = `<gpx><trk><trkseg><trkpt lat="55.6" lon="12.5"/><trkpt lat="54.5" lon="11.2"/></trkseg></trk></gpx>`;
+    const w = page(); await load(w, [{ name: "d1.gpx", text: async () => gpx }, { name: "d2.gpx", text: async () => gpx }]);
+    check(!w.document.getElementById("error").hidden && w.eval("driven") === null, "two GPX files: " + w.document.getElementById("error").textContent);
+  }
+  { // a day's statuses every 5 s
+    const t0 = Date.parse("2026-11-03T05:00:00Z"), st = Array.from({ length: 70000 }, (_, i) => ({ vin: "V1", createdDateTime: new Date(t0 + i * 5000).toISOString(), engineTotalFuelUsed: 1000 * i, snapshotData: { gnssPosition: { latitude: 55 + i * 1e-5, longitude: 12 + i * 1e-5 } } }));
+    const w = page(); await load(w, [{ name: "st.json", text: async () => JSON.stringify({ vehicleStatusResponse: { vehicleStatuses: st } }) }]); await new Promise((r) => setTimeout(r, 1500));
+    check(w.document.getElementById("error").hidden && w.eval("buildRequest()").date === "2026-11-03T05:00:00.000Z", "70,000 statuses: " + w.document.getElementById("error").textContent);
+  }
+  { // part labels: every underscore, and translated
+    const lines = [["road_toll", "env_zone_surcharge"], ["ferry_uk_ets", ""], ["road_toll", "km_charge"]].map(([charge, component]) => ({ charge, component, country: "XX", km: 1, rate: 1, rate_unit: "EUR/km", amount: 1, currency: "EUR", amount_eur: 1 }));
+    const w = new JSDOM(html, { url: "http://localhost/?lang=de", runScripts: "dangerously", pretendToBeVisual: true }).window;
+    w.eval(`show(${JSON.stringify({ ...RESULT, lines })})`);
+    const t = [...w.document.querySelectorAll("#lines tr")].map((r) => r.cells[0].textContent + "/" + r.cells[2].textContent).join("; ");
+    check(!/_/.test(t) && t.includes("Umweltzonenzuschlag") && t.includes("Kilometergebühr"), "de part labels: " + t);
+    check(w.document.title.startsWith("carbon-cost: was") && w.document.querySelector('[name="electricity_eur_per_kwh"]').placeholder.startsWith("leer"), "de title and placeholder: " + w.document.title);
+  }
+  { // the note's "Priced" time is the pricing's
+    const w = page((u) => u.endsWith("v1/carbon-cost") ? { json: RESULT } : null); submit(w); await tick();
+    const at = w.eval("lastNote.at.toISOString().slice(0, 16).replace('T', ' ')");
+    w.eval(`{ const D = Date; Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + 3 * 3600e3); } }; }`);
+    w.document.getElementById("print").click();
+    check(w.document.getElementById("printmeta").textContent.includes(at), "note's priced time: " + w.document.getElementById("printmeta").textContent.slice(0, 40) + " vs " + at);
+  }
+  { // a trip link opened in a tab that has the page
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) sent.push(JSON.parse(o.body)); return { json: RESULT }; }), f = form(w);
+    const s = JSON.parse(w.eval("JSON.stringify(state())")); s.from = { v: "DEHAM" }; s.to = { v: "PLWAW" };
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(s)); await tick();
+    check(f("to").value === "PLWAW" && sent.length === 1, "trip link in an open tab: " + f("to").value + " " + sent.length);
+  }
+  { // status messages are announced
+    const w = page(), d = w.document;
+    check(d.getElementById("error").getAttribute("role") === "alert" && d.getElementById("flash").getAttribute("aria-live") === "polite" && d.getElementById("csvinfo").getAttribute("aria-live") === "polite", "roles");
+  }
+  { // a Windows-1252 CSV (Excel's "CSV (semicolon)")
+    const bytes = Buffer.concat([Buffer.from("order;from;to;Kunde\nA-1;DEHAM;DEBER;M"), Buffer.from([0xfc]), Buffer.from("ller GmbH\n")]);
+    let body = "";
+    const w = page((u, o) => { if (u.includes("/csv")) body = o.body; return { text: "order;from;to;Kunde;error\n" }; });
+    w.TextDecoder = TextDecoder; // jsdom has none; browsers do
+    Object.defineProperty(w.document.getElementById("csvfile"), "files", { value: [{ name: "t.csv", arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), text: async () => new TextDecoder().decode(bytes) }] });
+    w.document.getElementById("csvgo").click(); await tick();
+    check(body.includes("Müller GmbH"), "Windows-1252 CSV: " + JSON.stringify(body.split("\n")[1]));
+  }
+}
 
 // The data used names the datasets' folder.
 {

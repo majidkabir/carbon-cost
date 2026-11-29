@@ -1817,10 +1817,23 @@ func (p *pricer) priceZones(set *tariffs.Set, route *track) error {
 		case len(st.Lines) == 0:
 			// Nothing at noon: a day it charges at no hour (London's on
 			// Christmas Day), or one whose hours leave noon out.
+			// Each hour, and the minute each of its time windows starts (a
+			// window 07:00-07:20 charges at no h:30).
 			noon := p.noon(ds)
 			hb := &batch{ds: ds}
+			at := func(hh, mm int) {
+				hb.event(zone.ID, time.Date(noon.Year(), noon.Month(), noon.Day(), hh, mm, 0, 0, noon.Location()), m)
+			}
 			for h := 0; h < 24; h++ {
-				hb.event(zone.ID, time.Date(noon.Year(), noon.Month(), noon.Day(), h, 30, 0, 0, noon.Location()), m)
+				at(h, 30)
+			}
+			for _, tc := range ds.Doc.Times {
+				for _, w := range tc.Times {
+					var hh, mm int
+					if _, err := fmt.Sscanf(w[0], "%d:%d", &hh, &mm); err == nil && hh >= 0 && hh < 24 && mm >= 0 && mm < 60 {
+						at(hh, mm)
+					}
+				}
 			}
 			hs, err := newPricer(p.req, p.date, &Response{}, func(Line) error { return nil }).price(hb, "", nil)
 			if err == nil && len(hs.Lines) > 0 {

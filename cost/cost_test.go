@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/majidkabir/carbon-cost/ferries"
 	"github.com/majidkabir/carbon-cost/fuel"
 	"github.com/majidkabir/carbon-cost/fx"
+	"github.com/majidkabir/carbon-cost/orct"
 	"github.com/majidkabir/carbon-cost/rates"
 	"github.com/majidkabir/carbon-cost/roads"
 	"github.com/majidkabir/carbon-cost/sootcase"
@@ -2065,6 +2067,32 @@ func TestCongestionCharge(t *testing.T) {
 	if slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == AreaCharge }) || !hasNote(r, "which charges at no hour of 2026-12-25") || hasNote(r, "Give a departure time") || hasNote(r, "give a departure time") {
 		t.Errorf("Christmas Day, no time: complete %v, missing %+v, notes %v", r.Complete, r.Missing, r.Notes)
 	}
+	// Hours that leave noon out, 07:00-07:20 and 06:00-11:00: with no time,
+	// the charge needs one (07:20 is between two h:30 samples).
+	var cc *tariffs.Dataset
+	for _, ds := range all(t).All {
+		if strings.HasPrefix(filepath.Base(ds.File), "zone-gb-congestion-charge-2026") {
+			cc = ds
+		}
+	}
+	for _, w := range [][2]string{{"07:00", "07:20"}, {"06:00", "11:00"}} {
+		var tc *orct.TimeClass
+		for i := range cc.Doc.Times {
+			if cc.Doc.Times[i].ID == "charging-weekdays" {
+				tc = &cc.Doc.Times[i]
+			}
+		}
+		keep := tc.Times
+		tc.Times = [][2]string{w}
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"GBP": 0.84}}, time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC))
+		tc.Times = keep
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == AreaCharge && m.Reason == "needs_time" }) || !hasNote(r, "not at noon: give a departure time") {
+			t.Errorf("hours %v, no time: missing %+v, notes %v", w, r.Missing, r.Notes)
+		}
+	}
 }
 
 // Romania's Danube bridges (OG 15/2002 Anexa nr. 3) until TollRo: the A2
@@ -3976,6 +4004,18 @@ func TestDanishFerries(t *testing.T) {
 		if math.Abs(got-tc.dkk) > 0.011 {
 			t.Errorf("%s: %.2f DKK, want %.2f: %v", tc.name, got, tc.dkk, r.Notes)
 		}
+	}
+	// As a ferry part of Sootcase's route: its fare priced, not also
+	// missing (ferries/data has no Spodsbjerg–Tårs crossing: 29 November
+	// 2026, "no_table" beside the priced fare).
+	ferry := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 15.2, CountryKm: map[string]float64{"DK": 15.2}, Path: tars, RouteParts: map[string]float64{"ferry": 13},
+		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 1.4}, {Kind: "ferry", DistanceKm: 13, TTWKg: 20}, {Kind: "road", DistanceKm: 0.8}}}}}
+	r, err := Price(ferry, all(t), Request{CargoKg: 1000, Truck: truck40}, d26)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }) || !slices.ContainsFunc(r.Lines, func(l Line) bool { return strings.Contains(l.Section, "LANGELANDSLINJEN") }) {
+		t.Errorf("Spodsbjerg-Tårs as a ferry part: missing %+v, lines %v", r.Missing, r.Lines)
 	}
 }
 

@@ -129,7 +129,10 @@ func fuelCost(out *Response, req Request, date time.Time, set *tariffs.Set) {
 			fb.EUR = round2(l * (fb.EURPerL - fb.RefundEURPerL))
 			f.EUR += l * (fb.EURPerL - fb.RefundEURPerL)
 			priced[cc] = true
-			if priceDay != date.Format(time.DateOnly) {
+			// A price of a day of its own (a bulletin's, a statistic's), the
+			// trip's too: its CO2 tax is that day's (a trip past midnight
+			// has lines of two days).
+			if fb.Price != "given" {
 				dayOf[cc], litresOf[cc] = priceDay, l
 			}
 			// A price of a day ETS2 covers holds it.
@@ -146,8 +149,18 @@ func fuelCost(out *Response, req Request, date time.Time, set *tariffs.Set) {
 	// whose price holds it, are in the diesel price already: those in
 	// force on the price's day (Sweden's cut to 30 November 2026 is in a
 	// bulletin of November, not December's rate).
+	// Only where the charges hold a CO2 price on fuel (a line): where they
+	// don't (its table ended), the diesel price's is counted once there.
+	charged := map[string]bool{}
+	for _, l := range out.Lines {
+		if l.Charge == FuelCO2 {
+			charged[l.Country] = true
+		}
+	}
 	for _, cc := range sortedKeys(dayOf) {
-		f.InPriceEUR += fuelCO2On(req, set, cc, dayOf[cc], litresOf[cc], date)
+		if charged[cc] {
+			f.InPriceEUR += fuelCO2On(req, set, cc, dayOf[cc], litresOf[cc], date)
+		}
 	}
 	for _, l := range out.Lines {
 		switch {

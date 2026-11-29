@@ -1782,9 +1782,25 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		k := nth[p.leg]
 		nth[p.leg]++
 		if c == nil {
-			// A crossing this tool doesn't know (Sardinia's, Corsica's,
-			// the Baltic's): its fare isn't priced either.
+			// A crossing ferries/data doesn't know (Sardinia's, Corsica's,
+			// the Baltic's): its fare isn't priced either, unless a fare
+			// table priced it (Langelandslinjen's, Norway's: their ports,
+			// one at each end of the part, are among those the route
+			// passed).
 			l := res.Legs[p.leg]
+			if len(l.Path) >= 2 && len(pr.fareAt) > 0 {
+				tr := newTrack(l.Path)
+				near := func(at float64) bool {
+					tol := math.Max(portKm, 0.03*at) // Sootcase's part km against the path's
+					return slices.ContainsFunc(pr.fareAt, func(q rates.Place) bool {
+						pos, d, _ := tr.project(q)
+						return d <= portKm && math.Abs(pos-at) <= tol
+					})
+				}
+				if near(p.pos) && near(p.pos+p.km) {
+					continue
+				}
+			}
 			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
 			for _, cs := range l.CountrySections {
 				if !cs.Ferry && cs.FromKm <= p.pos+0.5 {

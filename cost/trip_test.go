@@ -397,6 +397,39 @@ func TestFuelCost(t *testing.T) {
 	if held := sum(nov); held == 0 || held >= sum(dec) || dec.Fuel.InPriceEUR != held {
 		t.Errorf("Sweden 2 December: in price %v, want %v (the bulletin's day; December's %v)", dec.Fuel.InPriceEUR, held, sum(dec))
 	}
+	// A country whose CO2 price on fuel has no table on the trip's day
+	// (Germany's 2027, not yet here): nothing taken out of the diesel
+	// price, which still holds 2026's (in_price_eur was 15.62, the CO2
+	// then counted nowhere).
+	de := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"DE": 300}}}}
+	jan, err := PriceWith(de, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 90}, time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if jan.Fuel == nil || jan.Fuel.InPriceEUR != 0 || sum(jan) != 0 {
+		t.Errorf("Germany 5 January 2027: in price %v, fuel_co2 lines %v", jan.Fuel, sum(jan))
+	}
+	// The bulletin's day is the trip's, the trip runs past midnight into a
+	// day of another rate: the price holds its own day's (Slovenia's 30.85
+	// EUR/t on 23 March 2026, 0 from 24 March; it gave 4.12 at 12:00 and
+	// 2.25 at 23:00).
+	si := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 140, CountryKm: map[string]float64{"SI": 140}, CountrySections: []sootcase.CountrySection{{Country: "SI", FromKm: 0, ToKm: 140}}}}}
+	var held []float64
+	for _, at := range []string{"12:00", "23:00"} {
+		req := Request{CargoKg: 20000, Truck: truck40, DieselL: 50, Time: at}
+		req.spans, req.origin = map[string][][2]float64{"SI": {{0, 140}}}, "SI" // as priceRoute sets them from the borders
+		r, err := PriceWith(si, all(t), nil, req, time.Date(2026, 3, 23, 0, 0, 0, 0, time.UTC))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(r.Fuel.ByCountry[0].Price, "2026-03-23") {
+			t.Fatalf("Slovenia's price %q", r.Fuel.ByCountry[0].Price)
+		}
+		held = append(held, r.Fuel.InPriceEUR)
+	}
+	if held[0] == 0 || held[0] != held[1] {
+		t.Errorf("Slovenia 23 March, 12:00 and 23:00: in price %v", held)
+	}
 	// The truck's own prices: one for all, Poland's over it.
 	req.DieselEURPerL, req.DieselEURPerLByCountry = 1.5, map[string]float64{"PL": 1.2}
 	r, _ = PriceWith(res, all(t), nil, req, day)

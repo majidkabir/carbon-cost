@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -27,7 +28,8 @@ import (
 //     some km has emissions.
 //
 // A new kind of request or result goes in the corpus; a new class of
-// mistake gets an invariant here.
+// mistake gets an invariant here (and: the CO2 price taken out of the
+// diesel price is only a charged one).
 func TestInvariants(t *testing.T) {
 	var calls []sootcase.Shipment
 	var mu sync.Mutex
@@ -82,6 +84,7 @@ func TestInvariants(t *testing.T) {
 		{"km by country EE, electric, compare a diesel truck", Request{CountryKm: map[string]float64{"EE": 300}, Date: "2026-11-26", CargoKg: 10000, KWhPer100Km: 120, ElectricityEURPerKWh: 0.25,
 			Truck: rates.Truck{MaxMassKg: 40000, Axles: 5, Euro: 6, CO2Class: 5}, CompareCO2Classes: []int{1}, DieselL: 100}, calc(noRoute)},
 		{"km by country AL", Request{CountryKm: map[string]float64{"AL": 300}, Date: "2026-11-26", CargoKg: 10000, DieselL: 100, Truck: truck40}, calc(noRoute)},
+		{"km by country DE, its CO2 price on fuel not yet here", Request{CountryKm: map[string]float64{"DE": 300}, Date: "2027-01-05", CargoKg: 10000, DieselL: 90, Truck: truck40}, calc(noRoute)},
 		{"km by country AT, compare", Request{CountryKm: map[string]float64{"AT": 300}, Date: "2027-01-15", CargoKg: 10000, DieselL: 100, Truck: truck40, CompareCO2Classes: []int{1, 5}, TripsPerYear: 200, KWhPer100Km: 120, ElectricityEURPerKWh: 0.25}, calc(noRoute)},
 		{"cheapest, electric, a price but no kWh", Request{Date: "2026-11-03", Truck: rates.Truck{MaxMassKg: 40000, Axles: 5, Euro: 6, CO2Class: 5}, CargoKg: 20000, From: sootcase.Location{Code: "DEHAM"}, To: sootcase.Location{Code: "DEMUC"},
 			Route: "cheapest", ElectricityEURPerKWh: 0.25}, calc(byAlts)},
@@ -170,6 +173,17 @@ func TestInvariants(t *testing.T) {
 			if sh.DistanceKm > 0 && r.Trip != nil && r.Trip.FuelL > 0 && sh.WTWKg <= 0 {
 				t.Errorf("%s: shipment %s carried %.0f km with no emissions", c.name, sh.ID, sh.DistanceKm)
 			}
+		}
+		// The CO2 price taken out of the diesel price is only a country's
+		// whose charges hold one (or ETS2).
+		co2 := map[string]bool{}
+		for _, l := range r.Lines {
+			if l.Charge == FuelCO2 {
+				co2[l.Country] = true
+			}
+		}
+		if r.Fuel != nil && r.Fuel.InPriceEUR > 0 && len(co2) == 0 && !slices.ContainsFunc(r.Lines, func(l Line) bool { return l.Charge == ETS2 }) {
+			t.Errorf("%s: in_price_eur %.2f with no CO2 price on fuel charged", c.name, r.Fuel.InPriceEUR)
 		}
 	}
 }

@@ -63,12 +63,13 @@ def exempt_until(fetched):
     the SVAG's amendment of 2 October 2026 (Art. 8b para. 2) reduces their
     tariff by 100 percent (2030)."""
     pdf = os.path.join(fetched, "ch-svag-2026-10-02.pdf")
-    if not os.path.exists(pdf):
+    # Not fetched, or the server's error page saved in its place.
+    if not os.path.exists(pdf) or not open(pdf, "rb").read(5).startswith(b"%PDF"):
         sys.exit("ch-svag-2026-10-02 (the SVAG's amendment of 2 October 2026) wasn't fetched: CH's and LI's tables from 2025 not built")
-    # Words split at a line's end joined (fedlex's layout: "Wasserstoff-
-    # brennstoffzellen").
+    # Words split at a line's end joined ("Wasserstoff- brennstoffzellen",
+    # as pdftotext gives a hyphenated line of the final-vote text).
     t = re.sub(r"(\w)- ([a-zäöü])", r"\1\2", pdf_text(pdf))
-    for c in ("Änderung vom 2. Oktober 2026", "Art. 8b", "Wasserstoff"):
+    for c in ("Änderung vom 2. Oktober 2026", "Art. 8b", "batterieelektrisch", "Wasserstoffbrennstoffzellen"):
         if c not in t:
             sys.exit(f"ch-svag-2026-10-02: no {c!r}")
     years = {int(y): int(p) for y, p in re.findall(r"\b[a-g]\. ?(20\d\d): ?(\d+) ?Prozent", t)}

@@ -9,7 +9,7 @@ nothing in them may hold a year or a yearly rate written in.
 
 Usage: python3 tools/test_next_year.py
 """
-import contextlib, csv, io, json, os, sys, tempfile
+import contextlib, csv, io, json, os, shutil, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, "tables"))
@@ -287,7 +287,7 @@ def test_ch_exempt_until():
                          + " ".join(f"{'abcdefg'[i]}. {2029 + i}: {p} Prozent;" for i, p in enumerate(pcts)))
     keep = build_ch.pdf_text
     d = tempfile.mkdtemp()
-    open(os.path.join(d, "ch-svag-2026-10-02.pdf"), "w").close()
+    open(os.path.join(d, "ch-svag-2026-10-02.pdf"), "w").write("%PDF-1.7")
     try:
         for pcts, want in (((100, 100, 70, 50, 30, 20, 10), "2030-12-31"), ((100, 100, 100, 50, 30, 20, 10), "2031-12-31"), ((100, 90, 100, 50, 30, 20, 10), "2029-12-31")):
             build_ch.pdf_text = lambda p, pcts=pcts: text(pcts)
@@ -298,15 +298,20 @@ def test_ch_exempt_until():
             raise AssertionError("3 years read as Art. 8b's")
         except SystemExit:
             pass
-        # Not fetched: a stop that says so (it was pdftotext's traceback).
-        try:
-            build_ch.exempt_until(tempfile.mkdtemp())
-            raise AssertionError("no PDF, no stop")
-        except SystemExit as e:
-            assert "wasn't fetched" in str(e), e
+        # Not fetched, or an error page in its place: a stop that says so
+        # (it was pdftotext's traceback).
+        for page in (None, "<html>403 Forbidden</html>"):
+            e2 = tempfile.mkdtemp()
+            if page:
+                open(os.path.join(e2, "ch-svag-2026-10-02.pdf"), "w").write(page)
+            try:
+                build_ch.exempt_until(e2)
+                raise AssertionError("no PDF, no stop")
+            except SystemExit as e:
+                assert "wasn't fetched" in str(e), e
+            shutil.rmtree(e2)
     finally:
         build_ch.pdf_text = keep
-        import shutil
         shutil.rmtree(d)
 
 

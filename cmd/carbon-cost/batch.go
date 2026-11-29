@@ -99,10 +99,15 @@ func priceAll(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	return out
 }
 
+// minOld is the fewest result columns a priced file has (the first
+// version's 12, less a few deleted).
+const minOld = 8
+
 // csvColumns are the result columns calc -csv adds after the input's.
 // With -shipment-rows (rows=shipments on the server) a trip with
 // shipments gives a row per shipment: shipment_id and shipment_kg set,
-// and the amounts, km, tonne-km and CO2e the shipment's share.
+// the amounts its cost share, km, tonne-km and CO2e its own, and the
+// litres, kWh, hours and empty km its tonne-km share (csvShipment).
 var csvColumns = []string{"trip_date", "distance_km", "country_km", "total_eur", "carbon_eur", "road_toll_eur", "fuel_co2_eur", "ets_eur", "area_charge_eur", "ferry_fare_eur", "eur_by_country", "fuel_eur", "with_fuel_eur", "trip_cost_eur", "fuel_l", "kwh", "hours", "empty_km", "shipments", "shipment_id", "shipment_kg", "cargo_kg", "eur_per_tkm", "tkm", "wtw_kg", "ttw_kg", "g_co2e_per_tkm", "currency", "total_in_currency", "data_type", "route", "complete", "fuel_complete", "missing", "error"}
 
 // calcCSV prices each row of a CSV file whose header names calc's flags
@@ -392,28 +397,39 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	// error after it, each a result column's name (any version's: they
 	// only grow, and one may have been deleted), are kept as they are, not
 	// read as flags (its shipments column, "A=4.82", isn't -shipments).
+	// A priced file's result columns, of any version: from a trip_date on,
+	// result names in csvColumns' order (every version's are a part of it,
+	// in it order), at least minOld of them, so a user's own trip_date or
+	// error column beside a flag's (currency, route) takes none of them.
+	// A column deleted (the empty error) leaves the rest found.
 	old := map[int]bool{}
-	known := map[string]bool{}
-	for _, c := range csvColumns {
-		known[c] = true
+	order := map[string]int{}
+	for i, c := range csvColumns {
+		order[c] = i
 	}
-	for k, name := range head {
-		if name != "trip_date" {
+	for k := 0; k < len(head); k++ {
+		if strings.TrimSpace(head[k]) != "trip_date" {
 			continue
 		}
-		for e := k; e < len(head) && known[head[e]]; e++ {
-			if head[e] == "error" {
-				for j := k; j <= e; j++ {
-					old[j] = true
-				}
+		e := k + 1
+		for e < len(head) {
+			i, ok := order[strings.TrimSpace(head[e])]
+			if !ok || i <= order[strings.TrimSpace(head[e-1])] {
 				break
 			}
+			e++
+		}
+		if e-k >= minOld {
+			for j := k; j < e; j++ {
+				old[j] = true
+			}
+			k = e - 1
 		}
 	}
-	oldShip := -1 // a row per shipment's (-shipment-rows) id
+	var oldShip []int // a row per shipment's (-shipment-rows) ids: each time priced
 	for k := range old {
-		if head[k] == "shipment_id" {
-			oldShip = k
+		if strings.TrimSpace(head[k]) == "shipment_id" {
+			oldShip = append(oldShip, k)
 		}
 	}
 	// Columns that name no flag (a truck, an order number) are kept as
@@ -428,10 +444,10 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	for i, row := range rows[1:] {
 		// More cells than the header names: a cell with the separator in
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
-		// A shipment's row of a file priced with -shipment-rows: its trip
+		// A shipment's row of a file priced a row per shipment: its trip
 		// would be priced again for each (rows and km multiplied).
-		if oldShip >= 0 && oldShip < len(row) && strings.TrimSpace(row[oldShip]) != "" {
-			bad[i] = "a shipment's row of a file priced with -shipment-rows: price the trips' file again, not its shipment rows"
+		if slices.ContainsFunc(oldShip, func(k int) bool { return k < len(row) && strings.TrimSpace(row[k]) != "" }) {
+			bad[i] = "a shipment's row of a file priced a row per shipment: price the trips' file again, not its shipment rows"
 			continue
 		}
 		if len(row) > len(head) && slices.ContainsFunc(row[len(head):], func(c string) bool { return strings.TrimSpace(c) != "" }) {
@@ -624,18 +640,16 @@ func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
 		set("trip_cost_eur", f(s.TripCostEUR))
 	}
 	// The trip's litres, kWh, hours and empty km by the shipment's share of
-	// its CO2e (its costs go by cost_share_by): a report's sums over
-	// shipment rows are the trip's, and a customer's litres go with its
-	// CO2e (29 November 2026: blank, so too low).
-	var wtw, tkm float64
+	// its tonne-km (its costs go by cost_share_by): a report's sums over
+	// shipment rows are the trip's, and the road litres go as the road
+	// CO2e does; by CO2e, a ferry's would move the truck's litres to the
+	// shipment on board (29 November 2026).
+	var tkm float64
 	for _, sh := range r.Shipments {
-		wtw, tkm = wtw+sh.WTWKg, tkm+sh.TKm
+		tkm += sh.TKm
 	}
 	part := s.Share
-	switch {
-	case wtw > 0:
-		part = s.WTWKg / wtw
-	case tkm > 0:
+	if tkm > 0 {
 		part = s.TKm / tkm
 	}
 	share := func(col string) {

@@ -62,7 +62,12 @@ line here, so the next change is checked for it.
 - A flag's help lists it, and a flag that does nothing without another is
   refused alone.
 - A row per shipment holds a share of each trip amount (litres, hours),
-  so sums over mixed rows are the trips'.
+  so sums over mixed rows are the trips', by a share of the same thing
+  (road litres by tonne-km, not by a CO2e that holds a ferry's).
+- A file read back (priced again, a report) is recognised by its own
+  columns in their order, never by a single name a user may have too;
+  every place it is read (CLI, server, page) behaves the same, its tests
+  priced two and three times, and with a column deleted.
 
 ## Data pipelines (tools/tables, history, fr, orct, ...)
 

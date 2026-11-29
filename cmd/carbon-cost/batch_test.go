@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/majidkabir/carbon-cost/cost"
 	"github.com/majidkabir/carbon-cost/sootcase"
 )
 
@@ -306,6 +307,68 @@ func TestShipmentRowsAndReport(t *testing.T) {
 	if !strings.Contains(again.String(), "price the trips' file again") {
 		t.Errorf("shipment rows priced again:\n%s", again.String())
 	}
+	// Priced once by trips, then by shipment rows, then again: the shipment
+	// rows refused every time (fourth review: one shipment_id column of two
+	// taken at random), the trip rows priced.
+	var twice bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(once.String()), &twice, calcFlagNames(), 0, true); err != nil {
+		t.Fatal(err)
+	}
+	for range 12 {
+		again.Reset()
+		if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(twice.String()), &again, calcFlagNames(), 0, true); err != nil {
+			t.Fatal(err)
+		}
+		r3, _ := csv.NewReader(strings.NewReader(again.String())).ReadAll()
+		errs := len(r3[0]) - 1
+		refused, trips := 0, 0
+		for _, r := range r3[1:] {
+			switch {
+			case strings.Contains(r[errs], "price the trips' file again"):
+				refused++
+				shipRow := false
+				for k, h := range r3[0] {
+					shipRow = shipRow || h == "shipment_id" && r[k] != ""
+				}
+				if !shipRow {
+					t.Errorf("a trip row refused: %v", r)
+				}
+			case r[errs] == "":
+				trips++
+			}
+		}
+		if refused != 3 || trips != 1 {
+			t.Fatalf("priced three times: %d shipment rows refused (want 3), %d trip rows priced (want 1):\n%s", refused, trips, again.String())
+		}
+	}
+	// A user's own trip_date and error beside a flag's column: the flag read.
+	var own bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,trip_date,currency,error\nDEHAM,DEBER,2026-11-03,x,DKKX,\n"), &own, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if ro, _ := csv.NewReader(strings.NewReader(own.String())).ReadAll(); len(ro) != 2 || !strings.Contains(ro[1][len(ro[0])-1], "DKKX") {
+		t.Errorf("a user's trip_date and error beside currency:\n%s", own.String())
+	}
+	// A priced file with its error column deleted: its results still not read as flags.
+	h := strings.Split(strings.SplitN(once.String(), "\n", 2)[0], ",")
+	ec := slices.Index(h, "error")
+	var noErr strings.Builder
+	nw := csv.NewWriter(&noErr)
+	r1, _ := csv.NewReader(strings.NewReader(once.String())).ReadAll()
+	for _, r := range r1 {
+		nw.Write(slices.Delete(slices.Clone(r), ec, ec+1))
+	}
+	nw.Flush()
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(noErr.String()), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ = csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	for _, r := range ra[1:] {
+		if r[len(ra[0])-1] != "" {
+			t.Errorf("priced again without its error column: %q", r[len(ra[0])-1])
+		}
+	}
 	var back bytes.Buffer
 	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,return\nDEHAM,DEBER,2026-11-03,true\n"), &back, calcFlagNames(), 0, true); err != nil {
 		t.Fatal(err)
@@ -407,5 +470,24 @@ func TestTripPastItsTime(t *testing.T) {
 		if rec.Code != 504 || !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("%d %s, want %q", rec.Code, rec.Body.String(), want)
 		}
+	}
+}
+
+// A shipment row's litres are its tonne-km share of the trip's: the CO2e
+// of a ferry one shipment rides doesn't take the truck's road litres with
+// it (fourth review: by CO2e, B with 1,000 tkm got 16.93 of 60 l).
+func TestShipmentLitresByTonneKm(t *testing.T) {
+	r := &cost.Response{Trip: &cost.Trip{FuelL: 60, EmptyKm: 10}, Shipments: []cost.ShipmentCost{
+		{ID: "A", WeightKg: 10000, TKm: 1000, WTWKg: 247.2, Share: 0.5},
+		{ID: "B", WeightKg: 10000, TKm: 1000, WTWKg: 97.2, Share: 0.5},
+	}}
+	litres := func(s cost.ShipmentCost) string { return csvShipment(r, s)[slices.Index(csvColumns, "fuel_l")] }
+	if a, b := litres(r.Shipments[0]), litres(r.Shipments[1]); a != "30.00" || b != "30.00" {
+		t.Errorf("fuel_l A %s, B %s; want 30.00 each", a, b)
+	}
+	// No tonne-km: the cost share.
+	r.Shipments[0].TKm, r.Shipments[1].TKm, r.Shipments[0].Share, r.Shipments[1].Share = 0, 0, 0.75, 0.25
+	if a := litres(r.Shipments[0]); a != "45.00" {
+		t.Errorf("no tonne-km: fuel_l A %s, want 45.00", a)
 	}
 }

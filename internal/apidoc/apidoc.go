@@ -129,7 +129,8 @@ func Generate(root, version string) ([]byte, error) {
 					"shipments, l-per-100km, fuel-bought, country-km, ...), a trip a row, separated by commas, or by semicolons with decimal commas and dates such as 03.11.2026 (Excel's where the decimal symbol is a comma; written back so). Other columns are kept as labels (listed in the X-CSV-Labels header); " +
 					"path, rfms, vin, csv, json and sootcase can't be set here. The rows come back with the results' columns added (trip_date, distance_km, total_eur, " +
 					"carbon_eur, ..., eur_by_country, ..., tkm, wtw_kg, ttw_kg, g_co2e_per_tkm, data_type, complete, fuel_complete, missing, error). With rows=shipments a trip with " +
-					"shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts, tonne-km and CO2e).",
+					"shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts by cost_share_by, and of the litres, kWh, hours and empty km by tonne-km). " +
+					"A priced file sent again keeps its result columns; its shipment rows, if any, are refused in their error cell.",
 				"operationId": "priceCSV",
 				"parameters": []any{map[string]any{"name": "rows", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"trips", "shipments"}},
 					"description": "trips (the default): a row per trip; shipments: a row per shipment of a trip that has them."}},

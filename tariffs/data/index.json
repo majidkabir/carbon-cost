@@ -1420,7 +1420,7 @@
    "name": "Spanish state toll motorways (SEITT)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "99a786b794917e0d3e3adc9a1ddc9a2ccda5c3d214703206bda7a35cb32076b8",
+   "sha256": "d4ada57827d650faab488e01415baa0c128eb8e630867e15bcb4b91c6afe5580",
    "coverage": "complete"
   },
   {
@@ -2014,7 +2014,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "269792082cdf47f81bd00e3f6edfb1ad1817a53d72bdbc96d7b1c2e49e02cae9",
+   "sha256": "2fe296d2fcc5866624ed2939db47cf2fe7e18171eb9b17ac140759c2dc51b0fb",
    "coverage": "complete"
   },
   {
@@ -2025,7 +2025,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "5269517d04bd60a74c6bbad58a24cbcea786e775b45a2c7f0ffd1d9d374455c8",
+   "sha256": "8c5a52e9bde98b9526c779b57b70a705bc4637072422afea7df5163b61512027",
    "coverage": "complete"
   },
   {
@@ -2487,7 +2487,7 @@
    "name": "North Macedonian road tolls (патарина)",
    "valid_from": "2024-01-01",
    "valid_to": "2025-04-30",
-   "sha256": "fe15f60f3850f73936fa18a8bdf6ca426febd102ccd3ad249f863bdf394b9f4d",
+   "sha256": "aac3939c0dfbba65b79a47b8378b98bdb8be743b22c549ad3ab021e41602f19a",
    "coverage": "complete"
   },
   {
@@ -2740,7 +2740,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "9d388005b1b87b8f9728e5c8d2aeaf706f2f77ec6bbf75e10b8bbb44268d67c9",
+   "sha256": "a9a149a4945ddc387f712dea7f857cddf79d731e21dce7b8231435a50a0b6ef9",
    "coverage": "complete"
   },
   {
@@ -2751,7 +2751,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "820552e07a735d5531eb75a4e75c36221df2e315cbba4c04c4edb69bf744db06",
+   "sha256": "34902777906defc5ed618ae33c52d7491f64cad93fb90b0c8b9a689bbbac5c35",
    "coverage": "complete"
   },
   {
@@ -2762,7 +2762,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "39f388e088846690792164c71b3e445876e63ec527846e6a2d3de08f404a0d23",
+   "sha256": "44264905476b0e13f74b16a95fca85baaf8f8dd4a4a15c69b3b1486a8a21d027",
    "coverage": "complete"
   },
   {
@@ -2773,7 +2773,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "df719ec37244b1461ea5b51ced49fa7631c962b4c25a01ac6609cda69d3e63c1",
+   "sha256": "484cd31bfe4d4ff8f3b4bd353c4b2048fd82060f1a58226a7159ddbc20f39ca2",
    "coverage": "complete"
   },
   {
@@ -2784,7 +2784,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "286c5d709889023d5c20b60d0f2df54231f1791439dc56eb2bff7bba7f48d9ac",
+   "sha256": "4ce584b4e975563dfd2721dbd39c7cf2a8fc77b8785f7af7b027973a68f0c2aa",
    "coverage": "complete"
   },
   {
@@ -2806,7 +2806,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "353288e78ea9812386e36b15d9318e7a2b72967ce2dd034c9dadab0e896cb1f1",
+   "sha256": "3e7a221e91cd47edc4632bf79b0f4ca08ed04995abff37a9121f1425ec4c1c87",
    "coverage": "complete"
   },
   {
@@ -2817,7 +2817,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "f3f4ab5b3095b37d2553af49debff4bd70a2370198107b45316fca5d0d3d655d",
+   "sha256": "187bed6cd47415c627f844f4e0b95c8dbed36ef6de6cfea0ca0ed5526d2a9679",
    "coverage": "complete"
   },
   {
@@ -2828,7 +2828,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "767b9971956a6ef14465ffe6d62d71cad32dfb918ae44ae75e616f29ef5fda0b",
+   "sha256": "485341fd5e22c6c19852ce26c1964f9e4fa757814d71a1d34c990dc4a092acc2",
    "coverage": "complete"
   },
   {
@@ -2839,7 +2839,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "65d74864dffed733cd19066a9dc3255fa746ae96d86ac3511a7087b31ccfd2fd",
+   "sha256": "fca96e96abd84a6f503ce559b8de73d853d8b95030e868722bdc00ed10a9488b",
    "coverage": "complete"
   },
   {
@@ -3037,7 +3037,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "fee83c3210406c17c22a13368f50ebae60f14ed25ca9ef690b4e3c475a2504f7",
+   "sha256": "d88d7782ef1aa6faea99c394867d158a847da96ffc70e456153fa8b3074feb4c",
    "coverage": "complete"
   },
   {
@@ -3048,7 +3048,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "f47e9210ecc6f9500afd8e67c32de54fbca557d70ac9594c7b49054c9ebbbce3",
+   "sha256": "ae8b1723c1d054c178799242bec0cf93c9f76cd2fc309b0ba2231b142527326f",
    "coverage": "complete"
   },
   {
@@ -3587,7 +3587,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-05-14",
-   "sha256": "a32a2480f125c5246b792a977e27686b4a3f12d84aaf12deefa7d25c28ac4f38",
+   "sha256": "0868328c0c8eea1211e9ad155d61d0aa56faa869486c2afc5f6b369807aecf2f",
    "coverage": "complete"
   },
   {
@@ -3598,7 +3598,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-05-15",
    "valid_to": "2024-08-15",
-   "sha256": "de56563fae174b49d10788ec3e78d8cd1ef69cad4710938ce876d5b517498427",
+   "sha256": "39af738b8274d8bf293e330a8bd3837b9d9afd109546bea0b612dc4b69618286",
    "coverage": "complete"
   },
   {
@@ -3609,7 +3609,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-08-16",
    "valid_to": "2025-01-12",
-   "sha256": "e079ade5915a67e9698e3b79b7dc502ba3aa794ee251e97d9a96e76f3c3afcd2",
+   "sha256": "b8b6d179102784374fdadc462558d8082fe04673c314f23c1d9c96dc9651a0aa",
    "coverage": "complete"
   },
   {
@@ -3620,7 +3620,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2025-01-13",
    "valid_to": "2025-12-31",
-   "sha256": "a9ad468b57435aa3c02b5bbb891992b169b1916e39e40941696528180c20ad48",
+   "sha256": "178d461f7910e7c059fd5df4767080116554263ab4a4d60353704521b2514ebf",
    "coverage": "complete"
   },
   {
@@ -3631,7 +3631,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-06-30",
-   "sha256": "22ed605e9ee6baa020d9af81dd15b13aae90ccd6fa519719ca06f3b71f26d4ad",
+   "sha256": "8ef0875e086a53144f172c2bc98b5d1b0f6a9afdaf4ebdf7b779297425cb70d7",
    "coverage": "complete"
   },
   {

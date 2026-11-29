@@ -369,6 +369,34 @@ func TestFuelCost(t *testing.T) {
 	if r.Shipments[0].FuelEUR != f.EUR || r.Shipments[0].WithFuelEUR != r.WithFuelEUR {
 		t.Errorf("shipment %+v", r.Shipments[0])
 	}
+	// The price holds the CO2 tax of its own day: Sweden's, cut to 30
+	// November 2026, in November's bulletin, for a trip on 2 December at
+	// December's rate (in_price_eur was December's, 25.55 for 3.74).
+	se := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"SE": 300}}}}
+	reqSE := Request{CargoKg: 20000, Truck: truck40, DieselL: 90, FX: map[string]float64{"SEK": 11}}
+	dec, err := PriceWith(se, all(t), nil, reqSE, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bday, err := time.Parse(time.DateOnly, strings.TrimPrefix(dec.Fuel.ByCountry[0].Price, "Weekly Oil Bulletin "))
+	if err != nil || !bday.Before(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("Sweden's price %q", dec.Fuel.ByCountry[0].Price)
+	}
+	nov, err := PriceWith(se, all(t), nil, reqSE, bday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := func(r Response) (v float64) {
+		for _, l := range r.Lines {
+			if l.Charge == FuelCO2 {
+				v += l.AmountEUR
+			}
+		}
+		return round2(v)
+	}
+	if held := sum(nov); held == 0 || held >= sum(dec) || dec.Fuel.InPriceEUR != held {
+		t.Errorf("Sweden 2 December: in price %v, want %v (the bulletin's day; December's %v)", dec.Fuel.InPriceEUR, held, sum(dec))
+	}
 	// The truck's own prices: one for all, Poland's over it.
 	req.DieselEURPerL, req.DieselEURPerLByCountry = 1.5, map[string]float64{"PL": 1.2}
 	r, _ = PriceWith(res, all(t), nil, req, day)

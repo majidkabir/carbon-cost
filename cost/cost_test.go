@@ -239,10 +239,12 @@ func TestPrice_Compare(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Not complete: the fixture's ferry has no path, so its crossing,
+	// and fare, aren't known.
 	want := []Comparison{
-		{CO2Class: 1, TollEUR: 69.72, TotalEUR: 93.04, CarbonEUR: 56.86, Complete: true},
-		{CO2Class: 4, TollEUR: 48.82, TotalEUR: 72.14, CarbonEUR: 40.09, Complete: true, SavingEUR: 20.90, SavingPerYearEUR: 4180},
-		{CO2Class: 5, TollEUR: 2.44, TotalEUR: 4.69, CarbonEUR: 2.25, Complete: true, SavingEUR: 88.35, SavingPerYearEUR: 17670},
+		{CO2Class: 1, TollEUR: 69.72, TotalEUR: 93.04, CarbonEUR: 56.86},
+		{CO2Class: 4, TollEUR: 48.82, TotalEUR: 72.14, CarbonEUR: 40.09, SavingEUR: 20.90, SavingPerYearEUR: 4180},
+		{CO2Class: 5, TollEUR: 2.44, TotalEUR: 4.69, CarbonEUR: 2.25, SavingEUR: 88.35, SavingPerYearEUR: 17670},
 	}
 	if len(r.Compare) != len(want) {
 		t.Fatalf("compare %+v", r.Compare)
@@ -2052,6 +2054,16 @@ func TestCongestionCharge(t *testing.T) {
 		if got != tc.gbp {
 			t.Errorf("%s %s (electric %v, etc %v): GBP %v, want %v", tc.date, tc.at, tc.ev, tc.etc, got, tc.gbp)
 		}
+	}
+	// With no time on Christmas Day: it charges at no hour, so no
+	// departure time is asked for (29 November 2026: "charges only at
+	// certain hours… Give a departure time").
+	r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"GBP": 0.84}}, time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == AreaCharge }) || !hasNote(r, "which charges at no hour of 2026-12-25") || hasNote(r, "Give a departure time") || hasNote(r, "give a departure time") {
+		t.Errorf("Christmas Day, no time: complete %v, missing %+v, notes %v", r.Complete, r.Missing, r.Notes)
 	}
 }
 
@@ -4035,8 +4047,29 @@ func TestMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.Complete || len(r.Missing) > 0 {
+	// Only its ferry's fare: the fixture's ferry has no path, so the
+	// crossing isn't known.
+	if r.Complete || len(r.Missing) != 1 || r.Missing[0].Charge != FerryFare || r.Missing[0].Reason != "no_table" {
 		t.Errorf("2026: complete %v, missing %+v", r.Complete, r.Missing)
+	}
+	// A crossing this tool doesn't know (Livorno–Olbia): its fare is
+	// missing, by the name Sootcase gives it (29 November 2026: left out,
+	// the result complete).
+	liOl := sootcase.Result{TTWKg: 400, WTWKg: 480, Legs: []sootcase.LegResult{{
+		DistanceKm: 330, TTWKg: 400, WTWKg: 480,
+		RouteParts:      map[string]float64{"ferry": 300},
+		CountryKm:       map[string]float64{"IT": 330},
+		Path:            [][2]float64{{10.40, 43.62}, {10.30, 43.55}, {9.50, 40.92}, {9.40, 40.85}},
+		CountrySections: []sootcase.CountrySection{{Country: "IT", FromKm: 0, ToKm: 10}, {Country: "IT", FromKm: 10, ToKm: 310, Ferry: true}, {Country: "IT", FromKm: 310, ToKm: 330}},
+		Summary:         &sootcase.RouteSummary{Ferries: []sootcase.FerryUse{{Name: "Livorno – Olbia"}}},
+		Parts:           []sootcase.Part{{Kind: "road", DistanceKm: 10}, {Kind: "ferry", DistanceKm: 300, TTWKg: 300}, {Kind: "road", DistanceKm: 20}},
+	}}}
+	r, err = Price(liOl, all(t), req, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Missing{Area: "IT", Charge: FerryFare, Name: "Livorno – Olbia", Reason: "no_table"}); r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { m.Text = ""; return m == want }) || !hasNote(r, "Livorno – Olbia isn't a crossing this tool knows") {
+		t.Errorf("Livorno–Olbia: complete %v, missing %+v, notes %v", r.Complete, r.Missing, r.Notes)
 	}
 	// Austria's GO-Maut table for 2026 ends on 31 December 2026, and
 	// Germany's BEHG price for 2027 comes from its auctions.

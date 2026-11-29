@@ -1478,7 +1478,7 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 		out.Sources = []rates.Source{}
 	}
 	out.TotalEUR, out.CarbonEUR = round2(out.TotalEUR), round2(out.CarbonEUR)
-	fuelCost(&out, req, date)
+	fuelCost(&out, req, date, set)
 	electricityCost(&out, req, date)
 	if err := compare(&out, res, set, fd, req, date); err != nil {
 		return Response{}, err
@@ -1753,9 +1753,32 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		return slices.ContainsFunc(pr.fareAt, func(q rates.Place) bool { return haversine(t.Lat, t.Lon, q.Lat, q.Lon) <= portKm })
 	}
 	var out []Missing
+	nth := map[int]int{}
 	for _, p := range ferryParts(res, fd, pr.req) {
 		c := p.crossing
+		k := nth[p.leg]
+		nth[p.leg]++
 		if c == nil {
+			// A crossing this tool doesn't know (Sardinia's, Corsica's,
+			// the Baltic's): its fare isn't priced either.
+			l := res.Legs[p.leg]
+			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
+			for _, cs := range l.CountrySections {
+				if !cs.Ferry && cs.FromKm <= p.pos+0.5 {
+					m.Area = cs.Country
+				}
+			}
+			if l.Summary != nil && k < len(l.Summary.Ferries) {
+				m.Name = l.Summary.Ferries[k].Name
+			}
+			what := m.Name
+			if what == "" {
+				what = fmt.Sprintf("the crossing of %.0f km from %s", p.km, m.Area)
+			}
+			pr.note("Ferry: %s isn't a crossing this tool knows, so its fare isn't priced.", what)
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
 			continue
 		}
 		known, inForce := false, false

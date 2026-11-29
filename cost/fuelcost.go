@@ -9,6 +9,7 @@ import (
 
 	"github.com/majidkabir/carbon-cost/fuel"
 	"github.com/majidkabir/carbon-cost/rates"
+	"github.com/majidkabir/carbon-cost/tariffs"
 )
 
 // FuelCost is the trip's road diesel at a price: the truck's running
@@ -60,7 +61,7 @@ type FuelBought struct {
 // given, else at the Weekly Oil Bulletin's national average of the
 // trip's week, without VAT; with diesel_refunds, less the hauliers'
 // refund of the excise where the law sets one (fuel.Refunds).
-func fuelCost(out *Response, req Request, date time.Time) {
+func fuelCost(out *Response, req Request, date time.Time, set *tariffs.Set) {
 	if out.Trip == nil || out.Trip.FuelL <= 0 {
 		return
 	}
@@ -73,6 +74,9 @@ func fuelCost(out *Response, req Request, date time.Time) {
 	var ets2L, ets2Held float64
 	var refundNotes, national []string
 	priced := map[string]bool{}
+	// The countries whose price is of another day than the trip's (a
+	// bulletin's, a national statistic's), that day, and their litres.
+	dayOf, litresOf := map[string]string{}, map[string]float64{}
 	for _, cc := range sortedKeys(share) {
 		l := out.Trip.FuelL * share[cc]
 		if l <= 0 {
@@ -125,6 +129,9 @@ func fuelCost(out *Response, req Request, date time.Time) {
 			fb.EUR = round2(l * (fb.EURPerL - fb.RefundEURPerL))
 			f.EUR += l * (fb.EURPerL - fb.RefundEURPerL)
 			priced[cc] = true
+			if priceDay != date.Format(time.DateOnly) {
+				dayOf[cc], litresOf[cc] = priceDay, l
+			}
 			// A price of a day ETS2 covers holds it.
 			if ets2States[cc] && priceDay >= ETS2Start.Format(time.DateOnly) {
 				ets2Held += l
@@ -136,10 +143,15 @@ func fuelCost(out *Response, req Request, date time.Time) {
 		f.ByCountry = append(f.ByCountry, fb)
 	}
 	// The CO2 prices on fuel of the litres priced, and ETS2 on the litres
-	// whose price holds it, are in the diesel price already.
+	// whose price holds it, are in the diesel price already: those in
+	// force on the price's day (Sweden's cut to 30 November 2026 is in a
+	// bulletin of November, not December's rate).
+	for _, cc := range sortedKeys(dayOf) {
+		f.InPriceEUR += fuelCO2On(req, set, cc, dayOf[cc], litresOf[cc], date)
+	}
 	for _, l := range out.Lines {
 		switch {
-		case l.Charge == FuelCO2 && priced[l.Country]:
+		case l.Charge == FuelCO2 && priced[l.Country] && dayOf[l.Country] == "":
 			f.InPriceEUR += l.AmountEUR
 		case l.Charge == ETS2 && ets2L > 0:
 			f.InPriceEUR += l.AmountEUR * ets2Held / ets2L
@@ -326,3 +338,38 @@ func refundRate(req Request, rf *fuel.Refund, date time.Time, notes *[]string) b
 }
 
 func round4(v float64) float64 { return math.Round(v*10000) / 10000 }
+
+// fuelCO2On is the CO2 price on fuel of litres bought in cc at its rate
+// on day (a diesel price's), in euros at the trip's exchange rate; none
+// where none was in force then.
+func fuelCO2On(req Request, set *tariffs.Set, cc, day string, litres float64, trip time.Time) float64 {
+	d, err := time.Parse(time.DateOnly, day)
+	if err != nil || set == nil || litres <= 0 {
+		return 0
+	}
+	one := &tariffs.Set{}
+	for _, ds := range set.OfKind(tariffs.FuelCO2, d) {
+		if ds.Country == cc {
+			one.All = append(one.All, ds)
+		}
+	}
+	if len(one.All) == 0 {
+		return 0
+	}
+	r := req
+	r.Time, r.FuelCountry, r.FuelPurchases = "", cc, nil
+	byCur := map[string]float64{}
+	p := newPricer(r, d, &Response{}, func(l Line) error { byCur[l.Currency] += l.Amount; return nil })
+	if p.priceFuel(one, litres) != nil {
+		return 0
+	}
+	eur := 0.0
+	for cur, v := range byCur {
+		if cur == "EUR" {
+			eur += round2(v)
+		} else if rate, _, err := currencyRate(req, cur, trip); err == nil && rate > 0 {
+			eur += round2(v / rate) // as a line's amount_eur
+		}
+	}
+	return eur
+}

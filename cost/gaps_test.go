@@ -2157,3 +2157,30 @@ func TestYearlyRatesEnd(t *testing.T) {
 		}
 	}
 }
+
+// A day that costs nothing (a zero-emission truck's HGV levy in Great
+// Britain, Latvia's vignette) isn't missing when its days can't be
+// counted (29 November 2026: "days_unknown", not complete).
+func TestDaysUnknownAtZero(t *testing.T) {
+	for _, cc := range []string{"GB", "LV"} {
+		for _, class := range []int{1, 5} {
+			tr := truck40
+			tr.CO2Class = class
+			out, err := Calculator{Tariffs: all(t)}.Calculate(context.Background(), Request{CountryKm: map[string]float64{cc: 200}, Date: "2026-11-03",
+				CargoKg: 10000, DieselL: 60, Truck: tr, FX: map[string]float64{"GBP": 0.87}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			paid := 0.0
+			for _, l := range out.Lines {
+				if l.Charge == RoadToll {
+					paid += l.AmountEUR
+				}
+			}
+			unknown := slices.ContainsFunc(out.Missing, func(m Missing) bool { return m.Reason == "days_unknown" })
+			if unknown != (paid > 0) || class == 1 && paid == 0 {
+				t.Errorf("%s class %d: road tolls EUR %v, missing %+v", cc, class, paid, out.Missing)
+			}
+		}
+	}
+}

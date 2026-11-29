@@ -61,6 +61,8 @@ type lineMeta struct {
 	// key: the lines of events with the same key and row are one Line (a
 	// part's km split by area, a period's days).
 	key string
+	// daysUnknown: a period's days couldn't be counted (perDay).
+	daysUnknown bool
 }
 
 // batch is one dataset's events for a trip, priced together.

@@ -210,7 +210,11 @@ def main(fetched, out):
         if f"gr-{sid}" in absent:
             print(f"gr-{sid}: no copy of that year's page")
             continue
-        for name, c3, c4 in stations(os.path.join(fetched, f"gr-{sid}.html")):
+        rows = stations(os.path.join(fetched, f"gr-{sid}.html")) if os.path.exists(os.path.join(fetched, f"gr-{sid}.html")) else []
+        if not rows:
+            # (A bot check's page in its place: "One moment, please...", naodos.gr, 29 November 2026.)
+            sys.exit(f"gr-{sid}: no station read ({operator}'s page not fetched or not its prices)")
+        for name, c3, c4 in rows:
             add(name, c3, c4, operator)
     # Egnatia Odos: each line "Μετωπικά|Πλευρικά Διόδια <name>" and four prices.
     eg = page(fetched, "egnatia", year, absent)

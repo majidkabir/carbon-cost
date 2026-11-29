@@ -21,5 +21,17 @@ for day, days, want in CASES:
     if got != want:
         bad += 1
         print(f"{day} +{days}: {got}, want {want}")
-print(f"{len(CASES) - bad}/{len(CASES)} ok")
+# unbuilt.py: datasets in force that no workflow built (BA, 29 November
+# 2026: a bot check's page in place of its price list, skipped quietly).
+import json, tempfile
+from unbuilt import unbuilt
+d = tempfile.mkdtemp()
+json.dump({"datasets": [{"file": "ba/ba-2026-11-01.orct.json", "valid_from": "2026-11-01"}, {"file": "ba/ba-2020-11-26.orct.json", "valid_from": "2020-11-26", "valid_to": "2026-10-31"},
+                        {"file": "pt/pt-2026-01-01.orct.json", "valid_from": "2026-01-01", "valid_to": "2026-12-31"}]}, open(os.path.join(d, "index.json"), "w"))
+got = unbuilt(d, {"pt/pt-2026-01-01.orct.json"}, "2026-11-29")
+if got != ["ba/ba-2026-11-01.orct.json"]:
+    bad += 1
+    print(f"unbuilt: {got}")
+os.remove(os.path.join(d, "index.json")); os.rmdir(d)
+print(f"{len(CASES) + 1 - bad}/{len(CASES) + 1} ok")
 sys.exit(1 if bad else 0)

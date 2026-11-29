@@ -165,12 +165,14 @@ const form = (w) => (n) => w.document.getElementById("f").elements.namedItem(n);
   }
 }
 
-// A route picked with "Price this route" is the last trip's: a trip loaded
-// from the recent ones is priced on Sootcase's route.
+// A route picked with "Price this route" is its trip's: a trip loaded
+// that was priced on Sootcase's route is so again; one priced on alt1 too.
 {
   const w = page();
-  w.eval('pickRoute = "alt1"; restore(state());');
+  w.eval('const s = state(); pickRoute = "alt1"; restore(s);');
   check(w.eval("pickRoute") === "", "route picked after restore: " + w.eval("pickRoute"));
+  w.eval('pickRoute = "alt1"; const s2 = state(); pickRoute = ""; restore(s2);');
+  check(w.eval("pickRoute") === "alt1", "a trip priced on alt1, restored: " + w.eval("pickRoute"));
 }
 
 (async () => {
@@ -303,6 +305,59 @@ async function reviewed() {
   { // status messages are announced
     const w = page(), d = w.document;
     check(d.getElementById("error").getAttribute("role") === "alert" && d.getElementById("flash").getAttribute("aria-live") === "polite" && d.getElementById("csvinfo").getAttribute("aria-live") === "polite", "roles");
+  }
+  { // second review: a recent trip's own litres after an rFMS file; typed flags cleared by it
+    const w = page(), f = form(w);
+    await load(w, [{ name: "a.json", text: async () => rfms(100000) }]);
+    f("date").value = "2026-11-25"; f("date").dispatchEvent(new w.Event("input", { bubbles: true })); // typed, before the trip loaded
+    const s = JSON.parse(w.eval("JSON.stringify(state())")); s.diesel_l = "55"; s.date = "2026-11-20";
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "x", s }])); w.eval("fillRecent()");
+    const sel = w.document.getElementById("recent"); sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
+    check(w.eval("buildRequest()").diesel_l === 55, "recent trip after an rFMS file: diesel_l " + w.eval("buildRequest()").diesel_l);
+    await load(w, [{ name: "b.json", text: async () => rfms(100000) }]);
+    check(w.eval("buildRequest()").date === "2026-11-03T05:00:00.000Z", "an rFMS file after a recent trip: date " + w.eval("buildRequest()").date);
+  }
+  { // l/100 km typed after a file: the file's litres yield
+    const w = page(), f = form(w);
+    f("date").value = "2026-11-20";
+    await load(w, [{ name: "a.json", text: async () => rfms(100000) }]);
+    f("l_per_100km").value = "31";
+    const r = w.eval("buildRequest()");
+    check(r.diesel_l === undefined && r.l_per_100km === 31, "l/100 km after a file: " + JSON.stringify([r.diesel_l, r.l_per_100km]));
+    // a GPX file after it: no rFMS litres nor date left
+    f("l_per_100km").value = "";
+    await load(w, [{ name: "d.gpx", text: async () => `<gpx><trk><trkseg><trkpt lat="55.6" lon="12.5"/><trkpt lat="54.5" lon="11.2"/></trkseg></trk></gpx>` }]);
+    const g = w.eval("buildRequest()");
+    check(g.diesel_l === undefined && g.date === "2026-11-20", "a GPX file after an rFMS file: " + JSON.stringify([g.diesel_l, g.date]));
+  }
+  { // Price this route: the trip as priced (its blank time, its rFMS start), not a date typed since
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) { sent.push(JSON.parse(o.body)); return { json: { ...RESULT, routes } }; } return null; }), f = form(w);
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; f("date").value = ""; f("time").value = ""; submit(w); await tick();
+    f("date").value = "2027-03-01"; f("date").dispatchEvent(new w.Event("input", { bubbles: true })); f("time").value = "06:00";
+    w.document.querySelector("#routelines button").click(); await tick();
+    const q = sent.at(-1);
+    check(q.date === undefined && q.time === undefined && q.route === "alt1", "price this route, blank date and time: " + JSON.stringify(q));
+    // its link keeps the route picked
+    w.document.getElementById("share").click(); await tick();
+    check(JSON.parse(decodeURIComponent(w.location.hash.slice(6))).pick === "alt1", "link after alt1: " + w.location.hash.slice(0, 60));
+  }
+  { // "$" typed stays as typed; rFMS errors translated
+    const w = page(), d = w.document;
+    d.getElementById("truckname").value = "Volvo $'"; d.getElementById("savetruck").click();
+    check(d.getElementById("flash").textContent === 'Saved "Volvo $\'" in this browser.', "$ in a truck's name: " + d.getElementById("flash").textContent);
+    const de = new JSDOM(html, { url: "http://localhost/?lang=de", runScripts: "dangerously", pretendToBeVisual: true }).window;
+    let e = ""; try { de.eval(`parseRFMS([{ vehicleStatusResponse: { vehicleStatuses: [{ vin: "V1", createdDateTime: "2026-11-03T05:00:00Z" }, { vin: "V2", createdDateTime: "2026-11-03T06:00:00Z" }] } }])`); } catch (x) { e = x.message; }
+    check(e.startsWith("Fahrzeuge V1, V2"), "de rFMS error: " + e);
+  }
+  { // a trip link of the trip shown, opened after the form was edited: priced
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) sent.push(JSON.parse(o.body)); return { json: RESULT }; }), f = form(w);
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; submit(w); await tick();
+    const url = w.eval("lastNote.url");
+    f("to").value = "DEMUC"; w.location.hash = url.split("#")[1] === undefined ? "" : "#" + url.split("#")[1]; await tick();
+    check(f("to").value === "DEBER" && sent.length === 2, "the shown trip's link opened: " + f("to").value + " " + sent.length);
   }
   { // a Windows-1252 CSV (Excel's "CSV (semicolon)")
     const bytes = Buffer.concat([Buffer.from("order;from;to;Kunde\nA-1;DEHAM;DEBER;M"), Buffer.from([0xfc]), Buffer.from("ller GmbH\n")]);

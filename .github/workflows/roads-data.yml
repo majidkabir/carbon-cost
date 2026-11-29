@@ -62,7 +62,7 @@ jobs:
                 echo "::error::tools/roads/bg-network.json is empty: the parsed laws are on roads-out (bg-network.json); BG isn't built"
                 cp bg-law.json out/bg-network.json; touch bg-stopped
                 # (roads-out may have none: then none, not a failed step)
-                if ! { git fetch -q origin roads-out && git show FETCH_HEAD:bg.json.gz > out/bg.json.gz; }; then rm -f out/bg.json.gz; fi
+                if [ ! -f out/bg.json.gz ] && ! { git fetch -q origin roads-out && git show FETCH_HEAD:bg.json.gz > out/bg.json.gz; }; then rm -f out/bg.json.gz; fi
                 rm -f list.html bg-law.json in.pbf law.pdf law.txt
                 continue
               fi

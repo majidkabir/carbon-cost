@@ -30,6 +30,8 @@ jobs:
       - name: Build, convert to ORCT and compare
         # The table (tools/hr/build.py) becomes an ORCT dataset right away;
         # only that is kept (tariffs/data/hr).
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           mkdir -p out/tables
           python3 tools/hr/build.py out/hr-prices.json out/hr-booths.json out/hr-table.json out/bina-istra.json | tee out/build-report.txt

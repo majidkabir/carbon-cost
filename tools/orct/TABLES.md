@@ -97,6 +97,10 @@ type Table struct {
 	// OSMExtract is the date of the OpenStreetMap extract the table's
 	// stations or sections were placed from, where they were.
 	OSMExtract string `json:"osm_extract,omitempty"`
+	// NotPriced says what of the scheme the table leaves out (stations no
+	// source places, an operator's prices not archived): the dataset's
+	// coverage is then partial, with each as a reason.
+	NotPriced []string `json:"not_priced,omitempty"`
 	// File is the table's file in data/.
 	File        string `json:"-"`
 	Vehicles    string `json:"vehicles"`

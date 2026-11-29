@@ -8217,7 +8217,8 @@
  "coverage": [
   {
    "scope": "dataset",
-   "status": "complete"
+   "status": "partial",
+   "reason": "28 stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station"
   }
  ],
  "extensions": {

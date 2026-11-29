@@ -206,9 +206,12 @@ def main(fetched, out):
                 tp["heading"] = h
             tp.update(rate=0, classes=classes)
             points.append(tp)
+    # What the dataset leaves out (its coverage: partial).
+    not_priced = []
     for sid, operator in PAGES:
         if f"gr-{sid}" in absent:
             print(f"gr-{sid}: no copy of that year's page")
+            not_priced.append(f"{operator}: no copy of its {year} prices, so its stations aren't priced")
             continue
         rows = stations(os.path.join(fetched, f"gr-{sid}.html")) if os.path.exists(os.path.join(fetched, f"gr-{sid}.html")) else []
         if not rows:
@@ -264,6 +267,11 @@ def main(fetched, out):
                                    {"min_kg": 3501, "min_axles": 5, "rate": round(ax[5] / VAT, 4)}]})
     if missing:
         print("not in OpenStreetMap:", "; ".join(missing))
+        not_priced.append(f"{len(missing)} priced stations have no toll booth of their name in OpenStreetMap, so aren't priced: " + "; ".join(missing))
+    if not eg:
+        not_priced.append("Egnatia Odos: its prices weren't read")
+    if not at:
+        not_priced.append("Attiki Odos: its prices weren't read")
     tb = {
         "country": "GR", "currency": "EUR", "valid_from": f"{year}-01-01", "valid_to": f"{year}-12-31",
         "osm_extract": open(os.path.join(fetched, "gr-osm-timestamp.txt")).read().strip()[:10],
@@ -282,6 +290,7 @@ def main(fetched, out):
         "min_kg": 3501,
         "tolled_roads": "A1 (Metamorfosi–Kleidi), A8 (Elefsina–Patra–Pyrgos), A5 Ionia Odos, A7 (Korinthos–Kalamata, Lefktro–Sparti), E65" + (", A2 Egnatia Odos and its vertical axes" if eg else "") + (", Attiki Odos (A6, A62, A64)" if at else "") + ".",
         "point_match_km": 0.1,
+        **({"not_priced": not_priced} if not_priced else {}),
         "toll_points": points,
         "rows": [],
     }

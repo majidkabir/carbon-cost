@@ -749,7 +749,7 @@
    "name": "Brennstoffemissionshandel (nEHS) certificate price",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "b1b93ffc95103cf4b651e7f65f14b914496d3e73517e9c06927f0166de8e9df0",
+   "sha256": "4444d74c1a617a1b9ed4291c252a6c813772b8dbe3f26c4e0078b2a2e44f62c0",
    "coverage": "complete"
   },
   {
@@ -1133,8 +1133,8 @@
    "file": "dk/scandlines-2026-12-01.orct.json",
    "name": "Scandlines' ferries Puttgarden–Rødby and Rostock–Gedser and Øresundslinjen's Helsingør–Helsingborg, trucks",
    "valid_from": "2026-12-01",
-   "valid_to": null,
-   "sha256": "2f67046fc98d5c5ef6de368daa92cbeec1a95b3d2e7761c9428df2f9c4133255",
+   "valid_to": "2026-12-31",
+   "sha256": "a3021d5447bac3bcbd2989d15be2ff17a70f9a5e22a5f5824d64db350fd8f80c",
    "coverage": "complete"
   },
   {
@@ -1398,8 +1398,8 @@
    "name": "Catalonia: C-16 tolls (Túnel del Cadí, Túnels de Vallvidrera, les Fonts, Sant Vicenç de Castellet)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "1ac420da2db836a5593b95a176ff49a4c6044506ecb7f1a1343dd4c4f7ee2084",
-   "coverage": "complete"
+   "sha256": "38d535aa5dca906a4c5e0ec30b881469da1d43a6ac6a0aaa9d3cb40ff508db54",
+   "coverage": "partial"
   },
   {
    "id": "carbon-cost/es-radials/2026-01-01",
@@ -1431,8 +1431,8 @@
    "name": "Spanish state toll motorways (SEITT)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "01e16ce0e05807a78f64e8dfabd9cef1087b31a511eb1de1b0be74910310a3b6",
-   "coverage": "complete"
+   "sha256": "e351ead19fac071810ae3c1357fb583a5c133d8dd4757fb859b30447f7a1d1d9",
+   "coverage": "partial"
   },
   {
    "id": "carbon-cost/fuelco2-fi/2024-01-01",
@@ -1838,7 +1838,7 @@
    "name": "Greek motorway tolls (open toll stations)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "c1ad395d9404114e50ad554f530dfe7e3148fb68a4adce7ab93824e05cba0bd5",
+   "sha256": "0a7ded08dd4b1b12eba6aa0eca75e8889700279f11ef6ae6e0ff586134bd8f9a",
    "coverage": "complete"
   },
   {
@@ -1849,7 +1849,7 @@
    "name": "Greek motorway tolls (open toll stations)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "43f2a17150f1fe3a29d3c0f5f9fcac76171e5afef0ab8a9be4b4b91b6619f27a",
+   "sha256": "6746ba6f7cd93712496b2a6c393939fae8a9ae46e0def250368c75c6581d185a",
    "coverage": "complete"
   },
   {
@@ -2233,8 +2233,8 @@
    "file": "it/it-messina-2026-11-01.orct.json",
    "name": "Strait of Messina ferry (Caronte & Tourist), trucks",
    "valid_from": "2026-11-01",
-   "valid_to": null,
-   "sha256": "f2e58dd6ca3e7193c581cc1b6c1d5238d9de69890fef3aea448839b465f382c7",
+   "valid_to": "2026-11-30",
+   "sha256": "472c90b270c6b946027e256cc7a78f5db72ef999841ab8693a1671fa3ef91fe1",
    "coverage": "complete"
   },
   {
@@ -2662,8 +2662,8 @@
    "file": "no/no-ferries-2026-01-01.orct.json",
    "name": "Norwegian national road ferries (riksvegferjer)",
    "valid_from": "2026-01-01",
-   "valid_to": null,
-   "sha256": "fbb5963637494999fa45291b6a1d0bb8e76ec31bd48dc17ab92261ba51c682ba",
+   "valid_to": "2026-12-31",
+   "sha256": "55689815ae56c83ec2ebbb3289f9fa5555cce40b8e37561812ccd8ff22b3572b",
    "coverage": "complete"
   },
   {
@@ -3642,8 +3642,8 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-07-01",
    "valid_to": "2026-10-18",
-   "sha256": "72725946c9d0f58bfafb164a31f769dfa1b40463480cf49304914440ac3a1640",
-   "coverage": "complete"
+   "sha256": "226bf743eeb81821d2717d39b3eeef3786b0b8a037967c8c67ca7dc523e9d3e5",
+   "coverage": "partial"
   },
   {
    "id": "carbon-cost/tr/2026-10-19",
@@ -3653,8 +3653,8 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-10-19",
    "valid_to": null,
-   "sha256": "3f58a80b8a30e760de4e556fe22e9fa8755748eff6f34ad1d3d1a89d9711e3e4",
-   "coverage": "complete"
+   "sha256": "db64161c2e45434f7240424c6398be5ab740732ad8a001faac318cee5fc05b71",
+   "coverage": "partial"
   }
  ]
 }

@@ -1500,6 +1500,13 @@
    "what": "Schwerverkehrsabgabeverordnung (SVAV, SR 641.811), consolidated as of 1 October 2025"
   },
   {
+   "id": "ch-svag-2026-10-02",
+   "table": "ch-2025-01-01",
+   "url": "https://www.parlament.ch/centers/eparl/curia/2025/20250058/Schlussabstimmungstext%201%20NS%20D.pdf",
+   "what": "Schwerverkehrsabgabegesetz (SVAG), Änderung vom 2. Oktober 2026: the text of the final vote (Art. 8b: the reduced tariff of battery-electric and hydrogen trucks from 2029 to 2035, 100 percent in 2029 and 2030)",
+   "expect": ["%PDF"]
+  },
+  {
    "id": "li-svav-2024-452",
    "table": "li-2025-01-01",
    "url": "https://www.gesetze.li/konso/pdf/2024452000",

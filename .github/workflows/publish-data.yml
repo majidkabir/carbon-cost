@@ -93,6 +93,8 @@ jobs:
         # next version here: trips after that day are priced without it
         # (their results say incomplete). Usually a new year's tariffs,
         # published in December.
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           git fetch -q origin main && git reset -q --hard FETCH_HEAD
           python3 tools/orct/expiring.py tariffs/data 45 | tee expiring.txt

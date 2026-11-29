@@ -2156,6 +2156,27 @@ func TestYearlyRatesEnd(t *testing.T) {
 			t.Errorf("%s: the newest (%s) has no end", scheme, ds.ValidFrom)
 		}
 	}
+	// Any scheme whose rates ran a calendar year before: its newest ends
+	// too, unless its law has no end (each named here, with why).
+	noEnd := map[string]string{
+		"cz":         "nařízení vlády 240/2014 as amended by 327/2025: no end date, runs until amended",
+		"fuelco2-is": "Act 129/2009 Art. 1 as amended by Act 100/2025: no end date",
+		"is":         "Act 100/2025 Art. 6: the rates from 2030, no end date",
+	}
+	byScheme := map[string][]*tariffs.Dataset{}
+	for _, ds := range all(t).All {
+		byScheme[ds.Scheme] = append(byScheme[ds.Scheme], ds)
+	}
+	for scheme, dss := range byScheme {
+		slices.SortFunc(dss, func(a, b *tariffs.Dataset) int { return strings.Compare(a.ValidFrom, b.ValidFrom) })
+		last := dss[len(dss)-1]
+		yearly := slices.ContainsFunc(dss[:len(dss)-1], func(d *tariffs.Dataset) bool {
+			return strings.HasSuffix(d.ValidFrom, "-01-01") && strings.HasSuffix(d.ValidTo, "-12-31") && d.ValidFrom[:4] == d.ValidTo[:4]
+		})
+		if _, ok := noEnd[scheme]; yearly && last.ValidTo == "" && !ok {
+			t.Errorf("%s: its rates ran a calendar year before, but the newest (%s) has no end", scheme, last.ValidFrom)
+		}
+	}
 }
 
 // A day that costs nothing (a zero-emission truck's HGV levy in Great

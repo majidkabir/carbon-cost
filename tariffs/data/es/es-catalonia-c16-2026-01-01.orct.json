@@ -155,7 +155,8 @@
  "coverage": [
   {
    "scope": "dataset",
-   "status": "complete"
+   "status": "partial",
+   "reason": "the C-16 Manresa barrier and the C-32 barriers have no named booths in OpenStreetMap and aren't priced"
   }
  ],
  "extensions": {

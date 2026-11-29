@@ -260,6 +260,44 @@ def test_reuse_expect():
         import shutil
         shutil.rmtree(d)
 
+    # A bot check's page (Cloudflare's, naodos.gr's "One moment, please...")
+    # isn't reused either, nor taken by fetch.py.
+    bot = b"<html><head><title>One moment, please...</title></head><body><script>setTimeout(window.location.reload(),5000)</script></body></html>"
+    assert reuse.bot_page(bot) and reuse.bot_page(b"<!DOCTYPE html><title>Just a moment...</title>") and not reuse.bot_page(b"<title>Cennik</title><script src=/cdn-cgi/challenge-platform/x.js></script>")
+    import fetch
+    sleep, fetch.time.sleep = fetch.time.sleep, lambda s: None
+    try:
+        fetch.checked({"id": "gr-neaodos"}, 200, bot, lambda: (200, bot))
+        raise AssertionError("fetch.py took a bot check's page")
+    except RuntimeError as e:
+        assert "bot check" in str(e), e
+    finally:
+        fetch.time.sleep = sleep
+    assert fetch.checked({"id": "x"}, 200, b"<title>Tarifa</title>", lambda: (200, b""))[1] == b"<title>Tarifa</title>"
+
+
+def test_ch_exempt_until():
+    """CH and LI end where electric trucks start to pay part of the LSVA:
+    the last year of 100 percent in the SVAG's amendment of 2 October 2026
+    (Art. 8b para. 2), not a year written in."""
+    sys.path.insert(0, os.path.join(here, "history"))
+    import build_ch
+    text = lambda pcts: ("Änderung vom 2. Oktober 2026 dass ab 2029 bis 2035 ein reduzierter Tarif der LSVA gilt. schwere Motorfahrzeuge, die batterieelektrisch oder mit Wasserstoffbrennstoffzellen angetrieben werden "
+                         + " ".join(f"{'abcdefg'[i]}. {2029 + i}: {p} Prozent;" for i, p in enumerate(pcts)))
+    keep = build_ch.pdf_text
+    try:
+        for pcts, want in (((100, 100, 70, 50, 30, 20, 10), "2030-12-31"), ((100, 100, 100, 50, 30, 20, 10), "2031-12-31"), ((100, 90, 100, 50, 30, 20, 10), "2029-12-31")):
+            build_ch.pdf_text = lambda p, pcts=pcts: text(pcts)
+            assert build_ch.exempt_until("x") == want, (pcts, build_ch.exempt_until("x"))
+        build_ch.pdf_text = lambda p: text((100, 100, 70))
+        try:
+            build_ch.exempt_until("x")
+            raise AssertionError("3 years read as Art. 8b's")
+        except SystemExit:
+            pass
+    finally:
+        build_ch.pdf_text = keep
+
 
 if __name__ == "__main__":
     test_hu()
@@ -271,4 +309,5 @@ if __name__ == "__main__":
     test_sources_missing()
     test_check_browser_fr()
     test_reuse_expect()
+    test_ch_exempt_until()
     print("test_next_year: ok")

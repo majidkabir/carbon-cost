@@ -24,17 +24,36 @@ def rows_of(ch):
     return [dict(zip(ch["columns"], r)) for r in ch["rows"]]
 
 
+def agrees(r, crit):
+    """Whether a vehicle class's ORCT criteria have a table row's (or a
+    point class's) own bounds: its mass, axles, Euro and CO2 classes and
+    energy, so a rate isn't found under another class's row."""
+    crit = crit or {}
+    mass = next((crit[k] for k in ("train_mass_kg", "mass_kg", "trailer_mass_kg") if k in crit), {}) or {}
+    axles = next((crit[k] for k in ("train_axles", "axles", "trailer_axles") if k in crit), {}) or {}
+    for k, have in (("min_kg", mass.get("min")), ("max_kg", mass.get("max")), ("min_axles", axles.get("min")), ("max_axles", axles.get("max"))):
+        if (r.get(k) or None) != have:
+            return False
+    if set(r.get("euro") or []) != {int(e) for e in crit.get("euro_class", []) if e.isdigit() and e != "7"}:
+        return False
+    return sorted(r.get("co2_class") or []) == sorted(crit.get("co2_class") or []) and sorted(r.get("energy") or []) == sorted(crit.get("energy") or [])
+
+
 def check(t, d):
     misses = []
     charges = {c["id"]: c for c in d["charges"]}
     classes = {c["id"]: c for s in d["vehicle_class_sets"] for c in s["classes"]}
     objects = {o["id"]: o for o in d["charge_objects"]}
 
-    # Rate rows: same component charge, a row with an equal amount.
+    # Rate rows: same component charge, a row with an equal amount, of a
+    # class with the row's bounds, on the row's road and area.
     for r in t.get("rows", []):
         ch = charges.get(r["component"] + ("-" + r["vehicle_unit"] if r.get("vehicle_unit") else ""))
-        if not ch or not any(D(x["amount"]) == D(r["rate"]) for x in rows_of(ch)):
-            misses.append(f"row {r['component']} {r['rate']}")
+        where = [x for x in (r.get("road"), r.get("area")) if x]
+        on = (lambda o: o == "op:" + r["operator"]) if r.get("operator") else (lambda o: all(w in o.split(":") for w in where))
+        if not ch or not any(D(x["amount"]) == D(r["rate"]) and agrees(r, classes.get(x["vehicle_class"], {}).get("criteria")) and on(x["object"])
+                             for x in rows_of(ch)):
+            misses.append(f"row {r['component']} {r['rate']} {where} ({ {k: v for k, v in r.items() if k not in ('component', 'rate')} })")
 
     # Closed systems: entry and exit names, group label, payment and time variant, amount.
     odd = d.get("extensions", {}).get(EXT, {}).get("closed_system_prices_not_mapped", {})
@@ -54,12 +73,15 @@ def check(t, d):
                     if (a, b, g, variant, D(price)) not in have and g not in odd.get(s["name"], {}).get(key, {}):
                         misses.append(f"system {s['name']} {key} {g} {variant} {price}")
 
-    # Toll points: the j-th point at the same place, with each of its amounts.
-    point_rows = {}
+    # Toll points: the j-th point at the same place, with each of its
+    # amounts; a class's rate under a class with its bounds.
+    point_rows, point_classes = {}, {}
     for ch in d["charges"]:
         if ch["type"] == "point":
             for x in rows_of(ch):
                 point_rows.setdefault(x["object"], set()).add(D(x["amount"]))
+                if not x.get("user_class") and not x.get("time_class"):
+                    point_classes.setdefault(x["object"], []).append((D(x["amount"]), classes.get(x.get("vehicle_class"), {}).get("criteria")))
     for j, p in enumerate(t.get("toll_points", []), 1):
         o = objects.get(f"pt{j}")
         if not o or o["location"]["geometry"]["coordinates"] != [p["lon"], p["lat"]]:
@@ -72,6 +94,8 @@ def check(t, d):
         sched = (t.get("congestion") or {}).get("schedules", {}).get(p.get("schedule"), [])
         want += [ta["amount"] for ta in sched] + [ta["high"] for ta in sched if ta.get("high")]
         misses += [f"point {j} amount {w}" for w in want if D(w) not in point_rows.get(f"pt{j}", set())]
+        misses += [f"point {j} {p['name']}: {c['rate']} not under its class" for c in p.get("classes", [])
+                   if c.get("rate") and not any(a == D(c["rate"]) and agrees(c, cr) for a, cr in point_classes.get(f"pt{j}", []))]
     caps = {D(r["params"]["amount"]) for r in d.get("rules", []) if r["kind"] == "cap"}
     cong = t.get("congestion") or {}
     misses += [f"congestion {k} {cong[k]}" for k in ("day_cap", "day_cap_high") if cong.get(k) and D(cong[k]) not in caps]

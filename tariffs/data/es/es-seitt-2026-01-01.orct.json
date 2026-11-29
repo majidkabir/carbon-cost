@@ -695,7 +695,8 @@
  "coverage": [
   {
    "scope": "dataset",
-   "status": "complete"
+   "status": "partial",
+   "reason": "6 stations without a toll booth of their name in OpenStreetMap aren't priced: AP-36 Ocaña – La Roda: Lateral Corral Almaguer, AP-36 Ocaña – La Roda: Troncal San Clemente, AP-41 Madrid – Toledo: R5, AP-41 Madrid – Toledo: Toledo, AP-7 Cartagena – Vera: Vera, AP-7 Cartagena – Vera: Cartagena"
   }
  ],
  "extensions": {

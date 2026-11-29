@@ -42,6 +42,8 @@ jobs:
           print(t[a.start():a.end() + b.start()] if b else t[a.start():] if a else f"{start!r} not in {id_}")
           PY
       - name: Check
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           python3 tools/tables/check_bans.py out bans/data | tee check.txt
           ! grep -q "not found in" check.txt

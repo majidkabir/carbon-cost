@@ -173,12 +173,25 @@ def main(fetched, out):
     groups = [{"name": group_name(m), "min_kg": 3501, "max_length_m": m, **({"min_length_m": m - 1} if m > 7 else {})} for m in LENGTHS]
     notices.sort()
     for k, (month, sur) in enumerate(notices):
-        # Each month's surcharges hold "until further notification": to the next notice.
+        # Each month's surcharges hold "until further notification": to the
+        # next notice, a month's; with the next month's not here (June
+        # 2026's no longer linked, nor archived), to the month's end, not
+        # over the month whose notice is missing.
+        first = datetime.date.fromisoformat(month)
+        month_end = (first.replace(year=first.year + first.month // 12, month=first.month % 12 + 1) - datetime.timedelta(days=1)).isoformat()
         until = (datetime.date.fromisoformat(notices[k + 1][0]) - datetime.timedelta(days=1)).isoformat() if k + 1 < len(notices) else None
+        if until and until > month_end:
+            print(f"Scandlines {month}: the next notice is {notices[k + 1][0]}'s; this one ends {month_end}, the months between aren't built")
+            until = month_end
         ed = {k_: in_force(v, month) for k_, v in eds.items()}
         if not ed["std"] or not ed["small"]:
             print(f"Scandlines {month}: no Germany–Denmark tariff in force; not built")
             continue
+        # Nor past the end of a tariff it prices with (Øresundslinjen's
+        # for 2026 ends on 31 December).
+        until = min([e[1] for e in ed.values() if e and e[1]] + ([until] if until else []), default=None)
+        if not ed["oresund"]:
+            print(f"Scandlines {month}: no Øresundslinjen tariff in force; Helsingør–Helsingborg isn't priced")
         (sf, _, (std, gir)), (mf, _, sm) = ed["std"], ed["small"]
         if abs(gir[0] - sur["PR"]["GIR"]) > 0.005 or abs(gir[1] - sur["RG"]["GIR"]) > 0.005:
             sys.exit(f"Scandlines {month}: the notice's GIR {sur['PR']['GIR']}, {sur['RG']['GIR']} isn't the tariff's {gir}")

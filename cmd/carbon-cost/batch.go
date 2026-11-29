@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
@@ -216,7 +217,6 @@ var (
 	groupedNumber = regexp.MustCompile(`^-?\d{1,3}(?:\.\d{3})+$`)
 	pointNumber   = regexp.MustCompile(`^-?\d+\.\d+$`)
 	dayFirst      = regexp.MustCompile(`^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$`)
-	groupedWhole  = regexp.MustCompile(`^-?\d{1,3}(?:[.,]\d{3})+$`)
 	isoDay        = regexp.MustCompile(`^\d{4}-\d\d-\d\d`)
 )
 
@@ -259,8 +259,15 @@ func (l csvLocale) in(name, v string, numeric map[string]bool) (string, error) {
 	// grouped, refused with the one way it's read (a point would make
 	// 40,000 the flag's "40.000", which it refuses naming that).
 	if calcIntFlags()[name] {
-		if groupedWhole.MatchString(v) {
-			return "", fmt.Errorf("%s %q: a whole number: %s", name, v, strings.NewReplacer(".", "", ",", "").Replace(v))
+		// 40.000: a thousand grouped (40000) or 40? Refused, with the
+		// way that reads one way. 5,000 has a decimal comma here: 5.
+		if groupedNumber.MatchString(v) {
+			return "", fmt.Errorf("%s %q: a whole number: %s", name, v, strings.ReplaceAll(v, ".", ""))
+		}
+		if commaNumber.MatchString(v) {
+			if x, err := strconv.ParseFloat(l.point(v), 64); err == nil && x == math.Trunc(x) {
+				return strconv.FormatFloat(x, 'f', -1, 64), nil
+			}
 		}
 		if strings.ContainsAny(v, ".,") {
 			return "", fmt.Errorf("%s %q: a whole number", name, v)
@@ -383,15 +390,26 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	if len(head) > 0 {
 		head[0] = strings.TrimPrefix(head[0], "\ufeff") // a BOM from Excel
 	}
+	// A file priced before: its result columns (csvColumns, in order) are
+	// kept as they are, not read as flags (its shipments column, "A=4.82",
+	// isn't -shipments).
+	old := map[int]bool{}
+	for k := range head {
+		if k+len(csvColumns) <= len(head) && slices.Equal(head[k:k+len(csvColumns)], csvColumns) {
+			for j := k; j < k+len(csvColumns); j++ {
+				old[j] = true
+			}
+		}
+	}
 	// Columns that name no flag (a truck, an order number) are kept as
 	// they are; a typo in a flag's name shows in this list.
 	var labels []string
-	for _, name := range head {
-		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] {
+	for k, name := range head {
+		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] && !old[k] {
 			labels = append(labels, n)
 		}
 	}
-	trips, bad := make([]cost.Request, len(rows)-1), make([]string, len(rows)-1)
+	trips, bad, shipped := make([]cost.Request, len(rows)-1), make([]string, len(rows)-1), make([]bool, len(rows)-1)
 	for i, row := range rows[1:] {
 		// More cells than the header names: a cell with the separator in
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
@@ -402,7 +420,7 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 		a := slices.Clone(base)
 		for k, name := range head {
 			name = strings.TrimPrefix(strings.TrimSpace(name), "-")
-			if k < len(row) && strings.TrimSpace(row[k]) != "" && allowed[name] {
+			if k < len(row) && strings.TrimSpace(row[k]) != "" && allowed[name] && !old[k] {
 				v, err := comma.in(name, strings.TrimSpace(row[k]), numeric)
 				if err != nil {
 					bad[i] = err.Error()
@@ -420,6 +438,12 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 			continue
 		}
 		trips[i] = req
+		// Shipments given (the row's, or the command line's), not the one
+		// -return makes of the cargo.
+		shipped[i] = slices.ContainsFunc(a, func(x string) bool {
+			x = strings.TrimLeft(x, "-")
+			return x == "shipments" || strings.HasPrefix(x, "shipments=")
+		})
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(len(trips))*time.Minute)
 	defer cancel()
@@ -445,14 +469,13 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 			items[i].Error = bad[i]
 		}
 		// A trip with shipments given, one too (its id), or several.
-		shipped := len(trips[i].Shipments) > 0
-		if r := items[i].Result; perShipment && r != nil && (len(r.Shipments) > 1 || shipped) {
+		if r := items[i].Result; perShipment && r != nil && (len(r.Shipments) > 1 || shipped[i]) {
 			for _, sh := range r.Shipments {
 				w.Write(append(slices.Clone(row[:len(head)]), comma.outRow(csvShipment(r, sh))...))
 			}
 			continue
 		}
-		w.Write(append(row[:len(head)], comma.outRow(csvResult(items[i], shipped))...))
+		w.Write(append(row[:len(head)], comma.outRow(csvResult(items[i], shipped[i]))...))
 	}
 	w.Flush()
 	return labels, w.Error()
@@ -580,11 +603,20 @@ func csvShipment(r *cost.Response, s cost.ShipmentCost) []string {
 		set("trip_cost_eur", f(s.TripCostEUR))
 	}
 	// The trip's litres, kWh, hours and empty km by the shipment's share of
-	// its costs (as fuel_eur and the driver's): a report's sums over
-	// shipment rows are the trip's (29 November 2026: blank, so too low).
+	// its tonne-km, as its CO2e (its costs go by cost_share_by): a report's
+	// sums over shipment rows are the trip's, and a customer's litres match
+	// its CO2e (29 November 2026: blank, so too low).
+	var tkm float64
+	for _, sh := range r.Shipments {
+		tkm += sh.TKm
+	}
+	part := s.Share
+	if tkm > 0 {
+		part = s.TKm / tkm
+	}
 	share := func(col string) {
 		if v, err := strconv.ParseFloat(out[slices.Index(csvColumns, col)], 64); err == nil {
-			out[slices.Index(csvColumns, col)] = strconv.FormatFloat(v*s.Share, 'f', 2, 64)
+			out[slices.Index(csvColumns, col)] = strconv.FormatFloat(v*part, 'f', 2, 64)
 		}
 	}
 	for _, col := range []string{"fuel_l", "kwh", "hours", "empty_km"} {
@@ -612,12 +644,17 @@ func withoutFlag(args []string, name string) ([]string, bool) {
 	var out []string
 	on := false
 	for _, a := range args {
-		switch strings.TrimLeft(a, "-") {
-		case name, name + "=true", name + "=1":
+		f := strings.TrimLeft(a, "-")
+		if f == name {
 			on = true
 			continue
-		case name + "=false", name + "=0":
-			continue
+		}
+		// Each of the flag package's spellings (=TRUE, =t, =0, ...).
+		if v, ok := strings.CutPrefix(f, name+"="); ok {
+			if b, err := strconv.ParseBool(v); err == nil {
+				on = b
+				continue
+			}
 		}
 		out = append(out, a)
 	}

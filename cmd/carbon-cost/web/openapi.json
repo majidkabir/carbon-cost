@@ -1811,7 +1811,7 @@
         }
        }
       },
-      "description": "The trip took longer to price than its time (half a minute a shipment, at least a minute): give fewer shipments."
+      "description": "The trip took longer to price than its time (half a minute a shipment, at least a minute): with many shipments, give fewer; else try again later."
      }
     },
     "summary": "Price one trip"

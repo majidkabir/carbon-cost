@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -20,7 +21,7 @@ import (
 )
 
 // fakeRoute answers Sootcase's calculate with 100 km in Germany, Hamburg
-// to Berlin.
+// to Berlin, a leg each the request asks for.
 func fakeRoute(t *testing.T) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -28,7 +29,17 @@ func fakeRoute(t *testing.T) *httptest.Server {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		w.Write([]byte(`{"legs":[{"distance_km":100,"ttw_kg":80,"wtw_kg":100,"country_km":{"DE":100},"path":[[53.55,9.99],[52.52,13.40]]}],"ttw_kg":80,"wtw_kg":100}`))
+		var q struct {
+			Legs []json.RawMessage `json:"legs"`
+		}
+		json.NewDecoder(r.Body).Decode(&q)
+		leg := `{"distance_km":100,"ttw_kg":80,"wtw_kg":100,"country_km":{"DE":100},"path":[[53.55,9.99],[52.52,13.40]]}`
+		legs := []string{leg}
+		for len(legs) < len(q.Legs) {
+			legs = append(legs, leg)
+		}
+		n := float64(len(legs))
+		fmt.Fprintf(w, `{"legs":[%s],"ttw_kg":%g,"wtw_kg":%g}`, strings.Join(legs, ","), 80*n, 100*n)
 	}))
 }
 
@@ -247,6 +258,41 @@ func TestShipmentRowsAndReport(t *testing.T) {
 	if trips := 3 * 0.3 * num(rows[4], "distance_km"); litres == 0 || math.Abs(litres-trips) > 0.05 || math.Abs(gotL-litres) > 0.1 || math.Abs(gotH-3*num(rows[4], "hours")) > 0.05 {
 		t.Errorf("Acme: fuel_l %v (rows %v, want %v), hours %v (want %v):\n%s", gotL, litres, trips, gotH, 3*num(rows[4], "hours"), rep.String())
 	}
+	// A priced file priced again: its result columns (its shipments column
+	// "A1=4.82") aren't read as flags; a trip back with only its cargo has
+	// no shipments given (no shipment_id, the shipments column blank).
+	var once, again bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000", "-l-per-100km", "30"}, strings.NewReader(in), &once, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000", "-l-per-100km", "30"}, strings.NewReader(once.String()), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ := csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	last := len(ra[0]) - 1 // the new error column
+	for _, r := range ra[1:] {
+		if r[last] != "" {
+			t.Errorf("priced again: %q", r[last])
+		}
+	}
+	var back bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,return\nDEHAM,DEBER,2026-11-03,true\n"), &back, calcFlagNames(), 0, true); err != nil {
+		t.Fatal(err)
+	}
+	rb, _ := csv.NewReader(strings.NewReader(back.String())).ReadAll()
+	bc := map[string]int{}
+	for i, h := range rb[0] {
+		bc[h] = i // the result's, the last of a name
+	}
+	if len(rb) != 2 || rb[1][bc["error"]] != "" || rb[1][bc["shipment_id"]] != "" || rb[1][bc["shipments"]] != "" {
+		t.Errorf("a trip back with its cargo:\n%s", back.String())
+	}
+	// A failed row whose date is no date doesn't stop a report by month.
+	rep.Reset()
+	bad := strings.Replace(priced.String(), "\n", "\nDEHAM,DEBER,tomorrow,,Acme"+strings.Repeat(",", len(csvColumns)-1)+",-date: no date\n", 1)
+	if err := summarize([]io.Reader{strings.NewReader(bad)}, &rep, []string{"customer", "month"}); err != nil {
+		t.Errorf("a failed row with date tomorrow: %v", err)
+	}
 	// Saved again by Excel with ; between columns: trip_date day first.
 	var semi strings.Builder
 	sw := csv.NewWriter(&semi)
@@ -322,7 +368,7 @@ func TestTripPastItsTime(t *testing.T) {
 	defer func() { tripTime = keep }()
 	rec := httptest.NewRecorder()
 	Handler(c, "none").ServeHTTP(rec, httptest.NewRequest("POST", "/v1/carbon-cost", strings.NewReader(`{"from": {"code": "DEHAM"}, "to": {"code": "DEBER"}, "date": "2026-11-03", "cargo_kg": 20000, "truck": {"max_mass_kg": 40000, "axles": 5, "euro": 6, "co2_class": 1}}`)))
-	if rec.Code != 504 || !strings.Contains(rec.Body.String(), "give fewer shipments") {
+	if rec.Code != 504 || !strings.Contains(rec.Body.String(), "took longer than") {
 		t.Errorf("%d %s", rec.Code, rec.Body.String())
 	}
 }

@@ -143,13 +143,18 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 			// A row that failed has no trip_date: its date column, if any;
 			// either day first in a ; CSV (03.11.2026, as Excel saves a
 			// priced file again), as calc reads it.
-			day := get(row, "trip_date")
+			day, from := get(row, "trip_date"), "trip_date"
 			if day == "" {
-				day = get(row, "date")
+				day, from = get(row, "date"), "date"
 			}
 			day, _ = comma.in("date", day, nil)
-			if day != "" && !isoDay.MatchString(day) && (slices.Contains(by, "month") || slices.Contains(by, "year")) {
-				return fmt.Errorf("file %d: trip_date %q is no date (YYYY-MM-DD, or with ; between columns 03.11.2026)", n+1, day)
+			// A priced row's date is one (a failed row's date, as given, is
+			// counted with the errors under no month).
+			if from == "trip_date" && day != "" && !isoDay.MatchString(day) && (slices.Contains(by, "month") || slices.Contains(by, "year")) {
+				return fmt.Errorf("file %d: trip_date %q is no date (YYYY-MM-DD; with ; between columns, day first: 03.11.2026)", n+1, get(row, "trip_date"))
+			}
+			if !isoDay.MatchString(day) {
+				day = ""
 			}
 			key := make([]string, len(by))
 			for i, g := range by {

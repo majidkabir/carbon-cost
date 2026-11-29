@@ -1140,7 +1140,8 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 			var fe *sootcase.Failed
 			switch {
 			case ctx.Err() == context.DeadlineExceeded && r.Context().Err() == nil:
-				status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute): give fewer shipments", d)
+				status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute)%s", d,
+					map[bool]string{true: ": give fewer shipments", false: ": Sootcase may be slow, try again later"}[len(req.Shipments) > 1])
 			case errors.As(err, &he) && he.Status == http.StatusTooManyRequests:
 				status = http.StatusServiceUnavailable
 			case errors.As(err, &he) && !he.CallerError():

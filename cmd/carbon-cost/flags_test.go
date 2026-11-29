@@ -187,17 +187,16 @@ func TestCSVExcelDecimalComma(t *testing.T) {
 
 // In a ; CSV a whole number's advice is itself accepted: mass-kg 40.000
 // advised 40,000, which then failed as the flag's "40.000" (29 November
-// 2026).
+// 2026); 40,000 there has a decimal comma: 40, as 5,000 axles is 5.
 func TestCSVWholeNumbers(t *testing.T) {
 	numeric := calcNumberFlags()
-	for _, v := range []string{"40.000", "40,000"} {
-		_, err := csvLocale(';').in("mass-kg", v, numeric)
-		if err == nil || !strings.HasSuffix(err.Error(), ": a whole number: 40000") {
-			t.Errorf("mass-kg %q: %v", v, err)
-			continue
-		}
-		if got, err := csvLocale(';').in("mass-kg", "40000", numeric); err != nil || got != "40000" {
-			t.Errorf("the advice 40000: %q %v", got, err)
+	_, err := csvLocale(';').in("mass-kg", "40.000", numeric)
+	if err == nil || !strings.HasSuffix(err.Error(), ": a whole number: 40000") {
+		t.Errorf("mass-kg 40.000: %v", err)
+	}
+	for in, want := range map[string]string{"40000": "40000", "40,000": "40", "5,000": "5"} {
+		if got, err := csvLocale(';').in("mass-kg", in, numeric); err != nil || got != want {
+			t.Errorf("mass-kg %q: %q %v, want %q", in, got, err, want)
 		}
 	}
 	if _, err := csvLocale(';').in("axles", "2,5", numeric); err == nil {
@@ -205,6 +204,15 @@ func TestCSVWholeNumbers(t *testing.T) {
 	}
 	if got, err := csvLocale(';').in("cargo-kg", "12000,5", numeric); err != nil || got != "12000.5" {
 		t.Errorf("cargo-kg 12000,5 (a decimal): %q %v", got, err)
+	}
+	// -shipment-rows in each of the flag package's spellings.
+	for _, a := range []string{"-shipment-rows", "-shipment-rows=TRUE", "-shipment-rows=t", "--shipment-rows=1"} {
+		if rest, on := withoutFlag([]string{"-csv", "x", a}, "shipment-rows"); !on || len(rest) != 2 {
+			t.Errorf("%s: %v %v", a, rest, on)
+		}
+	}
+	if rest, on := withoutFlag([]string{"-shipment-rows=F"}, "shipment-rows"); on || len(rest) != 0 {
+		t.Errorf("=F: %v %v", rest, on)
 	}
 }
 

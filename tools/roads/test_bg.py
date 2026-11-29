@@ -48,6 +48,8 @@ def osm(path):
     way(6, line(0, 5, 0.06), highway="motorway", ref="A1", oneway="yes")          # motorway
     way(7, line(0, 3, 0.09), highway="motorway", ref="8", oneway="no")            # class I road 8, as motorway
     way(11, line(3, 4, 0.09), highway="motorway", ref="8", oneway="no")           # ... in a settlement: no segment
+    way(12, line(0, 2, 0.24), highway="motorway", ref="E79", oneway="no")         # built as motorway, an E-road's ref only: not the law's motorways (I-1 near Dimovo)
+    way(13, line(0, 1.5, 0.27), highway="motorway", ref="А2", oneway="yes")       # A-2, Cyrillic А: the law's
     way(8, line(0, 2, 0.12), highway="primary", name="Околовръстен път")          # ring road 18, no ref
     way(9, line(0, 3, 0.15), highway="secondary", ref="99")                      # class II, segments
     way(10, line(0, 3, 0.18), highway="secondary", ref="20")                     # class II, none
@@ -79,7 +81,7 @@ def main():
             seg("II", "18", 0, 2, 0.12), seg("II", "18", 2, 0, 0.12),
             seg("II", "99", 0, 3, 0.15), seg("II", "99", 3, 0, 0.15),
             seg("I", "2", 0, 5, 0.21), seg("I", "2", 5, 0, 0.21)]                                   # each on its carriageway, no U-turn
-    json.dump({"source": "test: x", "roads": {"mw": ["A-1"], "I": ["1", "2", "6", "8"], "II": ["18", "99"]},
+    json.dump({"source": "test: x", "roads": {"mw": ["A-1", "A-2"], "I": ["1", "2", "6", "8"], "II": ["18", "99"]},
                "segments_2022": {"source": "segments: y", "rows": rows}}, open(law, "w"))
     build.RULES["BG"]["segments"] = law
     build.main("BG", src, dst)
@@ -87,8 +89,20 @@ def main():
     km = lambda lines: sum(sum(math.hypot((l[i + 2] - l[i]) / 1e5 / KM, (l[i + 3] - l[i + 1]) / 1e5 * 111.32) for i in range(0, len(l) - 2, 2)) for l in lines)
     nat, mw = km(out["nat"]), km(out["mw"])
     want = 4 + 5 + 10 + 3 + 2 + 3 + 10  # road 1: 0-4, 6-11; road 6's carriageways; 8; 18; 99; road 2's carriageways
-    ok = abs(nat - want) < 0.15 and abs(mw - 5) < 0.05 and "toll segments of segments" in out["network"]
-    print(f"nat {nat:.2f} km (want {want} and the roundabout's half), mw {mw:.2f} km (want 5: A1, not road 8 nor its stretch in a settlement)")
+    ok = abs(nat - want) < 0.15 and abs(mw - 6.5) < 0.05 and "toll segments of segments" in out["network"]
+    print(f"nat {nat:.2f} km (want {want} and the roundabout's half), mw {mw:.2f} km (want 6.5: A1 and A2, not road 8 nor its stretch in a settlement, nor an E-road's motorway)")
+    # Segments the roads don't hold, past 2% of the km, stop the build;
+    # and a law parsed empty.
+    for bad, want_err in ((rows + [seg("I", "1", 0, 5, 1.0), seg("I", "1", 5, 0, 1.0)], "not found in OpenStreetMap"), ([], "the law's parse failed")):
+        json.dump({"source": "test: x", "roads": {"mw": ["A-1", "A-2"], "I": ["1", "2", "6", "8"], "II": ["18", "99"]},
+                   "segments_2022": {"source": "segments: y", "rows": bad}}, open(law, "w"))
+        stopped = ""
+        try:
+            build.main("BG", src, dst)
+        except SystemExit as e:
+            stopped = str(e)
+        print("stopped:", stopped)
+        ok = ok and want_err in stopped
     for f in (src, dst, law):
         os.remove(f)
     os.rmdir(d)

@@ -209,7 +209,16 @@ def main():
                                                   {"class": "mw", "ref": "D1", "km": 5.0, "text": "D1"}]}, open(build.CZ_LAW, "w"))
     cz_myto.SAMPLES, cz_myto.CAPTURE = os.path.join(d, "samples.json.gz"), os.path.join(d, "capture.json")
     osm(src, False)
-    build.main("CZ", src, dst)
+    # No capture yet: the samples for one are written, and the build stops
+    # (every way of the law's roads would count, unchecked: 29 November
+    # 2026, a warning and the data written).
+    first = ""
+    try:
+        build.main("CZ", src, dst)
+    except SystemExit as e:
+        first = str(e)
+    print("with no capture:", first)
+    ok = "no capture of the toll map" in first and not os.path.exists(dst)
     os.replace(os.path.join(d, "cz-samples.json.gz"), cz_myto.SAMPLES)
     doc = json.load(gzip.open(cz_myto.SAMPLES))
     sampled = {w[0] for w in doc["ways"]}
@@ -245,7 +254,7 @@ def main():
     bands_ok = all(abs(got[dy] - want) < 0.1 for dy, want in BANDS.items())
     for dy, want in BANDS.items():
         print(f"stretch at {dy}: {got[dy]:.2f} km tolled, want {want}")
-    ok = bands_ok and sampled == {1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 30, 31, 32, 33, 34, 36, 37, 44, 45, 47, 48, 51, 52, 53, 56, 58, 59, 60, 62, 63, 68, 70, 71, 72, 73, 80, 81, 82, 84, 85, 86, 88} and abs(nat - 15.8) < 0.15 and abs(mw - 10) < 0.15 and out["network"] == "test; tolled stretches as the toll operator's map draws them (test, read 2026-11-27)"
+    ok = ok and bands_ok and sampled == {1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 30, 31, 32, 33, 34, 36, 37, 44, 45, 47, 48, 51, 52, 53, 56, 58, 59, 60, 62, 63, 68, 70, 71, 72, 73, 80, 81, 82, 84, 85, 86, 88} and abs(nat - 15.8) < 0.15 and abs(mw - 10) < 0.15 and out["network"] == "test; tolled stretches as the toll operator's map draws them (test, read 2026-11-27)"
     print(f"sampled {sorted(sampled)} (want all but the new 7 and 9), nat {nat:.2f} km (want 15.8: 10 - 2 + 2.8 + 3 + 2, not the blip nor the ways built since), mw {mw:.2f} km (want 10: D1's two carriageways, not D0 nor the road beside D1)")
     print(out["network"])
     # Too much changed since the reading: the build asks for a new one.
@@ -259,6 +268,18 @@ def main():
     print("with 10 km allowed:", asked)
     ok = ok and os.path.exists(os.path.join(d, "cz-samples.json.gz"))  # written before it stops
     ok = ok and "take a new reading" in asked
+    # A class far off the law's km stops the build (the gate had no test).
+    law = json.load(open(build.CZ_LAW))
+    for r in law["sections"]:
+        r["km"] *= 10
+    json.dump(law, open(build.CZ_LAW, "w"))
+    build.CHANGED_KM, off = 40, ""
+    try:
+        build.main("CZ", src, dst)
+    except SystemExit as e:
+        off = str(e)
+    print("the law's km x 10:", off)
+    ok = ok and "more than 5% off the law's" in off
     for f in os.listdir(d):
         os.remove(os.path.join(d, f))
     os.rmdir(d)

@@ -399,7 +399,7 @@ class Ways(osmium.SimpleHandler):
         self.ref_km, self.class_km = Counter(), Counter()
         # segments (Bulgaria): the main roads' ways, for the toll segments
         # to be found on (bgseg.Network), and whether each is a motorway.
-        self.bg, self.bg_mw = None, []
+        self.bg, self.bg_mw, self.bg_law_mw = None, [], set()
 
     def way(self, w):
         tags = {t.k: t.v for t in w.tags}
@@ -491,9 +491,12 @@ class Ways(osmium.SimpleHandler):
         ow = tags.get("oneway")
         oneway = -1 if ow == "-1" else 0 if ow == "no" else 1 if ow in ("yes", "1", "true") or roundabout or tags.get("highway") == "motorway" else 0
         self.bg.add(refs, roundabout, oneway, [n.ref for n in w.nodes], coords, tags)
-        # A motorway by its ref; or by its highway, but not a class I or II
-        # road built as one (tolled only along its segments).
-        self.bg_mw.append(any(re.match(r"^A\W?\d", r) for r in refs) or (c == "mw" and not any(re.fullmatch(r"\d{1,2}", r) for r in refs)))
+        # A motorway the law lists (A-1 to A-6) by its ref; or a motorway
+        # way with no ref at all. Not one built as a motorway with another
+        # ref (a class I road's, an E-road's alone: I-1 near Dimovo, 13.6
+        # km, 29 November 2026), tolled only along its segments.
+        norm = lambda r: re.sub(r"\W", "", r).upper()
+        self.bg_mw.append(any(norm(r) in self.bg_law_mw for r in refs) or (c == "mw" and not refs))
 
     def myto_way(self, w, c, coords, tags):
         refs = [r.strip() for r in (tags.get("ref") or "").split(";") if r.strip()]
@@ -705,6 +708,10 @@ def place_pending(h, cc, city=None):
             hole, at = max(hole, s0 - at), max(at, s1)
         return on / 1000, (hi - lo) / 1000, cf, max(hole, hi - at) / 1000, [e for *_, e in inside]
 
+    # The road's tolled lines so far, in metres: its sections, then their
+    # other carriageways and the gaps filled (by_ref's distances).
+    placed = {road: list(geoms) for road, (_, geoms, _) in trees.items()}
+
     def near(road, pt, d):
         """The nearest section way of road within d metres of pt, or None."""
         if road not in trees:
@@ -736,6 +743,7 @@ def place_pending(h, cc, city=None):
         if hit:
             _, (_, sc, sf, e) = hit
             h.add(sc, sf, coords, {})
+            placed.setdefault(hit[0], []).append(line)
             twins[hit[0]] += line.length / 1000
             twin_c[hit[0]] += line.length / 1000 * cw
             # Each section along it, by its samples.
@@ -826,6 +834,7 @@ def place_pending(h, cc, city=None):
                 sc, sf = cf or (longer[1], (ma[2] + mb[2]) / 2)
                 for k in chain:
                     h.add(sc, sf, rest[ways[k]][2], {})
+                    placed.setdefault(road, []).append(LineString(rest[ways[k]][3]))
                     decided[ways[k]] = "gap"
                 gaps[road] += km
                 show("gap", (sc, round(sf, 3)))
@@ -843,7 +852,7 @@ def place_pending(h, cc, city=None):
     # The rest by road (outside Budapest, but for a road with a section
     # there): tolled by their ref where that brings the road's tolled km
     # nearer annex 1's.
-    cand = {}
+    cand, ptrees = {}, {}
     for i, (refs, c, coords, mc, cw) in enumerate(rest):
         if i in decided:
             continue
@@ -859,19 +868,23 @@ def place_pending(h, cc, city=None):
             pieces = [g for g in getattr(out, "geoms", [out]) if g.geom_type == "LineString" and not g.is_empty]
             share = out.length / ls.length if ls.length else 0
             in_city[road] += km * (1 - share)
-        cand.setdefault(road, []).append((c, pieces, km * share, km * share * cw))
+        # How far it is from the road's tolled lines (its sections, their
+        # other carriageways, the gaps filled): the nearest go first.
+        if road not in ptrees:
+            ptrees[road] = STRtree(placed[road]) if placed.get(road) else None
+        line = LineString(mc)
+        dist = 0.0 if ptrees[road] is None else min(placed[road][j].distance(line) for j in ptrees[road].query_nearest(line))
+        cand.setdefault(road, []).append((c, pieces, km * share, km * share * cw, dist))
     for road, items in cand.items():
         got = sec_c[road] + twin_c[road] + gap_c[road]
-        more = sum(ck for *_, ck in items)
-        if BY_REF and abs(got + more - annex[road]) < abs(got - annex[road]):
-            for c, pieces, km, ck in items:
+        for (c, pieces, km, ck, _), keep in zip(items, by_ref(got, annex[road], [(it[3], it[4]) for it in items]) if BY_REF else [False] * len(items)):
+            if keep:
                 for g in pieces:
                     if len(g.coords) >= 2:
                         h.add(c, -1, list(g.coords), {})
                 kept[road] += km
                 ref_c[road] += ck
-        else:
-            for c, pieces, km, ck in items:
+            else:
                 dropped[road] += km
     fmt = lambda c: {k: round(v, 1) for k, v in c.most_common()}
     print(cc, "other carriageways of toll sections (km):", fmt(twins))
@@ -890,6 +903,21 @@ def place_pending(h, cc, city=None):
     print(cc, f"tolled km (one carriageway) {total:.0f} of annex 1's {law:.0f} ({total / law - 1:+.1%}); by road, {sum(abs(tolled[r] - annex[r]) for r in annex):.0f} km off in all")
     if law > 1000 and abs(total / law - 1) > HU_OFF:
         sys.exit(f"{cc}: tolled km {total:.0f} more than {HU_OFF:.0%} off annex 1's {law:.0f}")
+
+
+def by_ref(got, law, items):
+    """Which of a road's other ways (km one carriageway, metres from its
+    tolled lines) are tolled by their ref: the nearest first, each while it
+    brings the road's tolled km nearer the law's. A stretch OSM's relations
+    lack next to the sections is taken, not ways past the annex's end (all
+    or none: M4's 24 km from Abony left out, or 30 km past 117+283 taken,
+    29 November 2026)."""
+    keep = [False] * len(items)
+    for i in sorted(range(len(items)), key=lambda i: items[i][1]):
+        ck = items[i][0]
+        if abs(got + ck - law) < abs(got - law):
+            keep[i], got = True, got + ck
+    return keep
 
 
 # Countries whose law lists its tolled sections: the list (from the law,
@@ -943,7 +971,11 @@ def myto_finish(h, cc, law, dst):
     path = os.path.join(os.path.dirname(os.path.abspath(dst)), "cz-samples.json.gz")
     cz_myto.write_samples(h.samples, path, os.environ.get("OSM_EXTRACT", "")[:10] or None)
     print(cc, "samples for the next capture:", path, sum(cz_myto.count(list(ls.coords)) for *_, ls in h.samples), "points")
-    if h.myto is not None and unread > CHANGED_KM:
+    if h.myto is None:
+        # Every way of the law's roads would count, unchecked against the
+        # map (the 5% check needs it): the samples are what this run gives.
+        sys.exit(f"{cc}: no capture of the toll map ({cz_myto.CAPTURE}): take a reading of the samples written ({path}) with tools/roads/cz_myto.py; the data isn't written")
+    if unread > CHANGED_KM:
         sys.exit(f"{cc}: {unread:.0f} km of ways unread (changed since the toll map's reading), more than {CHANGED_KM}: take a new reading (tools/roads/cz_myto.py)")
     for (c, ref), v in sorted(h.ref_km.items(), key=lambda kv: -kv[1]):
         if v >= 0.5:
@@ -951,12 +983,11 @@ def myto_finish(h, cc, law, dst):
     law_km = {c: sum(r["km"] for r in law["sections"] if r["class"] == c) for c in ("mw", "nat")}
     off = [c for c in law_km if abs(h.class_km[c] - law_km[c]) > 0.05 * law_km[c]]
     print(cc, "tolled km by class (one carriageway):", {c: round(h.class_km[c], 1) for c in law_km}, "law:", {c: round(v, 1) for c, v in law_km.items()})
-    if h.myto is not None:
-        for cls, lon, lat, px in json.load(open(cz_myto.CAPTURE, encoding="utf-8")).get("unmatched", []):
-            print(cc, f"the map draws {cls} away from the sampled ways near {lat},{lon} ({px} pixels)")
-        if off:
-            sys.exit(f"{cc}: tolled km of {', '.join(off)} more than 5% off the law's")
-    cap = json.load(open(cz_myto.CAPTURE, encoding="utf-8")) if h.myto is not None else {}
+    for cls, lon, lat, px in json.load(open(cz_myto.CAPTURE, encoding="utf-8")).get("unmatched", []):
+        print(cc, f"the map draws {cls} away from the sampled ways near {lat},{lon} ({px} pixels)")
+    if off:
+        sys.exit(f"{cc}: tolled km of {', '.join(off)} more than 5% off the law's")
+    cap = json.load(open(cz_myto.CAPTURE, encoding="utf-8"))
     return law["source"].split(":")[0] + (f"; tolled stretches as the toll operator's map draws them ({cap['url']}, read {cap['date']})" if cap else "")
 
 
@@ -981,6 +1012,9 @@ def bg_finish(h, cc, doc):
             placed[road] += m / 1000
     for road in sorted(wanted, key=int):
         print(cc, f"road {road:>2}: {placed[road]:6.1f} of {wanted[road]:6.1f} segment km placed" + (f", {missed[road]:.1f} not" if missed[road] else ""))
+        # Within the 2% in all, a road may still lose much (II-56: 16%).
+        if missed[road] > 0.1 * wanted[road] and missed[road] >= 2:
+            print(f"::warning::{cc}: road {road}: {missed[road]:.1f} of {wanted[road]:.1f} segment km not placed on its ways")
     listed = set(doc["roads"]["I"]) | set(doc["roads"]["II"])
     for road in sorted(listed ^ set(wanted), key=int):
         print(f"::warning::{cc}: road {road} is in " + ("the list of 2025 but has no segments of 2022" if road in listed else "the segments of 2022 but not the list of 2025"))
@@ -1105,11 +1139,14 @@ def main(cc, src, dst, areas=None):
         h.myto = cz_myto.load()
         h.myto_points = cz_myto.Points(h.myto) if h.myto is not None else None
         if h.myto is None:
-            print(f"::warning::{cc}: no capture of the toll map: every way of the law's roads counted")
+            print(f"::warning::{cc}: no capture of the toll map: the samples for one are written, not the data")
     bg = None
     if rule.get("segments"):
         bg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), rule["segments"]), encoding="utf-8"))
         h.bg = bgseg.Network()
+        h.bg_law_mw = {re.sub(r"\W", "", r).upper() for r in bg["roads"]["mw"]}
+        if not bg["roads"]["mw"] or not bg["segments_2022"]["rows"]:
+            sys.exit(f"{cc}: {rule['segments']} lists no motorways or no segments: the law's parse failed")
     h.tolled = list(TOLLED.get(cc, []))
     h.untolled_boxes = list(UNTOLLED.get(cc, []))
     h.mountain = list(MOUNTAIN.get(cc, []))

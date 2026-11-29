@@ -57,7 +57,13 @@ jobs:
               if [ -s tools/roads/bg-network.json ]; then
                 diff -u tools/roads/bg-network.json bg-law.json
               else
-                echo "::warning::tools/roads/bg-network.json is empty: the parsed laws are on roads-out"; cp bg-law.json tools/roads/bg-network.json; cp bg-law.json out/bg-network.json
+                # Not built unchecked against the law: the parse goes to
+                # roads-out for review, BG's last data stays, the run fails.
+                echo "::error::tools/roads/bg-network.json is empty: the parsed laws are on roads-out (bg-network.json); BG isn't built"
+                cp bg-law.json out/bg-network.json; touch bg-stopped
+                git fetch -q origin roads-out && git show FETCH_HEAD:bg.json.gz > out/bg.json.gz
+                rm -f list.html bg-law.json in.pbf law.pdf law.txt
+                continue
               fi
               rm -f list.html bg-law.json
               osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,trunk,primary,secondary
@@ -94,9 +100,13 @@ jobs:
           git init -q -b roads-out && git add -A
           git -c user.name=actions -c user.email=actions@github.com commit -qm "roads data from OpenStreetMap"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" roads-out
-      - name: CZ stopped
+      - name: Stopped builds (CZ, BG)
         run: |
           if [ -f cz-stopped ]; then
             echo "::error::CZ stopped (see Build): its data on roads-out is the last one; take a new reading with the samples there (tools/roads/cz_myto.py)"
+            exit 1
+          fi
+          if [ -f bg-stopped ]; then
+            echo "::error::BG not built (see Build): tools/roads/bg-network.json is empty; the parsed laws are on roads-out"
             exit 1
           fi

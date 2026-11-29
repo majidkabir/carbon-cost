@@ -123,15 +123,17 @@ def osm(path, areas):
     way(57, line(2, 2.846, dy=-0.12), highway="primary", ref="57")    # 90 m + 57u33k950m + 83 m
     way(58, line(2.846, 4.846, dy=-0.12), highway="primary", ref="57")  # 57u34k623m
     # Road 83: a road of its ref leaving 83u45k322m (complete in its
-    # relation) at km 1 and back at km 4, 400 m off: not a hole in it, so
-    # not tolled where the road's sections are in OSM.
+    # relation) at km 1 and back at km 4, 400 m off: not a hole in it
+    # (run(False) leaves it out); by its ref it counts only because the
+    # fixture's road is far short of annex 1's km for road 83.
     way(59, line(0, 6.501, dy=-0.14), highway="primary", ref="83")    # 83u45k322m
     way(60, pts(*LOOP), highway="primary", ref="83")                  # the old road beside it
     # ... and one beside 83u45k322m and 83u51k824m (both whole), km 5 to 8.
     way(61, line(6.501, 9.474, dy=-0.14), highway="primary", ref="83")  # 83u51k824m
     way(62, pts(*LOOP2), highway="primary", ref="83")                 # the old road beside both
     # Road 5: 5u98k422m bypasses a village 600 m north; the old road of
-    # its ref through the village isn't tolled where OSM has its sections.
+    # its ref through the village is no hole or gap (run(False)); by ref,
+    # as road 83's.
     Y = lambda y: -0.17 + y / 111.32
     way(63, pts(*((x, Y(y)) for x, y in BYPASS)), highway="primary", ref="5", oneway="yes")  # 5u98k422m, 2.963 km, one carriageway
     way(76, pts(*((x, Y(y) + W) for x, y in BYPASS)), highway="primary", ref="5", oneway="yes")  # the other, 12 m off: its twin
@@ -215,6 +217,22 @@ def run(by_ref):
     return km(out["nat"]), km(out["mw"]), len(out["natf"]) == len(out["nat"]) and named
 
 
+def test_by_ref():
+    """A road's other ways by their ref: the nearest its tolled lines first,
+    while they bring its km nearer the annex's. M4: 104 of 129 km placed,
+    25 km of ways on from Abony (0 to 24 km away), 30 km past the annex's
+    end (51 km and more away): the 25 km taken, not the 30 (all or none
+    took neither, 29 November 2026)."""
+    near = [(1.0, 1000.0 * k) for k in range(25)]
+    far = [(1.0, 51000.0 + 1000 * k) for k in range(30)]
+    keep = build.by_ref(104, 129, far + near)
+    ok = keep == [False] * 30 + [True] * 25
+    # A road whose ways all fit: all taken; one already at the annex's km: none.
+    ok = ok and all(build.by_ref(10, 40, near)) and not any(build.by_ref(129, 129, near))
+    print("by ref, nearest first:", ok)
+    return ok
+
+
 def main():
     sections = 7.824 + 6 + 6 + 2 + 2.96 + 8.872 + 6.927 + 4.271 + 2.788 + 4.772 + 4.846 + 6.501 + 2.973 + 2 * path_km([(x, y / 111.32) for x, y in BYPASS]) + 2.62 + 6.67 + 3.033 + 2 * 3.965  # roads 12, 14, 57, 83 (2), 5, 4 (both carriageways); road 32: 1.388 + 0.727 + 0.047 + 2.109; road 47: 2.767 + 1.002 + 5.103; road 38: 3.125 + 3.802; road 3: 2.248 + 1.768 + 1, the other carriageway 2.248, the gap 0.56; road 21: 2 x 1 + 2 x 2 + 2, its dual gap 2 x 3, the gap across the roundabout 2.96
     # Road 83's old roads and road 5's: tolled by their ref only where OSM
@@ -241,6 +259,7 @@ def main():
     nat, mw, shares = run(False)
     ok = ok and abs(nat - sections) < 0.2 and abs(mw - 1 - m3) < 0.2 and shares
     print(f"no ref rule: nat {nat:.2f} km (want {sections:.2f}: the gaps found as gaps), mw {mw:.2f} km (want {1 + m3:.2f}: M3's, M0's section)")
+    ok = test_by_ref() and ok
     if not ok:
         sys.exit("test_hu: FAILED")
     print("test_hu: ok")

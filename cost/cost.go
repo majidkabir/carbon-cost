@@ -1784,22 +1784,11 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		if c == nil {
 			// A crossing ferries/data doesn't know (Sardinia's, Corsica's,
 			// the Baltic's): its fare isn't priced either, unless a fare
-			// table priced it (Langelandslinjen's, Norway's: their ports,
-			// one at each end of the part, are among those the route
-			// passed).
+			// table has it (Langelandslinjen's, Norway's: two of its ports
+			// on this leg, as far apart along it as the part is long).
 			l := res.Legs[p.leg]
-			if len(l.Path) >= 2 && len(pr.fareAt) > 0 {
-				tr := newTrack(l.Path)
-				near := func(at float64) bool {
-					tol := math.Max(portKm, 0.03*at) // Sootcase's part km against the path's
-					return slices.ContainsFunc(pr.fareAt, func(q rates.Place) bool {
-						pos, d, _ := tr.project(q)
-						return d <= portKm && math.Abs(pos-at) <= tol
-					})
-				}
-				if near(p.pos) && near(p.pos+p.km) {
-					continue
-				}
+			if fareTableOn(l.Path, p.km, set) {
+				continue // priced, or its table's end or start says so (lapsed)
 			}
 			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
 			for _, cs := range l.CountrySections {
@@ -1841,6 +1830,39 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		}
 	}
 	return out
+}
+
+// fareTableOn says whether a ferry part of km on a leg's path is a
+// crossing of a fare table, in force or not: two of its ports on the path,
+// as far apart along it as the part is long (within 2 km or 30%), as
+// etsInFare and ferryParts match them.
+func fareTableOn(path [][2]float64, km float64, set *tariffs.Set) bool {
+	if set == nil || len(path) < 2 {
+		return false
+	}
+	tr := newTrack(path)
+	for _, ds := range set.All {
+		if ferry := false; ds.Kind != tariffs.Crossings || !ds.Ext("ferry", &ferry) || !ferry {
+			continue
+		}
+		var at []float64
+		for _, o := range ds.Objects() {
+			for _, q := range pointsOf(o) {
+				if pos, dist, _ := tr.project(q); dist <= 3 {
+					at = append(at, pos)
+					break
+				}
+			}
+		}
+		for i := range at {
+			for j := i + 1; j < len(at); j++ {
+				if along := math.Abs(at[j] - at[i]); math.Abs(km-along) <= math.Max(2, 0.3*along) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // etsInFare says whether a ferry part of km on a leg's path is a crossing

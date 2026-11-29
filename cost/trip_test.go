@@ -409,6 +409,21 @@ func TestFuelCost(t *testing.T) {
 	if jan.Fuel == nil || jan.Fuel.InPriceEUR != 0 || sum(jan) != 0 {
 		t.Errorf("Germany 5 January 2027: in price %v, fuel_co2 lines %v", jan.Fuel, sum(jan))
 	}
+	// With Denmark's km beside: only Denmark's is taken out.
+	dk := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 150, CountryKm: map[string]float64{"DK": 150}}}}
+	dede := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"DE": 150, "DK": 150}}}}
+	d27 := time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC)
+	alone, err := PriceWith(dk, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 45}, d27)
+	if err != nil {
+		t.Fatal(err)
+	}
+	both, err := PriceWith(dede, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 90}, d27)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alone.Fuel.InPriceEUR == 0 || both.Fuel.InPriceEUR != alone.Fuel.InPriceEUR {
+		t.Errorf("DE and DK, 5 January 2027: in price %v, Denmark's alone %v", both.Fuel.InPriceEUR, alone.Fuel.InPriceEUR)
+	}
 	// The bulletin's day is the trip's, the trip runs past midnight into a
 	// day of another rate: the price holds its own day's (Slovenia's 30.85
 	// EUR/t on 23 March 2026, 0 from 24 March; it gave 4.12 at 12:00 and

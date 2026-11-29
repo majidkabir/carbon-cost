@@ -4017,6 +4017,46 @@ func TestDanishFerries(t *testing.T) {
 	if slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }) || !slices.ContainsFunc(r.Lines, func(l Line) bool { return strings.Contains(l.Section, "LANGELANDSLINJEN") }) {
 		t.Errorf("Spodsbjerg-Tårs as a ferry part: missing %+v, lines %v", r.Missing, r.Lines)
 	}
+	// A crossing no table has (Skarø–Svendborg), then one that has it
+	// (Svendborg–Ærøskøbing): the first is missing, though a priced port
+	// is at its end (8a9c4c93 took it as priced: complete).
+	skaro := [][2]float64{{10.665, 55.005}, {10.615322, 55.053579}, {10.417527, 54.894893}, {10.41, 54.89}}
+	two := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 28.7, CountryKm: map[string]float64{"DK": 28.7}, Path: skaro, RouteParts: map[string]float64{"ferry": 28.2},
+		Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: 6.3, TTWKg: 10}, {Kind: "ferry", DistanceKm: 21.9, TTWKg: 30}, {Kind: "road", DistanceKm: 0.5}}}}}
+	r, err = Price(two, all(t), Request{CargoKg: 1000, Truck: truck40}, d26)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, m := range r.Missing {
+		if m.Charge == FerryFare && m.Reason == "no_table" {
+			n++
+		}
+	}
+	if n != 1 || r.Complete || !slices.ContainsFunc(r.Lines, func(l Line) bool { return strings.Contains(l.Section, "Ærøfærgerne") }) {
+		t.Errorf("Skarø-Svendborg then Svendborg-Ærøskøbing: %d fares missing, complete %v, lines %v", n, r.Complete, r.Lines)
+	}
+	// Halhjem–Sandvikvåg (Norway's table, a crossing ferries/data hasn't):
+	// priced in 2026; in 2027, its table ended, "ended" only, not also
+	// "no_table".
+	halhjem := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 20.8, CountryKm: map[string]float64{"NO": 20.8}, Path: [][2]float64{{5.45, 60.145}, {5.426593, 60.130535}, {5.33536, 59.977416}, {5.32, 59.97}}, RouteParts: map[string]float64{"ferry": 17.8},
+		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 2}, {Kind: "ferry", DistanceKm: 17.8, TTWKg: 25}, {Kind: "road", DistanceKm: 1}}}}}
+	for day, want := range map[string]string{"2026-11-20": "", "2027-01-15": "ended"} {
+		d, _ := time.Parse(time.DateOnly, day)
+		r, err := Price(halhjem, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"NOK": 11.7}}, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, m := range r.Missing {
+			if m.Charge == FerryFare {
+				got = append(got, m.Reason)
+			}
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("Halhjem-Sandvikvåg %s: ferry fares missing %v, want %q", day, got, want)
+		}
+	}
 }
 
 // A country that levies no road charge (ORCT no_charge): a note with the

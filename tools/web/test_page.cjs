@@ -359,6 +359,54 @@ async function reviewed() {
     f("to").value = "DEMUC"; w.location.hash = url.split("#")[1] === undefined ? "" : "#" + url.split("#")[1]; await tick();
     check(f("to").value === "DEBER" && sent.length === 2, "the shown trip's link opened: " + f("to").value + " " + sent.length);
   }
+  { // third review: Price this route resends the request as priced (rFMS kWh, a typed time, litres that yielded)
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const sent = [];
+    const w = page((u, o) => { if (u.endsWith("v1/carbon-cost")) { sent.push(JSON.parse(o.body)); return { json: { ...RESULT, routes } }; } return null; }), f = form(w);
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; f("co2_class").value = "1";
+    await load(w, [{ name: "a.json", text: async () => rfms(100000, 300000) }]);
+    f("time").value = "06:00"; f("time").dispatchEvent(new w.Event("input", { bubbles: true }));
+    f("l_per_100km").value = "31";
+    submit(w); await tick();
+    const priced = sent.at(-1);
+    f("to").value = "DEMUC"; f("to").dispatchEvent(new w.Event("input", { bubbles: true }));
+    w.document.querySelector("#routelines button").click(); await tick();
+    const again = sent.at(-1);
+    const canon = (x) => JSON.stringify(Object.fromEntries(Object.entries(x).sort()));
+    check(canon({ ...priced, route: "alt1", alternatives: 3 }) === canon(again), "price this route resends the request: " + canon(priced) + " vs " + canon(again));
+    check(priced.diesel_l === undefined && again.electricity_kwh === 300 && again.time === "06:00", "as priced: " + JSON.stringify(again));
+    // the trip's link and recent trip have no litres that yielded
+    const st = JSON.parse(decodeURIComponent(w.eval("lastNote.url").split("#trip=")[1]));
+    check(st.diesel_l === undefined && st.pick === "alt1", "the link's state: " + JSON.stringify([st.diesel_l, st.pick]));
+    check(f("to").value === "DEMUC", "the form left as edited: " + f("to").value);
+  }
+  { // a link's route picked, no longer among its routes: priced on Sootcase's, said so
+    const sent = [];
+    const w = new JSDOM(html, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = async (u, o) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        if (String(u).endsWith("v1/carbon-cost")) sent.push(q);
+        const bad = String(u).endsWith("v1/carbon-cost") && q.route;
+        return { ok: !bad, status: bad ? 400 : 200, headers: { get: () => null }, json: async () => bad ? { error: 'route "alt2": this trip\'s routes are primary, alt1' } : RESULT, text: async () => "" };
+      };
+      win.print = () => {};
+    } }).window;
+    const s = JSON.parse(w.eval("JSON.stringify(state())")); s.from = { v: "DEHAM" }; s.to = { v: "DEBER" }; s.pick = "alt2";
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(s)); await tick(); await tick();
+    check(sent.length === 2 && sent[0].route === "alt2" && sent[1].route === undefined, "a stale route pick: " + JSON.stringify(sent.map((q) => q.route)));
+  }
+  { // downloads with a BOM; the counter error translated
+    const blobs = [];
+    const w = page((u) => u.includes("/csv") ? { text: "order;from;to;error\nA-1;DEHAM;DEBER;\n" } : null);
+    w.URL.createObjectURL = (b) => { blobs.push(b); return "blob:x"; };
+    Object.defineProperty(w.document.getElementById("csvfile"), "files", { value: [{ name: "t.csv", text: async () => "order;from;to\nA-1;DEHAM;DEBER\n" }] });
+    w.document.getElementById("csvgo").click(); await tick();
+    const bytes = blobs.length ? await new Promise((res) => { const r = new w.FileReader(); r.onload = () => res(new Uint8Array(r.result)); r.readAsArrayBuffer(blobs[0]); }) : [];
+    check(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf, "the priced CSV's BOM: " + Array.from(bytes.slice(0, 3)));
+    const de = new JSDOM(html, { url: "http://localhost/?lang=de", runScripts: "dangerously", pretendToBeVisual: true }).window;
+    let e = ""; try { de.eval(`parseRFMS([{ vehicleStatusResponse: { vehicleStatuses: [{ vin: "V1", createdDateTime: "2026-11-03T05:00:00Z", engineTotalFuelUsed: 500 }, { vin: "V1", createdDateTime: "2026-11-03T06:00:00Z", engineTotalFuelUsed: 100 }] } }])`); } catch (x) { e = x.message; }
+    check(e === "engineTotalFuelUsed sinkt: der Zähler wurde zurückgesetzt; geben Sie die Stunden der Fahrt danach an", "de counter error: " + e);
+  }
   { // a Windows-1252 CSV (Excel's "CSV (semicolon)")
     const bytes = Buffer.concat([Buffer.from("order;from;to;Kunde\nA-1;DEHAM;DEBER;M"), Buffer.from([0xfc]), Buffer.from("ller GmbH\n")]);
     let body = "";

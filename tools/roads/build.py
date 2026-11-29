@@ -51,7 +51,7 @@ România), so those stretches are left out of "nat". The built-up area
 is the municipality's residential, commercial, industrial and retail
 land, 50 m around.
 """
-import gzip, json, math, os, re, sys
+import gzip, heapq, json, math, os, re, sys
 from collections import Counter
 import osmium
 import bgseg
@@ -708,10 +708,6 @@ def place_pending(h, cc, city=None):
             hole, at = max(hole, s0 - at), max(at, s1)
         return on / 1000, (hi - lo) / 1000, cf, max(hole, hi - at) / 1000, [e for *_, e in inside]
 
-    # The road's tolled lines so far, in metres: its sections, then their
-    # other carriageways and the gaps filled (by_ref's distances).
-    placed = {road: list(geoms) for road, (_, geoms, _) in trees.items()}
-
     def near(road, pt, d):
         """The nearest section way of road within d metres of pt, or None."""
         if road not in trees:
@@ -743,7 +739,6 @@ def place_pending(h, cc, city=None):
         if hit:
             _, (_, sc, sf, e) = hit
             h.add(sc, sf, coords, {})
-            placed.setdefault(hit[0], []).append(line)
             twins[hit[0]] += line.length / 1000
             twin_c[hit[0]] += line.length / 1000 * cw
             # Each section along it, by its samples.
@@ -834,7 +829,6 @@ def place_pending(h, cc, city=None):
                 sc, sf = cf or (longer[1], (ma[2] + mb[2]) / 2)
                 for k in chain:
                     h.add(sc, sf, rest[ways[k]][2], {})
-                    placed.setdefault(road, []).append(LineString(rest[ways[k]][3]))
                     decided[ways[k]] = "gap"
                 gaps[road] += km
                 show("gap", (sc, round(sf, 3)))
@@ -849,10 +843,70 @@ def place_pending(h, cc, city=None):
             else:
                 # Part of it is in the annex: left as the road's other ways.
                 show("left (part in the annex)")
+    def outward(road, items):
+        """Which of a road's other ways (items: ..., km one carriageway,
+        points in metres) are tolled by their ref: those that go on from
+        where its sections in OSM end, way by way end to end (within
+        BRIDGE_M), nearest first, as far as the annex km OSM's relations
+        lack there leave room (by_ref): before its first section (by
+        chainage), after its last, between two. Not ways that leave a
+        section on the way (an old road beside it, a spur) nor ways past
+        the annex's end (M4 from Abony, 29 November 2026)."""
+        secs = sorted((s0, s1, e) for s0, s1, f, c, e in by_road[road] if h.sec_ckm[e] > 0)
+        _, geoms, slines = trees[road]
+        geom = lambda e: [g for g, sl in zip(geoms, slines) if sl[3] == e]
+        lacking = lambda lo, hi: sum(s1 - s0 for s0, s1, f, c, e in by_road[road] if s0 >= lo and s1 <= hi and h.sec_ckm[e] == 0) / 1000
+
+        def facing(e, other, away):
+            """e's end points nearest (or, away, farthest from) other's lines."""
+            pts = [p for g in geom(e) for p in (g.coords[0], g.coords[-1])]
+            og = unary_union(geom(other))
+            pick = (max if away else min)(pts, key=lambda p: og.distance(Point(p)))
+            return [p for p in pts if math.dist(p, pick) <= 300]
+        ends = []
+        if len(secs) == 1:
+            e = secs[0][2]
+            ends.append(([p for g in geom(e) for p in (g.coords[0], g.coords[-1])], lacking(-1e12, 1e12)))
+        else:
+            ends.append((facing(secs[0][2], secs[1][2], True), lacking(-1e12, secs[0][0])))
+            ends.append((facing(secs[-1][2], secs[-2][2], True), lacking(secs[-1][1], 1e12)))
+            for (a0, a1, a), (b0, b1, b) in zip(secs, secs[1:]):
+                if lacking(a1, b0) > 0:
+                    ends.append((facing(a, b, False) + facing(b, a, False), lacking(a1, b0)))
+        free, keep = set(range(len(items))), [False] * len(items)
+        tips = [(it[4][0], it[4][-1]) for it in items]
+        lens = [LineString(it[4]).length for it in items]
+        for pts, room in ends:
+            if room <= 0:
+                continue
+            heap, taken = [], 0.0
+
+            def reach(p, d):
+                for j in free:
+                    for k in (0, 1):
+                        if math.dist(p, tips[j][k]) <= BRIDGE_M:
+                            heapq.heappush(heap, (d + lens[j], j, tips[j][1 - k]))
+            for p in pts:
+                reach(p, 0.0)
+            while heap:
+                d, j, q = heapq.heappop(heap)
+                if j not in free:
+                    continue
+                if not by_ref(taken, room, [(items[j][3], 0)])[0]:
+                    continue  # it doesn't fit: not gone on through
+                keep[j], taken = True, taken + items[j][3]
+                free.discard(j)
+                reach(q, d)
+            if road in DEBUG_ROADS or "*" in DEBUG_ROADS:
+                print(cc, "by ref", road, f"from {len(pts)} end points: {taken:.2f} of {room:.2f} km lacking")
+        return keep
+
     # The rest by road (outside Budapest, but for a road with a section
-    # there): tolled by their ref where that brings the road's tolled km
+    # there): tolled by their ref where they go on from its sections as
+    # far as the annex km OSM lacks there (outward), or, for a road with
+    # no section in OSM, all of them where that brings its tolled km
     # nearer annex 1's.
-    cand, ptrees = {}, {}
+    cand = {}
     for i, (refs, c, coords, mc, cw) in enumerate(rest):
         if i in decided:
             continue
@@ -870,15 +924,18 @@ def place_pending(h, cc, city=None):
             in_city[road] += km * (1 - share)
         # How far it is from the road's tolled lines (its sections, their
         # other carriageways, the gaps filled): the nearest go first.
-        if road not in ptrees:
-            ptrees[road] = STRtree(placed[road]) if placed.get(road) else None
-        line = LineString(mc)
-        dist = 0.0 if ptrees[road] is None else min(placed[road][j].distance(line) for j in ptrees[road].query_nearest(line))
-        cand.setdefault(road, []).append((c, pieces, km * share, km * share * cw, dist))
+        cand.setdefault(road, []).append((c, pieces, km * share, km * share * cw, mc))
     for road, items in cand.items():
         got = sec_c[road] + twin_c[road] + gap_c[road]
-        for (c, pieces, km, ck, _), keep in zip(items, by_ref(got, annex[road], [(it[3], it[4]) for it in items]) if BY_REF else [False] * len(items)):
-            if keep:
+        if not BY_REF:
+            keep = [False] * len(items)
+        elif road not in trees:
+            # No section of it in OSM to go on from: all or none.
+            keep = [abs(got + sum(it[3] for it in items) - annex[road]) < abs(got - annex[road])] * len(items)
+        else:
+            keep = outward(road, items)
+        for (c, pieces, km, ck, _), k in zip(items, keep):
+            if k:
                 for g in pieces:
                     if len(g.coords) >= 2:
                         h.add(c, -1, list(g.coords), {})
@@ -906,12 +963,9 @@ def place_pending(h, cc, city=None):
 
 
 def by_ref(got, law, items):
-    """Which of a road's other ways (km one carriageway, metres from its
-    tolled lines) are tolled by their ref: the nearest first, each while it
-    brings the road's tolled km nearer the law's. A stretch OSM's relations
-    lack next to the sections is taken, not ways past the annex's end (all
-    or none: M4's 24 km from Abony left out, or 30 km past 117+283 taken,
-    29 November 2026)."""
+    """Which of ways (km one carriageway, how far along) are taken: the
+    nearest first, each while it brings the km nearer the law's (outward's
+    rule for one way at a time)."""
     keep = [False] * len(items)
     for i in sorted(range(len(items)), key=lambda i: items[i][1]):
         ck = items[i][0]

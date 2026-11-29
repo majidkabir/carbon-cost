@@ -61,7 +61,8 @@ jobs:
                 # roads-out for review, BG's last data stays, the run fails.
                 echo "::error::tools/roads/bg-network.json is empty: the parsed laws are on roads-out (bg-network.json); BG isn't built"
                 cp bg-law.json out/bg-network.json; touch bg-stopped
-                git fetch -q origin roads-out && git show FETCH_HEAD:bg.json.gz > out/bg.json.gz
+                # (roads-out may have none: then none, not a failed step)
+                if ! { git fetch -q origin roads-out && git show FETCH_HEAD:bg.json.gz > out/bg.json.gz; }; then rm -f out/bg.json.gz; fi
                 rm -f list.html bg-law.json in.pbf law.pdf law.txt
                 continue
               fi
@@ -86,7 +87,7 @@ jobs:
               # new samples for the next reading; the run fails at the end.
               if ! ROADS_DEBUG=$(cat tools/roads/DEBUG 2>/dev/null) python3 tools/roads/build.py CZ roads.pbf out/cz.json.gz $extra; then
                 touch cz-stopped
-                [ -f out/cz.json.gz ] || { git fetch -q origin roads-out && git show FETCH_HEAD:cz.json.gz > out/cz.json.gz; }
+                if [ ! -f out/cz.json.gz ] && ! { git fetch -q origin roads-out && git show FETCH_HEAD:cz.json.gz > out/cz.json.gz; }; then rm -f out/cz.json.gz; fi
               fi
             else
               ROADS_DEBUG=$(cat tools/roads/DEBUG 2>/dev/null) python3 tools/roads/build.py $cc roads.pbf out/$(echo $cc | tr A-Z a-z).json.gz $extra

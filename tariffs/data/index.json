@@ -1420,7 +1420,7 @@
    "name": "Spanish state toll motorways (SEITT)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "d4ada57827d650faab488e01415baa0c128eb8e630867e15bcb4b91c6afe5580",
+   "sha256": "f4f65863ffb785f5330f83458520b0032199fe12c1ce15c91d2410323af0b855",
    "coverage": "complete"
   },
   {
@@ -2014,7 +2014,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "2fe296d2fcc5866624ed2939db47cf2fe7e18171eb9b17ac140759c2dc51b0fb",
+   "sha256": "50e6ce9f058c3f43ff8e52091e247771522859e26dfc7c889b7fe8640e6434f1",
    "coverage": "complete"
   },
   {
@@ -2025,7 +2025,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "8c5a52e9bde98b9526c779b57b70a705bc4637072422afea7df5163b61512027",
+   "sha256": "bc78f3ed352d8e8d6471bd562bb39d485d396b1e42d5a810f059fde6d20a817f",
    "coverage": "complete"
   },
   {
@@ -2487,7 +2487,7 @@
    "name": "North Macedonian road tolls (патарина)",
    "valid_from": "2024-01-01",
    "valid_to": "2025-04-30",
-   "sha256": "aac3939c0dfbba65b79a47b8378b98bdb8be743b22c549ad3ab021e41602f19a",
+   "sha256": "2d8442034b6a20ef09175fa2f9e897084acd263559697c3b899c3e575004703e",
    "coverage": "complete"
   },
   {
@@ -3037,7 +3037,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "d88d7782ef1aa6faea99c394867d158a847da96ffc70e456153fa8b3074feb4c",
+   "sha256": "79d672f1ae552814d7d4c696a02d0371fd4d65ad33548bc394e525fd426434f9",
    "coverage": "complete"
   },
   {
@@ -3048,7 +3048,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "ae8b1723c1d054c178799242bec0cf93c9f76cd2fc309b0ba2231b142527326f",
+   "sha256": "9d93de667ae92d83ca147207160665c3cca156d85df8d1884a443f9d0591fe60",
    "coverage": "complete"
   },
   {
@@ -3587,7 +3587,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-05-14",
-   "sha256": "0868328c0c8eea1211e9ad155d61d0aa56faa869486c2afc5f6b369807aecf2f",
+   "sha256": "129c90963385dfeefdbcf7e18651f85d0cb38df432e34f9f402e5b7a25bb46ad",
    "coverage": "complete"
   },
   {
@@ -3598,7 +3598,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-05-15",
    "valid_to": "2024-08-15",
-   "sha256": "39af738b8274d8bf293e330a8bd3837b9d9afd109546bea0b612dc4b69618286",
+   "sha256": "fccae37ace5d0bfd7ed1f764f76cd20774c687c37b8e90108835f750e1bc43b4",
    "coverage": "complete"
   },
   {
@@ -3609,7 +3609,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2024-08-16",
    "valid_to": "2025-01-12",
-   "sha256": "b8b6d179102784374fdadc462558d8082fe04673c314f23c1d9c96dc9651a0aa",
+   "sha256": "790bf256020a3ae64ee5ad5e42b91eaf5aed1c7cfa2451cc1111a6c6f43fadaf",
    "coverage": "complete"
   },
   {
@@ -3620,7 +3620,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2025-01-13",
    "valid_to": "2025-12-31",
-   "sha256": "178d461f7910e7c059fd5df4767080116554263ab4a4d60353704521b2514ebf",
+   "sha256": "72ab9eb74bf62d9f035c4d8e31ee22968ce56a01f00957385990b63c81b37de6",
    "coverage": "complete"
   },
   {
@@ -3631,7 +3631,7 @@
    "name": "Turkish motorway and bridge tolls (KGM)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-06-30",
-   "sha256": "8ef0875e086a53144f172c2bc98b5d1b0f6a9afdaf4ebdf7b779297425cb70d7",
+   "sha256": "44c4bc7525836cd62d859a7418c9e38eec6b0e6808afd301da70c4860726f190",
    "coverage": "complete"
   },
   {

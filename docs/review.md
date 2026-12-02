@@ -65,9 +65,12 @@ line here, so the next change is checked for it.
   so sums over mixed rows are the trips', by a share of the same thing
   (road litres by tonne-km, not by a CO2e that holds a ferry's).
 - A file read back (priced again, a report) is recognised by its own
-  columns in their order, never by a single name a user may have too;
-  every place it is read (CLI, server, page) behaves the same, its tests
-  priced two and three times, and with a column deleted.
+  columns (a run of result names), never by a single name a user may have
+  too; every place it is read (calc, report, server, page) behaves the
+  same, its tests priced two and three times, with a column deleted
+  (trip_date, error) and two swapped, and with the user's own columns of
+  result names before and after.
+- A row refused keeps every cell the user gave.
 
 ## Data pipelines (tools/tables, history, fr, orct, ...)
 

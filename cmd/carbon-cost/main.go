@@ -247,7 +247,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	fs.BoolVar(&req.Night, "night", false, "the trip passes night-tariff sections at night (22:00-05:00, Austria's A 13)")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
 	// Read by calc before the flags (withoutFlag): here for -h.
-	fs.Bool("shipment-rows", false, "with -csv: a row per shipment of a trip whose shipments are given, with its shipment_id, its share of the amounts (by -cost-share-by) and of the litres, kWh and hours (by tonne-km); a file of shipment rows isn't priced again")
+	fs.Bool("shipment-rows", false, "with -csv: a row per shipment of a trip whose shipments are given, with its shipment_id, its share of the amounts (by -cost-share-by) and of the litres, kWh, hours and empty km (by tonne-km, else by cost); a file of shipment rows isn't priced again")
 	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's; a CSV separated by ; (Excel's where the decimal symbol is a comma) has decimal commas and dates such as 03.11.2026, and is written back so")
 	if inspect != nil {
 		inspect(fs)

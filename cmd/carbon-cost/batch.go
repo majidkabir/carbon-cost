@@ -103,6 +103,50 @@ func priceAll(ctx context.Context, calc func(context.Context, cost.Request) (cos
 // version's 12, less a few deleted).
 const minOld = 8
 
+// resultBlocks are the result columns of a file priced before, one block
+// [from, to) per pricing: runs of result column names, each name once in
+// a block (a name again starts the next: priced twice), at least minOld
+// long. Any version's, in any order, with columns deleted (trip_date, the
+// empty error). A flag's name (currency, route, shipments) leading a run,
+// before a result column that comes earlier in csvColumns, is the user's
+// own column, as are a few result names of the user's (fewer than minOld).
+func resultBlocks(head []string) [][2]int {
+	order := map[string]int{}
+	for i, c := range csvColumns {
+		order[c] = i
+	}
+	flags := calcFlagNames()
+	name := func(k int) string { return strings.TrimSpace(strings.TrimPrefix(head[k], "\ufeff")) }
+	result := func(k int) bool {
+		if k >= len(head) {
+			return false
+		}
+		_, ok := order[name(k)]
+		return ok
+	}
+	var out [][2]int
+	for k := 0; k < len(head); {
+		if !result(k) {
+			k++
+			continue
+		}
+		for k+1 < len(head) && flags[name(k)] && result(k+1) && order[name(k)] > order[name(k+1)] {
+			k++
+		}
+		seen := map[string]bool{}
+		e := k
+		for e < len(head) && result(e) && !seen[name(e)] {
+			seen[name(e)] = true
+			e++
+		}
+		if e-k >= minOld {
+			out = append(out, [2]int{k, e})
+		}
+		k = e
+	}
+	return out
+}
+
 // csvColumns are the result columns calc -csv adds after the input's.
 // With -shipment-rows (rows=shipments on the server) a trip with
 // shipments gives a row per shipment: shipment_id and shipment_kg set,
@@ -393,37 +437,13 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	if len(head) > 0 {
 		head[0] = strings.TrimPrefix(head[0], "\ufeff") // a BOM from Excel
 	}
-	// A file priced before: its result columns, from trip_date to the
-	// error after it, each a result column's name (any version's: they
-	// only grow, and one may have been deleted), are kept as they are, not
-	// read as flags (its shipments column, "A=4.82", isn't -shipments).
-	// A priced file's result columns, of any version: from a trip_date on,
-	// result names in csvColumns' order (every version's are a part of it,
-	// in it order), at least minOld of them, so a user's own trip_date or
-	// error column beside a flag's (currency, route) takes none of them.
-	// A column deleted (the empty error) leaves the rest found.
+	// A file priced before: its result columns (resultBlocks) are kept as
+	// they are, not read as flags (its shipments column, "A=4.82", isn't
+	// -shipments).
 	old := map[int]bool{}
-	order := map[string]int{}
-	for i, c := range csvColumns {
-		order[c] = i
-	}
-	for k := 0; k < len(head); k++ {
-		if strings.TrimSpace(head[k]) != "trip_date" {
-			continue
-		}
-		e := k + 1
-		for e < len(head) {
-			i, ok := order[strings.TrimSpace(head[e])]
-			if !ok || i <= order[strings.TrimSpace(head[e-1])] {
-				break
-			}
-			e++
-		}
-		if e-k >= minOld {
-			for j := k; j < e; j++ {
-				old[j] = true
-			}
-			k = e - 1
+	for _, bl := range resultBlocks(head) {
+		for j := bl[0]; j < bl[1]; j++ {
+			old[j] = true
 		}
 	}
 	var oldShip []int // a row per shipment's (-shipment-rows) ids: each time priced
@@ -501,6 +521,11 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	for i, row := range rows[1:] {
 		for len(row) < len(head) {
 			row = append(row, "")
+		}
+		// A row refused for more cells than the header names keeps them,
+		// in its last cell (quoted), not cut off.
+		if len(row) > len(head) && len(head) > 0 {
+			row = append(slices.Clone(row[:len(head)-1]), strings.Join(row[len(head)-1:], string(rune(comma))))
 		}
 		if bad[i] != "" {
 			items[i].Error = bad[i]

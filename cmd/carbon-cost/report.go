@@ -117,27 +117,55 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 		if len(head) > 0 {
 			head[0] = strings.TrimPrefix(head[0], "\ufeff")
 		}
-		col := map[string]int{}
-		for i, h := range head {
-			// calc -csv adds its columns after the input's; where a name
-			// comes twice, the last (the result's) counts.
-			col[strings.TrimPrefix(strings.TrimSpace(h), "-")] = i // calc -csv takes -date as date
+		// The results are the last pricing's columns (resultBlocks: in any
+		// order, some deleted); a group's column is the user's own where
+		// the file has one by that name (a shipment_id of theirs), else
+		// the result's.
+		blocks := resultBlocks(head)
+		if len(blocks) == 0 {
+			return fmt.Errorf("file %d: no result columns: give a CSV priced by carbon-cost (v0.105 or later)", n+1)
 		}
-		for _, need := range []string{"trip_date", "total_eur", "wtw_kg", "tkm", "data_type", "complete", "error"} {
+		col, own := map[string]int{}, map[string]int{}
+		inBlock := map[int]bool{}
+		for _, bl := range blocks {
+			for i := bl[0]; i < bl[1]; i++ {
+				inBlock[i] = true
+			}
+		}
+		last := blocks[len(blocks)-1]
+		for i := last[0]; i < last[1]; i++ {
+			col[strings.TrimSpace(head[i])] = i
+		}
+		for i, h := range head {
+			if k := strings.TrimPrefix(strings.TrimSpace(h), "-"); !inBlock[i] { // calc -csv takes -date as date
+				if _, ok := own[k]; !ok {
+					own[k] = i
+				}
+			}
+		}
+		for _, need := range []string{"total_eur", "wtw_kg", "tkm"} {
 			if _, ok := col[need]; !ok {
 				return fmt.Errorf("file %d: no %s column: give a CSV priced by carbon-cost (v0.105 or later)", n+1, need)
 			}
 		}
 		for _, g := range by {
-			if _, ok := col[g]; !ok && g != "month" && g != "year" {
+			_, ok := col[g]
+			if _, mine := own[g]; !ok && !mine && g != "month" && g != "year" {
 				return fmt.Errorf("file %d: no column %q to group by", n+1, g)
 			}
 		}
-		get := func(row []string, name string) string {
-			if i, ok := col[name]; ok && i < len(row) {
+		at := func(row []string, i int, ok bool) string {
+			if ok && i < len(row) {
 				return strings.TrimSpace(row[i])
 			}
 			return ""
+		}
+		get := func(row []string, name string) string { i, ok := col[name]; return at(row, i, ok) }
+		group := func(row []string, name string) string {
+			if i, ok := own[name]; ok {
+				return at(row, i, ok)
+			}
+			return get(row, name)
 		}
 		for _, row := range rows[1:] {
 			// A row that failed has no trip_date: its date column, if any;
@@ -145,7 +173,7 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 			// priced file again), as calc reads it.
 			day, from := get(row, "trip_date"), "trip_date"
 			if day == "" {
-				day, from = get(row, "date"), "date"
+				day, from = group(row, "date"), "date"
 			}
 			day, _ = comma.in("date", day, nil)
 			// A priced row's date is one (a failed row's date, as given, is
@@ -165,7 +193,7 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 					key[i] = day[:4]
 				case g == "month" || g == "year":
 				default:
-					key[i] = get(row, g)
+					key[i] = group(row, g)
 				}
 			}
 			k := strings.Join(key, "\x00")

@@ -341,6 +341,90 @@ func TestShipmentRowsAndReport(t *testing.T) {
 			t.Fatalf("priced three times: %d shipment rows refused (want 3), %d trip rows priced (want 1):\n%s", refused, trips, again.String())
 		}
 	}
+	// Fifth review: a shipment-rows file with two result columns swapped, or
+	// its trip_date deleted, still refused; a trips file without trip_date
+	// priced again (its shipments column not read as -shipments).
+	edit := func(text string, f func(r []string) []string) string {
+		rs, _ := csv.NewReader(strings.NewReader(text)).ReadAll()
+		var b strings.Builder
+		w := csv.NewWriter(&b)
+		for _, r := range rs {
+			w.Write(f(slices.Clone(r)))
+		}
+		w.Flush()
+		return b.String()
+	}
+	pos := func(text, name string) int {
+		h, _ := csv.NewReader(strings.NewReader(text)).Read()
+		return slices.Index(h, name)
+	}
+	swapped := edit(priced.String(), func(r []string) []string {
+		a, b := pos(priced.String(), "distance_km"), pos(priced.String(), "total_eur")
+		r[a], r[b] = r[b], r[a]
+		return r
+	})
+	noDate := func(text string) string {
+		return edit(text, func(r []string) []string { k := pos(text, "trip_date"); return slices.Delete(r, k, k+1) })
+	}
+	for name, text := range map[string]string{"two columns swapped": swapped, "trip_date deleted": noDate(priced.String())} {
+		again.Reset()
+		if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(text), &again, calcFlagNames(), 0, true); err != nil {
+			t.Fatal(err)
+		}
+		if n := strings.Count(again.String(), "price the trips' file again"); n != 3 {
+			t.Errorf("shipment rows, %s: %d refused, want 3:\n%s", name, n, again.String())
+		}
+	}
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(noDate(once.String())), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ = csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	for _, r := range ra[1:] {
+		if r[len(ra[0])-1] != "" {
+			t.Errorf("a trips file without trip_date priced again: %q", r[len(ra[0])-1])
+		}
+	}
+	// report: its error column deleted; the user's own error note and
+	// shipment_id label columns after and before the results.
+	noErrCol := edit(priced.String(), func(r []string) []string { k := pos(priced.String(), "error"); return slices.Delete(r, k, k+1) })
+	notes := edit(priced.String(), func(r []string) []string {
+		if r[0] == "from" {
+			return append([]string{"shipment_id"}, append(r, "error")...)
+		}
+		return append([]string{"S" + r[2]}, append(r, "checked by ops")...)
+	})
+	var want bytes.Buffer
+	if err := summarize([]io.Reader{strings.NewReader(priced.String())}, &want, []string{"customer"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"error deleted": noErrCol, "the user's error notes": notes} {
+		rep.Reset()
+		if err := summarize([]io.Reader{strings.NewReader(text)}, &rep, []string{"customer"}); err != nil || rep.String() != want.String() {
+			t.Errorf("report, %s: %v\n%s\nwant\n%s", name, err, rep.String(), want.String())
+		}
+	}
+	rep.Reset()
+	if err := summarize([]io.Reader{strings.NewReader(notes)}, &rep, []string{"shipment_id"}); err != nil || !strings.Contains(rep.String(), "\nS2026-11-03,") {
+		t.Errorf("report by the user's own shipment_id: %v\n%s", err, rep.String())
+	}
+	// A user's own route column just before the results: read as -route.
+	ownRoute := edit(once.String(), func(r []string) []string {
+		k := pos(once.String(), "trip_date")
+		v := "x"
+		if r[0] == "from" {
+			v = "route"
+		}
+		return slices.Insert(r, k, v)
+	})
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(ownRoute), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ = csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	if len(ra) < 2 || !strings.Contains(ra[1][len(ra[0])-1], "route") {
+		t.Errorf("a user's route column (x) before the results not read as -route:\n%s", again.String())
+	}
 	// A user's own trip_date and error beside a flag's column: the flag read.
 	var own bytes.Buffer
 	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,trip_date,currency,error\nDEHAM,DEBER,2026-11-03,x,DKKX,\n"), &own, calcFlagNames(), 0, false); err != nil {
@@ -489,5 +573,19 @@ func TestShipmentLitresByTonneKm(t *testing.T) {
 	r.Shipments[0].TKm, r.Shipments[1].TKm, r.Shipments[0].Share, r.Shipments[1].Share = 0, 0, 0.75, 0.25
 	if a := litres(r.Shipments[0]); a != "45.00" {
 		t.Errorf("no tonne-km: fuel_l A %s, want 45.00", a)
+	}
+}
+
+// A row with more cells than the header names is refused and keeps them,
+// in its last cell, quoted (fifth review: they were cut off).
+func TestCSVExtraCellsKept(t *testing.T) {
+	none := func(context.Context, cost.Request) (cost.Response, error) { return cost.Response{}, nil }
+	var out bytes.Buffer
+	if _, err := priceCSV(context.Background(), none, nil, strings.NewReader("from,to,country-km\nDEHAM,DEBER,DE=320,PL=410\n"), &out, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	rs, err := csv.NewReader(strings.NewReader(out.String())).ReadAll()
+	if err != nil || len(rs) != 2 || rs[1][2] != "DE=320,PL=410" || !strings.Contains(rs[1][len(rs[0])-1], "cells, the header names") {
+		t.Errorf("%v\n%s", err, out.String())
 	}
 }

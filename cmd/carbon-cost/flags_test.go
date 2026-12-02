@@ -350,7 +350,16 @@ func TestCSVLocaleLists(t *testing.T) {
 		}
 	}
 	// report takes calc -csv's -date column (a failed row's month).
-	priced := "-date,trip_date,total_eur,wtw_kg,tkm,data_type,complete,error\n2026-11-03,2026-11-03,10,5,100,modelled,true,\n2026-11-04,,,,,,,bad\n"
+	cell := func(vals map[string]string) string {
+		var r []string
+		for _, c := range csvColumns {
+			r = append(r, vals[c])
+		}
+		return strings.Join(r, ",")
+	}
+	priced := "-date," + strings.Join(csvColumns, ",") + "\n" +
+		"2026-11-03," + cell(map[string]string{"trip_date": "2026-11-03", "total_eur": "10", "wtw_kg": "5", "tkm": "100", "data_type": "modelled", "complete": "true"}) + "\n" +
+		"2026-11-04," + cell(map[string]string{"error": "bad"}) + "\n"
 	var rep strings.Builder
 	if err := summarize([]io.Reader{strings.NewReader(priced)}, &rep, []string{"month"}); err != nil || !strings.Contains(rep.String(), "\n2026-11,2,") {
 		t.Errorf("report by month with a -date column: %v\n%s", err, rep.String())

@@ -129,7 +129,7 @@ func Generate(root, version string) ([]byte, error) {
 					"shipments, l-per-100km, fuel-bought, country-km, ...), a trip a row, separated by commas, or by semicolons with decimal commas and dates such as 03.11.2026 (Excel's where the decimal symbol is a comma; written back so). Other columns are kept as labels (listed in the X-CSV-Labels header); " +
 					"path, rfms, vin, csv, json and sootcase can't be set here. The rows come back with the results' columns added (trip_date, distance_km, total_eur, " +
 					"carbon_eur, ..., eur_by_country, ..., tkm, wtw_kg, ttw_kg, g_co2e_per_tkm, data_type, complete, fuel_complete, missing, error). With rows=shipments a trip with " +
-					"shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts by cost_share_by, and of the litres, kWh, hours and empty km by tonne-km). " +
+					"shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts by cost_share_by, and of the litres, kWh, hours and empty km by tonne-km, else by cost). " +
 					"A priced file sent again keeps its result columns; its shipment rows, if any, are refused in their error cell.",
 				"operationId": "priceCSV",
 				"parameters": []any{map[string]any{"name": "rows", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"trips", "shipments"}},
@@ -144,7 +144,7 @@ func Generate(root, version string) ([]byte, error) {
 			"/v1/carbon-cost/report": map[string]any{"post": map[string]any{
 				"summary": "Add up priced CSVs by customer, month or any column",
 				"description": "Takes a CSV priced by POST /v1/carbon-cost/csv (or calc -csv; separated by semicolons with decimal commas, and then written so) and adds its rows up by the columns in by: any column of the file " +
-					"(a label such as customer, or shipment_id) and month or year (of trip_date). Each group: rows, shipments, km, empty km, litres, tonne-km, " +
+					"(a label such as customer, or shipment_id: the file's own column of that name if it has one, else the last pricing's) and month or year (of trip_date). Each group: rows, shipments, km, empty km, litres, tonne-km, " +
 					"CO2e well-to-wheel and tank-to-wheel, the charges, g CO2e per tonne-km, EUR per tonne-km, EUR per 100 kg carried (in all, of tolls, of carbon), " +
 					"the share of tonne-km priced on primary data, " +
 					"and the rows that are incomplete or failed.",

@@ -104,45 +104,43 @@ func priceAll(ctx context.Context, calc func(context.Context, cost.Request) (cos
 const minOld = 8
 
 // resultBlocks are the result columns of a file priced before, one block
-// [from, to) per pricing: runs of result column names, each name once in
-// a block (a name again starts the next: priced twice), at least minOld
-// long. Any version's, in any order, with columns deleted (trip_date, the
-// empty error). A flag's name (currency, route, shipments) leading a run,
-// before a result column that comes earlier in csvColumns, is the user's
-// own column, as are a few result names of the user's (fewer than minOld).
-func resultBlocks(head []string) [][2]int {
-	order := map[string]int{}
-	for i, c := range csvColumns {
-		order[c] = i
+// per pricing, each its columns' places: every version's results start
+// with trip_date, so a block runs from a trip_date to the next (or the
+// end), and holds the result names in it, each once (a name again, or one
+// that's no result's, is the user's own: a note column named error after
+// the results). Its columns may be in any order, some deleted, but its
+// trip_date; a block has at least minOld, so a user's own trip_date,
+// currency and error columns are no pricing's. Columns before the first
+// trip_date are the user's (a shipment_id or a flag of theirs).
+func resultBlocks(head []string) [][]int {
+	result := map[string]bool{}
+	for _, c := range csvColumns {
+		result[c] = true
 	}
-	flags := calcFlagNames()
 	name := func(k int) string { return strings.TrimSpace(strings.TrimPrefix(head[k], "\ufeff")) }
-	result := func(k int) bool {
-		if k >= len(head) {
-			return false
+	var anchors []int
+	for k := range head {
+		if name(k) == "trip_date" {
+			anchors = append(anchors, k)
 		}
-		_, ok := order[name(k)]
-		return ok
 	}
-	var out [][2]int
-	for k := 0; k < len(head); {
-		if !result(k) {
-			k++
-			continue
-		}
-		for k+1 < len(head) && flags[name(k)] && result(k+1) && order[name(k)] > order[name(k+1)] {
-			k++
+	var out [][]int
+	for n, a := range anchors {
+		end := len(head)
+		if n+1 < len(anchors) {
+			end = anchors[n+1]
 		}
 		seen := map[string]bool{}
-		e := k
-		for e < len(head) && result(e) && !seen[name(e)] {
-			seen[name(e)] = true
-			e++
+		var cols []int
+		for k := a; k < end; k++ {
+			if result[name(k)] && !seen[name(k)] {
+				seen[name(k)] = true
+				cols = append(cols, k)
+			}
 		}
-		if e-k >= minOld {
-			out = append(out, [2]int{k, e})
+		if len(cols) >= minOld {
+			out = append(out, cols)
 		}
-		k = e
 	}
 	return out
 }
@@ -442,7 +440,7 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	// -shipments).
 	old := map[int]bool{}
 	for _, bl := range resultBlocks(head) {
-		for j := bl[0]; j < bl[1]; j++ {
+		for _, j := range bl {
 			old[j] = true
 		}
 	}
@@ -523,8 +521,8 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 			row = append(row, "")
 		}
 		// A row refused for more cells than the header names keeps them,
-		// in its last cell (quoted), not cut off.
-		if len(row) > len(head) && len(head) > 0 {
+		// in its last cell (quoted), not cut off; blank ones are cut.
+		if len(row) > len(head) && len(head) > 0 && slices.ContainsFunc(row[len(head):], func(c string) bool { return strings.TrimSpace(c) != "" }) {
 			row = append(slices.Clone(row[:len(head)-1]), strings.Join(row[len(head)-1:], string(rune(comma))))
 		}
 		if bad[i] != "" {

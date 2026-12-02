@@ -26,7 +26,7 @@ var reportColumns = append([]string{"rows", "shipments"}, append(slices.Clone(re
 // month's emissions and charges.
 func report(args []string) error {
 	fs := flag.NewFlagSet("report", flag.ExitOnError)
-	by := fs.String("by", "", "columns to group by, separated by ,: any column of the file (a label such as customer, or shipment_id), and month or year (of trip_date); blank: one total")
+	by := fs.String("by", "", "columns to group by, separated by ,: any column of the file (a label such as customer, or shipment_id: your own column of that name if you have one, else the last pricing's), and month or year (of trip_date); blank: one total")
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, `Usage: carbon-cost report [-by customer,month] priced.csv ... (or - for stdin)
 
@@ -117,24 +117,23 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 		if len(head) > 0 {
 			head[0] = strings.TrimPrefix(head[0], "\ufeff")
 		}
-		// The results are the last pricing's columns (resultBlocks: in any
-		// order, some deleted); a group's column is the user's own where
-		// the file has one by that name (a shipment_id of theirs), else
-		// the result's.
+		// The results are the last pricing's columns (resultBlocks: from
+		// its trip_date, in any order, some deleted); a group's column is
+		// the user's own where the file has one by that name (a
+		// shipment_id of theirs), else the result's.
 		blocks := resultBlocks(head)
 		if len(blocks) == 0 {
-			return fmt.Errorf("file %d: no result columns: give a CSV priced by carbon-cost (v0.105 or later)", n+1)
+			return fmt.Errorf("file %d: no result columns from a trip_date column on: give a CSV priced by carbon-cost (v0.105 or later)", n+1)
 		}
 		col, own := map[string]int{}, map[string]int{}
 		inBlock := map[int]bool{}
 		for _, bl := range blocks {
-			for i := bl[0]; i < bl[1]; i++ {
+			for _, i := range bl {
 				inBlock[i] = true
 			}
 		}
-		last := blocks[len(blocks)-1]
-		for i := last[0]; i < last[1]; i++ {
-			col[strings.TrimSpace(head[i])] = i
+		for _, i := range blocks[len(blocks)-1] {
+			col[strings.TrimSpace(strings.TrimPrefix(head[i], "\ufeff"))] = i
 		}
 		for i, h := range head {
 			if k := strings.TrimPrefix(strings.TrimSpace(h), "-"); !inBlock[i] { // calc -csv takes -date as date

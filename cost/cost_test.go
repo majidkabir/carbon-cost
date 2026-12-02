@@ -3538,6 +3538,26 @@ func TestNorwayFerries(t *testing.T) {
 			t.Errorf("%s: %.2f NOK in %d lines, want %.2f in %d: %v", tc.name, got, n, tc.want, tc.lines, r.Notes)
 		}
 	}
+	// Vangsnes–Hella–Dragsvik as Sootcase gives it: its two ferries the
+	// only parts, each placed by its ferry section; one ticket over both,
+	// and no fare missing (sixth review: priced and also missing).
+	cum := []float64{0}
+	for i := 1; i < len(vangsnesDragsvik); i++ {
+		p, q := vangsnesDragsvik[i-1], vangsnesDragsvik[i]
+		cum = append(cum, cum[i-1]+haversine(p[1], p[0], q[1], q[0]))
+	}
+	end := len(vangsnesDragsvik) - 1
+	leg := sootcase.LegResult{DistanceKm: cum[end], CountryKm: map[string]float64{"NO": cum[end]}, Path: vangsnesDragsvik,
+		Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: cum[20] - cum[1]}, {Kind: "ferry", DistanceKm: cum[26] - cum[21]}},
+		CountrySections: []sootcase.CountrySection{{Country: "NO", FromKm: 0, ToKm: cum[1]}, {Country: "NO", FromKm: cum[1], ToKm: cum[20], Ferry: true},
+			{Country: "NO", FromKm: cum[20], ToKm: cum[21]}, {Country: "NO", FromKm: cum[21], ToKm: cum[26], Ferry: true}, {Country: "NO", FromKm: cum[26], ToKm: cum[end]}}}
+	r, err := Price(sootcase.Result{Legs: []sootcase.LegResult{leg}}, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"NOK": 1}}, date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, n := ferry(r); math.Abs(got-393.75) > 0.011 || n != 1 || !r.Complete {
+		t.Errorf("Vangsnes-Hella-Dragsvik, two ferry parts: %.2f in %d lines, complete %v: %+v", got, n, r.Complete, r.Missing)
+	}
 }
 
 // The Belgrade bypass from 1 April 2026: category 4 (four or more axles)
@@ -4158,6 +4178,43 @@ func TestDanishFerries(t *testing.T) {
 	}
 	fares("two ferries, the only parts", []sootcase.LegResult{{CountryKm: map[string]float64{"DK": twoKm}, DistanceKm: twoKm, Path: twoFerries,
 		Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: 17, TTWKg: 17}, {Kind: "ferry", DistanceKm: 21.7, TTWKg: 21.7}}}}, truck40, 1, 1)
+	// Sootcase's ferries alone as parts, no road part (sixth review): a
+	// small ferry no table has after Odden–Aarhus, mostly ferry, isn't
+	// taken as in its ticket; an unknown ferry of 9 km before Faaborg–Søby
+	// (its ticket 10.8 km, its part 16.8) is the one said missing.
+	small := append(slices.Clone(aarhus), [][2]float64{{11.32, 55.97}, {11.344, 55.97}, {11.35, 55.97}}...)
+	smallKm := 0.0
+	for i := 1; i < len(small); i++ {
+		smallKm += haversine(small[i-1][1], small[i-1][0], small[i][1], small[i][0])
+	}
+	named := func(path [][2]float64, km float64, parts []sootcase.Part, names ...string) sootcase.LegResult {
+		l := sootcase.LegResult{CountryKm: map[string]float64{"DK": km}, DistanceKm: km, Path: path, Parts: parts, Summary: &sootcase.RouteSummary{}}
+		for _, n := range names {
+			l.Summary.Ferries = append(l.Summary.Ferries, sootcase.FerryUse{Name: n})
+		}
+		return l
+	}
+	for _, fd := range []*ferries.Data{nil, &fdata} {
+		r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{named(small, smallKm, []sootcase.Part{{Kind: "ferry", DistanceKm: 66.03}, {Kind: "ferry", DistanceKm: 1.49}}, "Odden–Aarhus", "Small ferry")}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40}, d26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare && m.Name == "Small ferry" }) {
+			t.Errorf("a small ferry after Odden-Aarhus (data %v): complete %v, %+v", fd != nil, r.Complete, r.Missing)
+		}
+		fa := append(slices.Clone(other), faaborg...)
+		faKm := 0.0
+		for i := 1; i < len(fa); i++ {
+			faKm += haversine(fa[i-1][1], fa[i-1][0], fa[i][1], fa[i][0])
+		}
+		r, err = PriceWith(sootcase.Result{Legs: []sootcase.LegResult{named(fa, faKm, []sootcase.Part{{Kind: "ferry", DistanceKm: 9}, {Kind: "ferry", DistanceKm: 16.8}}, "Other ferry", "Faaborg–Søby")}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40}, d26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare && m.Name == "Other ferry" }) || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Name == "Faaborg–Søby" }) {
+			t.Errorf("an unknown 9 km ferry before Faaborg-Søby (data %v): %+v", fd != nil, r.Missing)
+		}
+	}
 	// Świnoujście–Ystad (in ferries/data; POLSCA's Świnoujście points 19.6
 	// km out on the line, beyond the 8 km "known" reach): priced, and not
 	// also missing.

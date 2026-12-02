@@ -142,6 +142,15 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 				}
 			}
 		}
+		// A result column moved left of its trip_date (error first): the
+		// last of that name outside the blocks.
+		for i, h := range head {
+			if k := strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")); !inBlock[i] && slices.Contains(csvColumns, k) && k != "trip_date" {
+				if _, ok := col[k]; !ok || !inBlock[col[k]] {
+					col[k] = i
+				}
+			}
+		}
 		for _, need := range []string{"total_eur", "wtw_kg", "tkm"} {
 			if _, ok := col[need]; !ok {
 				return fmt.Errorf("file %d: no %s column: give a CSV priced by carbon-cost (v0.105 or later)", n+1, need)
@@ -206,7 +215,7 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 				gr.errs++
 				continue
 			}
-			if get(row, "shipment_id") != "" {
+			if shipmentRow(head, row) {
 				gr.shipments++
 			}
 			for _, c := range reportSums {

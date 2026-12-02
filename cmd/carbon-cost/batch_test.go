@@ -457,6 +457,69 @@ func TestShipmentRowsAndReport(t *testing.T) {
 			t.Errorf("%q: report: %v\n%s", strings.SplitN(in, "\n", 2)[0], err, r2.String())
 		}
 	}
+	// Seventh review, edits people make in Excel: shipment_id moved first
+	// in a shipment-rows file (still refused; report counts its shipments);
+	// error and a charge moved left of trip_date (report the same); the
+	// pricing's empty currency deleted and the user's own added after the
+	// results (read); a trimmed file (trip_date and 3 more).
+	moveFirst := func(text, name string) string {
+		k := pos(text, name)
+		return edit(text, func(r []string) []string { v := r[k]; return append([]string{v}, slices.Delete(r, k, k+1)...) })
+	}
+	idFirst := moveFirst(priced.String(), "shipment_id")
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(idFirst), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(again.String(), "price the trips' file again"); n != 3 {
+		t.Errorf("shipment_id moved first: %d shipment rows refused, want 3:\n%s", n, again.String())
+	}
+	var base, moved bytes.Buffer
+	if err := summarize([]io.Reader{strings.NewReader(priced.String())}, &base, []string{"customer"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"shipment_id first": idFirst, "error first": moveFirst(priced.String(), "error"), "road_toll_eur first": moveFirst(priced.String(), "road_toll_eur")} {
+		moved.Reset()
+		if err := summarize([]io.Reader{strings.NewReader(text)}, &moved, []string{"customer"}); err != nil || moved.String() != base.String() {
+			t.Errorf("report, %s: %v\n%s\nwant\n%s", name, err, moved.String(), base.String())
+		}
+	}
+	noCur := edit(once.String(), func(r []string) []string {
+		a, b := pos(once.String(), "currency"), pos(once.String(), "total_in_currency")
+		r = slices.Delete(r, a, b+1)
+		if r[0] == "from" {
+			return append(r, "currency")
+		}
+		return append(r, "DKKX")
+	})
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(noCur), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(again.String(), "DKKX") || strings.Count(again.String(), "DKKX") < 4 {
+		t.Errorf("a user's currency after the results, the pricing's deleted: not read:\n%s", again.String())
+	}
+	trimmed := edit(priced.String(), func(r []string) []string {
+		h := strings.Split(strings.SplitN(priced.String(), "\n", 2)[0], ",")
+		var out []string
+		for k, v := range r {
+			if !slices.Contains(csvColumns, h[k]) || slices.Contains([]string{"trip_date", "total_eur", "shipments", "shipment_id", "shipment_kg", "tkm", "wtw_kg"}, h[k]) {
+				out = append(out, v)
+			}
+		}
+		return out
+	})
+	moved.Reset()
+	if err := summarize([]io.Reader{strings.NewReader(trimmed)}, &moved, []string{"customer"}); err != nil || !strings.Contains(moved.String(), "Acme") {
+		t.Errorf("report on a trimmed file: %v\n%s", err, moved.String())
+	}
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(trimmed), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(again.String(), "price the trips' file again"); n != 3 || strings.Contains(again.String(), "give id:kg") {
+		t.Errorf("a trimmed shipment-rows file priced again: %d refused:\n%s", n, again.String())
+	}
 	// A row priced keeps its cells; blank cells past the header aren't glued to its last.
 	var trail bytes.Buffer
 	if _, err := priceCSV(context.Background(), c.Calculate, nil, strings.NewReader("from,to,date,order,cargo-kg\nDEHAM,DEBER,2026-11-03,A-1,10000,\n"), &trail, calcFlagNames(), 0, false); err != nil {

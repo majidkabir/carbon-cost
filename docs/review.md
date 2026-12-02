@@ -70,7 +70,9 @@ line here, so the next change is checked for it.
   have too; every place it is read (calc, report, server, page) behaves
   the same, its tests priced two and three times, with a column deleted
   and two swapped, and with the user's own columns of result names
-  (shipment_id, error, a flag's) before and after the results.
+  (shipment_id, error, a flag's) before and after the results; where a
+  cell's value tells (a shipments cell of id=EUR, a shipment row's id
+  and kg), that decides, not the header.
 - A row refused keeps every cell the user gave.
 
 ## Data pipelines (tools/tables, history, fr, orct, ...)

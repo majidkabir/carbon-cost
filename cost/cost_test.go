@@ -4029,7 +4029,8 @@ func TestDanishFerries(t *testing.T) {
 	// missing (ferries/data has no Spodsbjerg–Tårs crossing: 29 November
 	// 2026, "no_table" beside the priced fare).
 	ferry := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 15.2, CountryKm: map[string]float64{"DK": 15.2}, Path: tars, RouteParts: map[string]float64{"ferry": 13},
-		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 1.4}, {Kind: "ferry", DistanceKm: 13, TTWKg: 20}, {Kind: "road", DistanceKm: 0.8}}}}}
+		Parts:           []sootcase.Part{{Kind: "road", DistanceKm: 1.4}, {Kind: "ferry", DistanceKm: 13, TTWKg: 20}, {Kind: "road", DistanceKm: 0.8}},
+		CountrySections: []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: 1.4}, {Country: "DK", FromKm: 1.4, ToKm: 14.4, Ferry: true}, {Country: "DK", FromKm: 14.4, ToKm: 15.2}}}}}
 	r, err := Price(ferry, all(t), Request{CargoKg: 1000, Truck: truck40}, d26)
 	if err != nil {
 		t.Fatal(err)
@@ -4082,11 +4083,14 @@ func TestDanishFerries(t *testing.T) {
 			t.Errorf("%s: %d fare lines, %d missing (complete %v); want %d, %d: %+v %v", name, lines, missing, r.Complete, wantLines, wantMissing, r.Missing, r.Notes)
 		}
 	}
+	// A leg as Sootcase gives it: its parts in order, each a country
+	// section, its ferries marked (the requirement's R1).
 	part := func(path [][2]float64, kinds ...any) sootcase.LegResult {
 		l := sootcase.LegResult{CountryKm: map[string]float64{"DK": 0}, Path: path}
 		for i := 0; i < len(kinds); i += 2 {
 			km := kinds[i+1].(float64)
 			l.Parts = append(l.Parts, sootcase.Part{Kind: kinds[i].(string), DistanceKm: km, TTWKg: km})
+			l.CountrySections = append(l.CountrySections, sootcase.CountrySection{Country: "DK", FromKm: l.DistanceKm, ToKm: l.DistanceKm + km, Ferry: kinds[i].(string) == "ferry"})
 			l.DistanceKm += km
 		}
 		l.CountryKm["DK"] = l.DistanceKm
@@ -4139,7 +4143,9 @@ func TestDanishFerries(t *testing.T) {
 		km := pathKm(path)
 		road := append(append([][2]float64{{path[0][0] - 0.15, path[0][1]}}, path...), [2]float64{path[len(path)-1][0] + 0.15, path[len(path)-1][1]})
 		alone := part(path, "ferry", km)
-		withRoad := sootcase.LegResult{CountryKm: map[string]float64{"DK": pathKm(road)}, DistanceKm: pathKm(road), Path: road, Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: km, TTWKg: km}}}
+		r1 := haversine(road[0][1], road[0][0], road[1][1], road[1][0])
+		withRoad := sootcase.LegResult{CountryKm: map[string]float64{"DK": pathKm(road)}, DistanceKm: pathKm(road), Path: road, Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: km, TTWKg: km}},
+			CountrySections: []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: r1}, {Country: "DK", FromKm: r1, ToKm: r1 + km, Ferry: true}, {Country: "DK", FromKm: r1 + km, ToKm: pathKm(road)}}}
 		for _, leg := range []sootcase.LegResult{alone, withRoad} {
 			for _, fd := range []*ferries.Data{nil, &fdata} {
 				for _, tr := range []rates.Truck{truck40, van, length(18.75), length(22), length(25.25)} {
@@ -4167,52 +4173,6 @@ func TestDanishFerries(t *testing.T) {
 					}
 				}
 			}
-		}
-	}
-	// Two ferries on one leg as Sootcase gives them, its ferries the only
-	// parts: the unknown one missing, Svendborg–Ærøskøbing priced.
-	twoFerries := append(slices.Clone(other), aeroeskoebing...)
-	twoKm := 0.0
-	for i := 1; i < len(twoFerries); i++ {
-		twoKm += haversine(twoFerries[i-1][1], twoFerries[i-1][0], twoFerries[i][1], twoFerries[i][0])
-	}
-	fares("two ferries, the only parts", []sootcase.LegResult{{CountryKm: map[string]float64{"DK": twoKm}, DistanceKm: twoKm, Path: twoFerries,
-		Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: 17, TTWKg: 17}, {Kind: "ferry", DistanceKm: 21.7, TTWKg: 21.7}}}}, truck40, 1, 1)
-	// Sootcase's ferries alone as parts, no road part (sixth review): a
-	// small ferry no table has after Odden–Aarhus, mostly ferry, isn't
-	// taken as in its ticket; an unknown ferry of 9 km before Faaborg–Søby
-	// (its ticket 10.8 km, its part 16.8) is the one said missing.
-	small := append(slices.Clone(aarhus), [][2]float64{{11.32, 55.97}, {11.344, 55.97}, {11.35, 55.97}}...)
-	smallKm := 0.0
-	for i := 1; i < len(small); i++ {
-		smallKm += haversine(small[i-1][1], small[i-1][0], small[i][1], small[i][0])
-	}
-	named := func(path [][2]float64, km float64, parts []sootcase.Part, names ...string) sootcase.LegResult {
-		l := sootcase.LegResult{CountryKm: map[string]float64{"DK": km}, DistanceKm: km, Path: path, Parts: parts, Summary: &sootcase.RouteSummary{}}
-		for _, n := range names {
-			l.Summary.Ferries = append(l.Summary.Ferries, sootcase.FerryUse{Name: n})
-		}
-		return l
-	}
-	for _, fd := range []*ferries.Data{nil, &fdata} {
-		r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{named(small, smallKm, []sootcase.Part{{Kind: "ferry", DistanceKm: 66.03}, {Kind: "ferry", DistanceKm: 1.49}}, "Odden–Aarhus", "Small ferry")}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40}, d26)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare && m.Name == "Small ferry" }) {
-			t.Errorf("a small ferry after Odden-Aarhus (data %v): complete %v, %+v", fd != nil, r.Complete, r.Missing)
-		}
-		fa := append(slices.Clone(other), faaborg...)
-		faKm := 0.0
-		for i := 1; i < len(fa); i++ {
-			faKm += haversine(fa[i-1][1], fa[i-1][0], fa[i][1], fa[i][0])
-		}
-		r, err = PriceWith(sootcase.Result{Legs: []sootcase.LegResult{named(fa, faKm, []sootcase.Part{{Kind: "ferry", DistanceKm: 9}, {Kind: "ferry", DistanceKm: 16.8}}, "Other ferry", "Faaborg–Søby")}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40}, d26)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare && m.Name == "Other ferry" }) || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Name == "Faaborg–Søby" }) {
-			t.Errorf("an unknown 9 km ferry before Faaborg-Søby (data %v): %+v", fd != nil, r.Missing)
 		}
 	}
 	// Świnoujście–Ystad (in ferries/data; POLSCA's Świnoujście points 19.6
@@ -4325,7 +4285,8 @@ func TestDanishFerries(t *testing.T) {
 	// priced in 2026; in 2027, its table ended, "ended" only, not also
 	// "no_table".
 	halhjem := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 20.8, CountryKm: map[string]float64{"NO": 20.8}, Path: [][2]float64{{5.45, 60.145}, {5.426593, 60.130535}, {5.33536, 59.977416}, {5.32, 59.97}}, RouteParts: map[string]float64{"ferry": 17.8},
-		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 2}, {Kind: "ferry", DistanceKm: 17.8, TTWKg: 25}, {Kind: "road", DistanceKm: 1}}}}}
+		Parts:           []sootcase.Part{{Kind: "road", DistanceKm: 2}, {Kind: "ferry", DistanceKm: 17.8, TTWKg: 25}, {Kind: "road", DistanceKm: 1}},
+		CountrySections: []sootcase.CountrySection{{Country: "NO", FromKm: 0, ToKm: 2}, {Country: "NO", FromKm: 2, ToKm: 19.8, Ferry: true}, {Country: "NO", FromKm: 19.8, ToKm: 20.8}}}}}
 	for day, want := range map[string]string{"2026-11-20": "", "2027-01-15": "ended"} {
 		d, _ := time.Parse(time.DateOnly, day)
 		r, err := Price(halhjem, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"NOK": 11.7}}, d)

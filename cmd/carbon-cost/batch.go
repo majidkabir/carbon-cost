@@ -104,7 +104,7 @@ func priceAll(ctx context.Context, calc func(context.Context, cost.Request) (cos
 // result names is no pricing.
 const minOld = 4
 
-// resultBlocks are the result columns of a file priced before, one block
+// resultBlocks (for report) are the result columns of a priced file, one block
 // per pricing, each its columns' places: every version's results start
 // with trip_date, so a block runs from a trip_date to the next (or the
 // end), and holds the result names in it, each once (a name again, or one
@@ -163,17 +163,6 @@ func resultBlocks(head []string) [][]int {
 	}
 	return out
 }
-
-// resultShipments says whether a shipments cell is a result's (A1=23.68;
-// A2=15.79: id=EUR), not shipments given (id:kg:from-to): a priced
-// file's, wherever its column is, isn't read as -shipments.
-func resultShipments(v string) bool {
-	return resultShipRE.MatchString(strings.TrimSpace(v))
-}
-
-// resultShipRE is a priced row's shipments: id=EUR with its cents, ; between
-// (a decimal comma in a ; file); A=12000 (a typo for A:12000:...) isn't.
-var resultShipRE = regexp.MustCompile(`^[^:;=]+=-?\d+[.,]\d\d(\s*;\s*[^:;=]+=-?\d+[.,]\d\d)*$`)
 
 // shipmentRow says whether a row is a shipment's of a file priced a row
 // per shipment (blocks: the file's resultBlocks; none in a fresh file,
@@ -489,21 +478,18 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	if len(head) > 0 {
 		head[0] = strings.TrimPrefix(head[0], "\ufeff") // a BOM from Excel
 	}
-	// A file priced before: its result columns (resultBlocks) are kept as
-	// they are, not read as flags (its shipments column, "A=4.82", isn't
-	// -shipments).
-	old := map[int]bool{}
-	blocks := resultBlocks(head)
-	for _, bl := range blocks {
-		for _, j := range bl {
-			old[j] = true
-		}
+	// A file priced before (carbon-cost's results start with trip_date):
+	// refused, not read again. Its result columns can't be told from the
+	// user's once moved, deleted or added to in a spreadsheet; the trips'
+	// own file is priced again instead.
+	if slices.ContainsFunc(head, func(h string) bool { return strings.TrimSpace(h) == "trip_date" }) {
+		return nil, fmt.Errorf("csv: a file priced before (it has a trip_date column): price the trips' own file again (if trip_date is a column of yours, rename it)")
 	}
 	// Columns that name no flag (a truck, an order number) are kept as
 	// they are; a typo in a flag's name shows in this list.
 	var labels []string
-	for k, name := range head {
-		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] && !old[k] {
+	for _, name := range head {
+		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] {
 			labels = append(labels, n)
 		}
 	}
@@ -511,12 +497,6 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	for i, row := range rows[1:] {
 		// More cells than the header names: a cell with the separator in
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
-		// A shipment's row of a file priced a row per shipment: its trip
-		// would be priced again for each (rows and km multiplied).
-		if shipmentRow(head, row, blocks) {
-			bad[i] = "a shipment's row of a file priced a row per shipment: price the trips' file again, not its shipment rows"
-			continue
-		}
 		if len(row) > len(head) && slices.ContainsFunc(row[len(head):], func(c string) bool { return strings.TrimSpace(c) != "" }) {
 			bad[i] = fmt.Sprintf("%d cells, the header names %d: quote a cell with %q in it (\"DE=320%sPL=410\")", len(row), len(head), rune(comma), string(rune(comma)))
 			continue
@@ -528,9 +508,7 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 			if k < len(row) {
 				cell = strings.TrimSpace(row[k])
 			}
-			// A shipments cell is read by what it holds: shipments given,
-			// not a pricing's id=EUR (wherever its column is).
-			if name == "shipments" && cell != "" && !resultShipments(cell) || name != "shipments" && cell != "" && allowed[name] && !old[k] {
+			if cell != "" && allowed[name] {
 				v, err := comma.in(name, cell, numeric)
 				if err != nil {
 					bad[i] = err.Error()

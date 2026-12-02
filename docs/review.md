@@ -7,8 +7,16 @@ document the code contradicts, or committed data off its source or the
 law's figures. Each mistake that gets past a review becomes a test and a
 line here, so the next change is checked for it.
 
-A finding also has to break a rule on real input: what Sootcase or this
-tool produces, or a file as people edit it, not a shape neither makes.
+A finding is fixed only if all three hold, else it goes to README's
+"Things to know" as a known limit, not into code:
+1. it breaks a rule below, on real input: what Sootcase or this tool
+   produces, or a file as people edit it, not a shape neither makes;
+2. it changes what the user gets: an amount, an emission, or whether
+   something is said missing;
+3. it is written first as a failing test (or a corpus case) the fix makes
+   pass.
+A review round is done when it has no such finding; the next round is
+for the next change, not the same code again.
 Where input can't be read without guessing, it is refused or reported
 missing, never guessed (2 December 2026). Rules over all the data run in
 CI (TestFerryCorpus: every pair of ports a fare table prices and every

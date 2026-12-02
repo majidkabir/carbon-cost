@@ -21,9 +21,11 @@ import (
 //     "unpriced");
 //   - one missing entry for the crossing at most.
 //
-// The ferries: each pair of ports a fare table prices (its first rows of
-// each charge), on a day it is in force, and each crossing of ferries/data;
-// with ferries/data and without, for a 40 t truck and a van.
+// The ferries: each pair of ports a fare table prices, on a day it is in
+// force, and each crossing of ferries/data both ways; with ferries/data and
+// without, for a 40 t truck and a van, and between 300 km of road whose
+// Sootcase km drift from the path's (2% over, then under). "Missing" here
+// is any fare missing (no table, unpriced, ended, a truck field).
 func TestFerryCorpus(t *testing.T) {
 	set := all(t)
 	fd, err := ferries.Load()
@@ -53,7 +55,7 @@ func TestFerryCorpus(t *testing.T) {
 			for _, r := range ch.Rows {
 				en, _ := r[e].(string)
 				ex, _ := r[x].(string)
-				if en == "" || ex == "" || en == ex || seen[en+"|"+ex] || len(seen) >= 12 {
+				if en == "" || ex == "" || en == ex || seen[en+"|"+ex] {
 					continue
 				}
 				seen[en+"|"+ex] = true
@@ -77,7 +79,9 @@ func TestFerryCorpus(t *testing.T) {
 		}
 	}
 	for _, c := range fd.Crossings {
-		pieces = append(pieces, piece{"ferries/data " + c.Name, rates.Place{Lat: c.Terminals[0].Lat, Lon: c.Terminals[0].Lon}, rates.Place{Lat: c.Terminals[1].Lat, Lon: c.Terminals[1].Lon}, time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)})
+		a, b := rates.Place{Lat: c.Terminals[0].Lat, Lon: c.Terminals[0].Lon}, rates.Place{Lat: c.Terminals[1].Lat, Lon: c.Terminals[1].Lon}
+		day := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+		pieces = append(pieces, piece{"ferries/data " + c.Name, a, b, day}, piece{"ferries/data " + c.Name + " (back)", b, a, day})
 	}
 	if len(pieces) < 300 {
 		t.Fatalf("only %d ferries", len(pieces))
@@ -101,8 +105,30 @@ func TestFerryCorpus(t *testing.T) {
 			Parts:           []sootcase.Part{{Kind: "ferry", DistanceKm: fk, TTWKg: fk}},
 			CountrySections: []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: r1}, {FromKm: r1, ToKm: r1 + fk, Ferry: true}, {Country: "DK", FromKm: r1 + fk, ToKm: total}},
 			Summary:         &sootcase.RouteSummary{Ferries: []sootcase.FerryUse{{Name: p.name}}}}
+		// The same ferry between 300 km of road each side whose Sootcase km
+		// drift from the path's: 2% over before, 2% under after.
+		k := 300 / fk
+		far0 := [2]float64{p.a.Lon - k*dLon, p.a.Lat - k*dLat}
+		far1 := [2]float64{p.b.Lon + k*dLon, p.b.Lat + k*dLat}
+		f1, f2 := haversine(far0[1], far0[0], p.a.Lat, p.a.Lon)*1.02, haversine(p.b.Lat, p.b.Lon, far1[1], far1[0])*0.98
+		drift := sootcase.LegResult{DistanceKm: f1 + fk + f2, CountryKm: map[string]float64{"DK": f1 + fk + f2}, Path: [][2]float64{far0, {p.a.Lon, p.a.Lat}, {p.b.Lon, p.b.Lat}, far1},
+			RouteParts: map[string]float64{"ferry": fk}, Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: fk, TTWKg: fk}},
+			CountrySections: []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: f1}, {FromKm: f1, ToKm: f1 + fk, Ferry: true}, {Country: "DK", FromKm: f1 + fk, ToKm: f1 + fk + f2}},
+			Summary:         leg.Summary}
+		type run struct {
+			leg  sootcase.LegResult
+			data *ferries.Data
+			tr   rates.Truck
+		}
+		runs := []run{{drift, nil, truck40}}
 		for _, data := range []*ferries.Data{nil, &fd} {
 			for _, tr := range []rates.Truck{truck40, van} {
+				runs = append(runs, run{leg, data, tr})
+			}
+		}
+		for _, x := range runs {
+			{
+				leg, data, tr := x.leg, x.data, x.tr
 				r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{leg}}, set, data, Request{CargoKg: 1000, Truck: tr, FX: fx}, p.day)
 				if err != nil {
 					t.Fatalf("%s: %v", p.name, err)
@@ -121,7 +147,7 @@ func TestFerryCorpus(t *testing.T) {
 						other++
 					}
 				}
-				if lines+unknown+other == 0 || lines > 0 && unknown > 0 || unknown > 1 {
+				if lines+unknown+other == 0 || lines > 0 && unknown+other > 0 || unknown > 1 {
 					if failed++; failed <= 20 {
 						t.Errorf("%s (data %v, %d kg, %s): %d fare lines, %d unknown, %d other missing: %+v", p.name, data != nil, tr.MaxMassKg, p.day.Format(time.DateOnly), lines, unknown, other, r.Missing)
 					}

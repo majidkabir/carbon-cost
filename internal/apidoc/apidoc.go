@@ -130,7 +130,7 @@ func Generate(root, version string) ([]byte, error) {
 					"path, rfms, vin, csv, json and sootcase can't be set here. The rows come back with the results' columns added (trip_date, distance_km, total_eur, " +
 					"carbon_eur, ..., eur_by_country, ..., tkm, wtw_kg, ttw_kg, g_co2e_per_tkm, data_type, complete, fuel_complete, missing, error). With rows=shipments a trip with " +
 					"shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts by cost_share_by, and of the litres, kWh, hours and empty km by tonne-km, else by cost). " +
-					"A file priced before (with a trip_date column) is refused with 400: send the trips' own file again.",
+					"A file priced before (with one of the tool's own result columns: trip_date, carbon_eur, eur_by_country, ...) is refused with 400: send the trips' own file again.",
 				"operationId": "priceCSV",
 				"parameters": []any{map[string]any{"name": "rows", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"trips", "shipments"}},
 					"description": "trips (the default): a row per trip; shipments: a row per shipment of a trip that has them."}},

@@ -11,8 +11,11 @@ A finding also has to break a rule on real input: what Sootcase or this
 tool produces, or a file as people edit it, not a shape neither makes.
 Where input can't be read without guessing, it is refused or reported
 missing, never guessed (2 December 2026). Rules over all the data run in
-CI (TestFerryCorpus: every ferry the tool knows, priced or missing, never
-both nor neither); a change keeps them green.
+CI (TestFerryCorpus: every pair of ports a fare table prices and every
+ferries/data crossing both ways, with and without ferries/data, a truck
+and a van, and between long roads whose km drift; a fare or a fare
+missing of any kind, never both nor neither, free crossings neither); a
+change keeps them green.
 
 ## Pricing (cost, rates, fuel, ferries, bans, fx)
 
@@ -76,8 +79,8 @@ both nor neither); a change keeps them green.
   so sums over mixed rows are the trips', by a share of the same thing
   (road litres by tonne-km, not by a CO2e that holds a ferry's).
 - A file the tool can't read unambiguously is refused with a clear
-  message, never guessed at: a priced CSV sent to calc again (it has a
-  trip_date column). report reads priced files by the last pricing's
+  message, never guessed at: a priced CSV sent to calc again (any of the
+  tool's own result columns, trip_date deleted or not). report reads priced files by the last pricing's
   columns, tested with columns deleted, moved and the user's own of
   result names.
 - A row refused keeps every cell the user gave.

@@ -301,10 +301,42 @@ func TestShipmentRowsAndReport(t *testing.T) {
 		"trips priced": once.String(), "shipment rows": priced.String(), "shipment_id moved first": moveFirst(priced.String(), "shipment_id"),
 		"error deleted": drop(once.String(), "error"), "shipment_kg deleted": drop(priced.String(), "shipment_kg"),
 		"a user's own trip_date": "from,to,date,trip_date,currency\nDEHAM,DEBER,2026-11-03,x,DKK\n",
+		"trip_date deleted":      drop(priced.String(), "trip_date"), "trip_date deleted, trips": drop(once.String(), "trip_date"),
 	} {
 		again.Reset()
 		if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(text), &again, calcFlagNames(), 0, true); err == nil || !strings.Contains(err.Error(), "a file priced before") || again.Len() != 0 {
 			t.Errorf("%s: %v\n%s", name, err, again.String())
+		}
+	}
+	// The same trips priced a row per shipment: report's sums the trips', to
+	// the cent (each share rounded on its own was a cent off).
+	var trips, ships, rt, rs bytes.Buffer
+	for _, x := range []struct {
+		out  *bytes.Buffer
+		rows bool
+	}{{&trips, false}, {&ships, true}} {
+		if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000", "-l-per-100km", "30"}, strings.NewReader(in), x.out, calcFlagNames(), 0, x.rows); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := summarize([]io.Reader{strings.NewReader(trips.String())}, &rt, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := summarize([]io.Reader{strings.NewReader(ships.String())}, &rs, nil); err != nil {
+		t.Fatal(err)
+	}
+	sums := func(rep string) map[string]string {
+		rr, _ := csv.NewReader(strings.NewReader(rep)).ReadAll()
+		m := map[string]string{}
+		for j, h := range rr[0] {
+			m[h] = rr[1][j]
+		}
+		return m
+	}
+	a, b := sums(rt.String()), sums(rs.String())
+	for _, k := range []string{"total_eur", "with_fuel_eur", "fuel_l", "hours", "tkm", "wtw_kg"} {
+		if a[k] != b[k] {
+			t.Errorf("report %s: trips %s, shipment rows %s", k, a[k], b[k])
 		}
 	}
 	// report: its error column deleted, columns moved left of trip_date,
@@ -519,5 +551,27 @@ func TestCSVExtraCellsKept(t *testing.T) {
 	rs, err := csv.NewReader(strings.NewReader(out.String())).ReadAll()
 	if err != nil || len(rs) != 2 || rs[1][2] != "DE=320,PL=410" || !strings.Contains(rs[1][len(rs[0])-1], "cells, the header names") {
 		t.Errorf("%v\n%s", err, out.String())
+	}
+}
+
+// A trip's shipment rows add up to it to the cent: 9.30 EUR shared as
+// 3.88 and 5.43 (each rounded on its own) is 3.88 and 5.42; a column whose
+// rows differ by more than rounding is left as it is.
+func TestSumToTrip(t *testing.T) {
+	col := func(name string) int { return slices.Index(csvColumns, name) }
+	row := func(eur, km string) []string {
+		r := make([]string, len(csvColumns))
+		r[col("total_eur")], r[col("distance_km")] = eur, km
+		return r
+	}
+	rows := [][]string{row("3.88", "40.0"), row("5.43", "40.0")}
+	sumToTrip(rows, row("9.30", "40.0"))
+	if rows[0][col("total_eur")] != "3.88" || rows[1][col("total_eur")] != "5.42" || rows[1][col("distance_km")] != "40.0" {
+		t.Errorf("%v %v", rows[0][col("total_eur")], rows[1][col("total_eur")])
+	}
+	rows = [][]string{row("3.00", ""), row("5.00", "")}
+	sumToTrip(rows, row("9.30", ""))
+	if rows[1][col("total_eur")] != "5.00" {
+		t.Errorf("more than rounding moved: %v", rows[1][col("total_eur")])
 	}
 }

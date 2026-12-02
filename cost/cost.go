@@ -1879,6 +1879,29 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(e.from, e.from+e.long, s) })
 		}
 	}
+	// A section whose km drift from the path's along a long leg (Sootcase's
+	// km 2% over for 300 km, then under): the ticket of its own length
+	// nearest it on the leg, within the drift a crossing is allowed (half
+	// the section, 3 km and 5% of the km before it), over no other ferry.
+	for i, e := range es {
+		if ticketed[i] || !e.placed || e.crossing != nil {
+			continue
+		}
+		mid, tol, best := e.from+e.long/2, math.Max(3, 0.5*e.long)+0.05*(e.from-starts[e.leg]), -1
+		for t, s := range tickets {
+			n := s[1] - s[0]
+			if math.Abs((s[0]+s[1])/2-mid) > tol || n < 0.3*e.long || n > 1.5*e.long+1 || (s[0]+s[1])/2 < starts[e.leg] || (s[0]+s[1])/2 > ends[e.leg] {
+				continue
+			}
+			if slices.ContainsFunc(es, func(o entry) bool { return o.placed && o != e && overlaps(o.from, o.from+o.long, s) }) {
+				continue
+			}
+			if best < 0 || math.Abs((s[0]+s[1])/2-mid) < math.Abs((tickets[best][0]+tickets[best][1])/2-mid) {
+				best = t
+			}
+		}
+		ticketed[i] = best >= 0
+	}
 	var out []Missing
 	for i, e := range es {
 		c := e.crossing

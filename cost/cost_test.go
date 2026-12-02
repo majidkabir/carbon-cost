@@ -4229,6 +4229,62 @@ func TestDanishFerries(t *testing.T) {
 	if !slices.ContainsFunc(r.Lines, func(l Line) bool { return l.Charge == FerryFare }) || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }) {
 		t.Errorf("Świnoujście-Ystad: lines %v, missing %+v", r.Lines, r.Missing)
 	}
+	// Legs shaped as Sootcase gives them (seventh review): pieces of road
+	// and ferry, the ferries marked in the country sections, the parts one
+	// per crossing or the leg's ferry km as one part.
+	shaped := func(one bool, pieces ...any) sootcase.LegResult {
+		var l sootcase.LegResult
+		l.Summary = &sootcase.RouteSummary{}
+		at, ferryKm := 0.0, 0.0
+		for i := 0; i < len(pieces); i += 3 {
+			pts, ferry, name := pieces[i].([][2]float64), pieces[i+1].(bool), pieces[i+2].(string)
+			start := at
+			if len(l.Path) > 0 {
+				q := l.Path[len(l.Path)-1]
+				at += haversine(q[1], q[0], pts[0][1], pts[0][0])
+				start = at
+			}
+			for j := 1; j < len(pts); j++ {
+				at += haversine(pts[j-1][1], pts[j-1][0], pts[j][1], pts[j][0])
+			}
+			l.Path = append(l.Path, pts...)
+			l.CountrySections = append(l.CountrySections, sootcase.CountrySection{Country: "DK", FromKm: start, ToKm: at, Ferry: ferry})
+			if ferry {
+				ferryKm += at - start
+				l.Summary.Ferries = append(l.Summary.Ferries, sootcase.FerryUse{Name: name})
+				if !one {
+					l.Parts = append(l.Parts, sootcase.Part{Kind: "ferry", DistanceKm: at - start, TTWKg: 10})
+				}
+			}
+		}
+		if one {
+			l.Parts = []sootcase.Part{{Kind: "ferry", DistanceKm: ferryKm, TTWKg: 10}}
+		}
+		l.DistanceKm, l.CountryKm, l.RouteParts = at, map[string]float64{"DK": at}, map[string]float64{"ferry": ferryKm}
+		return l
+	}
+	road := func(a, b [2]float64) [][2]float64 { return [][2]float64{a, b} }
+	for _, one := range []bool{false, true} {
+		for _, fd := range []*ferries.Data{nil, &fdata} {
+			for _, tc := range []struct {
+				name string
+				leg  sootcase.LegResult
+			}{
+				{"Odden-Aarhus, then a small ferry", shaped(one, aarhus[1:3], true, "Odden–Aarhus", road(aarhus[3], [2]float64{11.32, 55.97}), false, "", [][2]float64{{11.32, 55.97}, {11.344, 55.97}}, true, "Small ferry")},
+				{"an unknown ferry, then Svendborg-Ærøskøbing", shaped(one, other[1:3], true, "Small ferry", road(other[3], aeroeskoebing[0]), false, "", aeroeskoebing[1:len(aeroeskoebing)-1], true, "Svendborg–Ærøskøbing")},
+				{"Fynshav-Bøjden, then an unknown ferry of about its length", shaped(one, fynshav[1:3], true, "Fynshav–Bøjden", road(fynshav[3], [2]float64{10.30, 55.10}), false, "", [][2]float64{{10.30, 55.10}, {10.52, 55.10}}, true, "Small ferry")},
+			} {
+				r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{tc.leg}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40}, d26)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if r.Complete || !slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare && m.Name == "Small ferry" }) ||
+					!slices.ContainsFunc(r.Lines, func(l Line) bool { return l.Charge == FerryFare }) || len(slices.DeleteFunc(slices.Clone(r.Missing), func(m Missing) bool { return m.Charge != FerryFare })) != 1 {
+					t.Errorf("%s (one part %v, data %v): complete %v, %+v", tc.name, one, fd != nil, r.Complete, r.Missing)
+				}
+			}
+		}
+	}
 	// Halhjem–Sandvikvåg (Norway's table, a crossing ferries/data hasn't):
 	// priced in 2026; in 2027, its table ended, "ended" only, not also
 	// "no_table".

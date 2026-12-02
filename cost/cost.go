@@ -1795,88 +1795,108 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		o := math.Min(z, s[1]) - math.Max(a, s[0])
 		return o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0])
 	}
-	// A part's place on the path: a crossing's, found by its terminals;
-	// else Sootcase's ferry section of the leg (its country sections mark
-	// each crossing), where it gives one for each ferry part; else the km
-	// of the parts before it, where they are the whole leg, road too
-	// (Sootcase's parts may be its ferries alone, the road not among them).
+	// What to check: Sootcase's ferry sections of a leg (its country
+	// sections mark each crossing), each placed where it is: a ferry part
+	// each where they come one for one, and one for each crossing where
+	// Sootcase gives the leg's ferry km as one part; a crossing of
+	// ferries/data keeps its part only where it lies on that section (its
+	// terminals' km along the route may fit another ferry's part better).
+	// With no sections: a part is placed by its crossing, or by the km of
+	// the parts before it where they hold road too (Sootcase's parts may be
+	// its ferries alone, the road not among them); else not placed.
+	type entry struct {
+		leg, k   int // the leg, and the crossing's place among its ferries
+		crossing *ferries.Crossing
+		km       float64 // Sootcase's
+		at       float64 // Sootcase's km on the leg, where known (for its country)
+		placed   bool
+		from     float64 // along the trip's path, where placed
+		long     float64
+	}
 	parts := ferryParts(res, fd, pr.req)
-	placed := make([]bool, len(parts))
-	from, long := make([]float64, len(parts)), make([]float64, len(parts))
-	nth := map[int]int{}
-	for i, p := range parts {
-		l := res.Legs[p.leg]
-		k := nth[p.leg]
-		nth[p.leg]++
-		var sum float64
-		road := false
-		for _, q := range l.Parts {
-			sum += q.DistanceKm
-			road = road || q.Kind != "ferry"
+	var es []entry
+	for li, l := range res.Legs {
+		var lp []ferryPart
+		for _, p := range parts {
+			if p.leg == li {
+				lp = append(lp, p)
+			}
 		}
-		var sections []sootcase.CountrySection
+		var secs []sootcase.CountrySection
 		for _, cs := range l.CountrySections {
-			if cs.Ferry {
-				sections = append(sections, cs)
+			if cs.Ferry && cs.ToKm > cs.FromKm {
+				secs = append(secs, cs)
 			}
 		}
-		count := 0
-		for _, q := range parts {
-			if q.leg == p.leg {
-				count++
-			}
-		}
-		long[i] = p.km * scale[p.leg]
+		pathed := len(l.Path) >= 2
 		switch {
-		case len(l.Path) < 2:
-		case p.crossing != nil:
-			placed[i], from[i] = true, starts[p.leg]+p.pos
-		case len(sections) == count && sections[k].ToKm > sections[k].FromKm:
-			placed[i], from[i] = true, starts[p.leg]+sections[k].FromKm*scale[p.leg]
-			long[i] = (sections[k].ToKm - sections[k].FromKm) * scale[p.leg]
-		case road && l.DistanceKm > 0 && math.Abs(sum-l.DistanceKm) <= 0.1*l.DistanceKm:
-			placed[i], from[i] = true, starts[p.leg]+p.pos*scale[p.leg]
+		case pathed && len(secs) > 0 && len(lp) > 0:
+			for k, cs := range secs {
+				e := entry{leg: li, k: k, km: cs.ToKm - cs.FromKm, at: cs.FromKm, placed: true,
+					from: starts[li] + cs.FromKm*scale[li], long: (cs.ToKm - cs.FromKm) * scale[li]}
+				if len(secs) == len(lp) {
+					if c := lp[k].crossing; c != nil && math.Abs(starts[li]+lp[k].pos-e.from) <= math.Max(3, 0.5*e.long) {
+						e.crossing = c
+					}
+				}
+				es = append(es, e)
+			}
+		default:
+			var sum float64
+			road := false
+			for _, q := range l.Parts {
+				sum += q.DistanceKm
+				road = road || q.Kind != "ferry"
+			}
+			for k, p := range lp {
+				e := entry{leg: li, k: k, crossing: p.crossing, km: p.km, at: p.pos, long: p.km * scale[li]}
+				switch {
+				case !pathed:
+				case p.crossing != nil:
+					e.placed, e.from = true, starts[li]+p.pos
+					e.at = -1 // a path km, not Sootcase's
+				case road && l.DistanceKm > 0 && math.Abs(sum-l.DistanceKm) <= 0.1*l.DistanceKm:
+					e.placed, e.from = true, starts[li]+p.pos*scale[li]
+				}
+				es = append(es, e)
+			}
 		}
 	}
-	ticketed := make([]bool, len(parts))
-	for i := range parts {
-		if placed[i] {
-			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(from[i], from[i]+long[i], s) })
+	ticketed := make([]bool, len(es))
+	for i, e := range es {
+		if e.placed {
+			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(e.from, e.from+e.long, s) })
 		}
 	}
-	// Parts not placed (no crossing, no ferry sections, no road parts):
-	// each leg's tickets over none of its placed parts, one each: first to
-	// the parts a ticket fits in (its ports may be out on the line, so it
-	// is shorter than its part, not longer), nearest lengths first; a
-	// ticket longer than its parts may take another it holds too. A leg
-	// has as many fares missing as it has parts more than tickets; in
-	// doubt (a ticket over two parts, shorter than both together) a fare
-	// is said missing, never taken as priced.
+	// Entries not placed (no sections, no crossing, no road parts): each
+	// leg's tickets over none of its placed entries, one each: first to
+	// those a ticket fits in (its ports may be out on the line, so it is
+	// shorter than its part, not longer), nearest lengths first; a ticket
+	// longer than its parts may take another it holds too. A leg has as
+	// many fares missing as it has parts more than tickets; in doubt (a
+	// ticket over two parts, shorter than both together) a fare is said
+	// missing, never taken as priced.
 	for li := range res.Legs {
 		var free [][2]float64
 		for _, s := range tickets {
 			if mid := (s[0] + s[1]) / 2; mid < starts[li] || mid > ends[li] {
 				continue
 			}
-			taken := false
-			for i, p := range parts {
-				taken = taken || p.leg == li && placed[i] && overlaps(from[i], from[i]+long[i], s)
-			}
-			if !taken {
+			if !slices.ContainsFunc(es, func(e entry) bool { return e.leg == li && e.placed && overlaps(e.from, e.from+e.long, s) }) {
 				free = append(free, s)
 			}
 		}
 		type pair struct {
-			part, t int
-			out     bool // the ticket is longer than the part (by over a km)
-			d       float64
+			e, t int
+			out  bool // the ticket is longer than the part (by over a km)
+			d    float64
 		}
 		var pairs []pair
-		for i, p := range parts {
-			if p.leg == li && !placed[i] {
+		for i, e := range es {
+			if e.leg == li && !e.placed {
 				for t, s := range free {
 					n := s[1] - s[0]
-					pairs = append(pairs, pair{i, t, long[i] < n-1, math.Abs(n - long[i])})
+					pairs = append(pairs, pair{i, t, e.long < n-1, math.Abs(n - e.long)})
 				}
 			}
 		}
@@ -1891,40 +1911,37 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		})
 		used := make([]float64, len(free))
 		for _, q := range pairs {
-			k, n := long[q.part], free[q.t][1]-free[q.t][0]
-			if ticketed[q.part] {
+			k, n := es[q.e].long, free[q.t][1]-free[q.t][0]
+			if ticketed[q.e] {
 				continue
 			}
 			if used[q.t] == 0 || used[q.t]+k <= n {
-				ticketed[q.part], used[q.t] = true, used[q.t]+k
+				ticketed[q.e], used[q.t] = true, used[q.t]+k
 			}
 		}
 	}
 	var out []Missing
-	nth = map[int]int{}
-	for i, p := range parts {
-		c := p.crossing
-		k := nth[p.leg]
-		nth[p.leg]++
+	for i, e := range es {
+		c := e.crossing
 		if ticketed[i] {
 			continue
 		}
-		l := res.Legs[p.leg]
+		l := res.Legs[e.leg]
 		if c == nil {
 			// A crossing ferries/data doesn't know (Sardinia's, Corsica's,
 			// the Baltic's), or one whose table has no fare for the truck.
 			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
 			for _, cs := range l.CountrySections {
-				if !cs.Ferry && cs.FromKm <= p.pos+0.5 {
+				if !cs.Ferry && e.at >= 0 && cs.FromKm <= e.at+0.5 {
 					m.Area = cs.Country
 				}
 			}
-			if l.Summary != nil && k < len(l.Summary.Ferries) {
-				m.Name = l.Summary.Ferries[k].Name
+			if l.Summary != nil && e.k < len(l.Summary.Ferries) {
+				m.Name = l.Summary.Ferries[e.k].Name
 			}
 			what := m.Name
 			if what == "" {
-				what = fmt.Sprintf("the crossing of %.0f km from %s", p.km, m.Area)
+				what = fmt.Sprintf("the crossing of %.0f km from %s", e.km, m.Area)
 			}
 			pr.note("Ferry: %s: no fare table here prices it for this truck, so its fare isn't priced.", what)
 			if !slices.Contains(out, m) {

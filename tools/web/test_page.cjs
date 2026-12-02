@@ -514,6 +514,79 @@ async function reviewed() {
     if (retry) ok(retry, 40);
     await tick();
   }
+  { // sixth review: load() all or nothing; a cleared field kept in links; picks and loads racing
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const pending = [];
+    const mk = (url = "http://localhost/") => new JSDOM(html, { url, runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = (u, o) => new Promise((res) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        const answer = (status, json) => res({ ok: status === 200, status, headers: { get: () => null }, json: async () => json, text: async () => "" });
+        if (String(u).endsWith("v1/carbon-cost")) pending.push({ q, answer }); else answer(200, {});
+      });
+      win.print = () => {};
+    } }).window;
+    const w = mk(), f = form(w);
+    const input = (k, v) => { f(k).value = v; f(k).dispatchEvent(new w.Event("input", { bubbles: true })); };
+    const ok = (p) => p.answer(200, { ...RESULT, route: p.q.route, routes });
+    f("from").value = "DEHAM"; f("to").value = "DEBER";
+    input("eua_eur_per_t", ""); input("trips_per_year", "");
+    f("multi").checked = true; f("multi").dispatchEvent(new w.Event("change"));
+    w.document.getElementById("addship").click();
+    const kgs = [...w.document.querySelectorAll("#ships .skg")];
+    kgs[0].value = "7000"; kgs[1].value = "9000";
+    f("multi").checked = false; f("multi").dispatchEvent(new w.Event("change"));
+    const snap = () => JSON.stringify([w.eval("state()"), [...w.document.querySelectorAll("#ships .skg")].map((x) => x.value), w.eval("JSON.stringify(buildRequest())")]);
+    const before = snap();
+    w.location.hash = "#trip=" + encodeURIComponent('{"from":{"v":"PLW'); await tick();
+    check(snap() === before && !w.document.getElementById("error").hidden, "a cut-off link changed the form: " + snap().slice(0, 200));
+    w.eval("{ const r0 = restore; restore = function (s) { r0(s); throw new Error('midway'); }; }");
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify({ from: { v: "PLWAW" }, to: { v: "DEBER" } })); await tick();
+    check(snap() === before, "a link restore() fails on midway changed the form: " + snap().slice(0, 300));
+    w.eval("restore = restore.r0 || restore");
+    // A cleared EUA in the link: priced without it again.
+    const s = w.eval("state()");
+    check(s.eua_eur_per_t === "", "a cleared EUA left out of the state: " + JSON.stringify(s.eua_eur_per_t));
+    const w2 = mk("http://localhost/#trip=" + encodeURIComponent(JSON.stringify(s))); await tick();
+    const q2 = pending.at(-1).q;
+    check(q2.eua_eur_per_t === undefined && w2.document.getElementById("f").elements.namedItem("eua_eur_per_t").value === "", "a cleared EUA's link priced with " + q2.eua_eur_per_t);
+    pending.length = 0;
+  }
+  { // a pick's answer after the form took another trip, and a stale pick's dropped answer
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const pending = [];
+    const w = new JSDOM(html, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = (u, o) => new Promise((res) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        const answer = (status, json) => res({ ok: status === 200, status, headers: { get: () => null }, json: async () => json, text: async () => "" });
+        if (String(u).endsWith("v1/carbon-cost")) pending.push({ q, answer }); else answer(200, {});
+      });
+      win.print = () => {};
+    } }).window;
+    const f = form(w);
+    const ok = (p) => p.answer(200, { ...RESULT, route: p.q.route, routes });
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; submit(w); await tick(); ok(pending.shift()); await tick();
+    // alt1 clicked; the same trip with pick alt2 loaded before its answer.
+    w.document.querySelector("#routelines button").click(); await tick();
+    const s = w.eval("state()"); s.pick = "alt2";
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "x", s }, { label: "bad", s: { from: 5 } }])); w.eval("fillRecent()");
+    const sel = w.document.getElementById("recent");
+    sel.value = "1"; sel.dispatchEvent(new w.Event("change"));
+    check(w.document.getElementById("error").textContent.includes("recent trip"), "a broken recent trip: " + w.document.getElementById("error").textContent);
+    sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
+    check(w.document.getElementById("error").hidden, "a good recent trip after a broken one: the error still shown");
+    ok(pending.shift()); await tick();
+    check(w.eval("pickRoute") === "alt2", "a pick's answer after a recent trip was loaded: " + w.eval("pickRoute"));
+    // A link with a stale pick, then Price this route before its 400 comes.
+    const st = w.eval("state()"); st.pick = "alt9"; st.to = { v: "DEMUC" };
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(st)); await tick();
+    const link = pending.shift();
+    w.document.querySelector("#routelines button").click(); await tick();
+    link.answer(400, { error: 'route "alt9": this trip\'s routes are primary' }); await tick();
+    ok(pending.shift()); await tick();
+    check(w.eval("pickRoute") !== "alt9", "a stale pick left after its answer was dropped: " + w.eval("pickRoute"));
+    submit(w); await tick();
+    check(pending.length && pending.at(-1).q.route !== "alt9", "Calculate after: route " + (pending.at(-1) && pending.at(-1).q.route));
+  }
   { // Remove route takes the pick; rFMS readings without positions count in sameTrip
     const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
     const w = page((u) => u.endsWith("v1/carbon-cost") ? { json: { ...RESULT, routes } } : null), f = form(w);

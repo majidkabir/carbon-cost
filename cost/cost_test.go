@@ -4785,3 +4785,31 @@ func TestCompareSavingNeedsEveryLitrePriced(t *testing.T) {
 		t.Errorf("class 5: %+v; want no saving with the energy", c)
 	}
 }
+
+// The Túnels de Vallvidrera: its rush-hour price has no hours in the
+// source, so it is priced at its other price at every hour (eighth review:
+// a row under an undefined time class left the point unpriced at all).
+func TestVallvidreraOffPeak(t *testing.T) {
+	path := [][2]float64{{2.075248, 41.430}, {2.075248, 41.437192}, {2.075248, 41.445}}
+	for _, at := range []string{"", "2026-12-02T08:00:00+01:00", "2026-12-02T12:00:00+01:00", "2026-12-05T08:00:00+01:00"} {
+		day := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+		req := Request{CargoKg: 1000, Truck: truck40}
+		if at != "" {
+			tm, _ := time.Parse(time.RFC3339, at)
+			day, req.spans = tm, nil
+		}
+		r, err := Price(sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 1.7, CountryKm: map[string]float64{"ES": 1.7}, Path: path}}}, all(t), req, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if strings.Contains(l.Section, "Vallvidrera") {
+				got += l.Amount
+			}
+		}
+		if math.Abs(got-8.1) > 0.01 || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Area == "ES" }) {
+			t.Errorf("Vallvidrera at %q: %.2f EUR, missing %+v, notes %v", at, got, r.Missing, r.Notes)
+		}
+	}
+}

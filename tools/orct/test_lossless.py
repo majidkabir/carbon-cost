@@ -126,7 +126,13 @@ seen(TUN, amend(tun, "points", lambda r: r["amount"] in ("17.6", "8"), swap), "e
 seen(TUN, amend(tun, "points", lambda r: r["amount"] in ("55", "32"), swap), "a trailer's class and the one without swapped")
 seen(TUN, amend(tun, "points", lambda r: r.get("time_class") == "free-days", lambda rs: [r.update(time_class=None) for r in rs]), "Christmas Day's 0 at any time")
 seen(TUN, amend(tun, "points", lambda r: r["object"] == "pt2" and r["amount"] == "9", lambda rs: [r.update(time_class="free-days") for r in rs]), "a point's rate alone moved to a time")
-seen(TUN, amend(tun, "points", lambda r: r["object"] == "pt3" and r["amount"] == "9.1074", lambda rs: [r.update(amount="8.0992") for r in rs]), "one class's rush-hour price lost")
+peak = copy.deepcopy(tun)
+peak["coverage"] = [c for c in peak.get("coverage", []) if c.get("scope") != "pt3"]
+seen(TUN, peak, "one class's rush-hour price, with no hours, not said not priced")
+if any(r.get("time_class") and not next((x for x in tun["time_classes"] if x["id"] == r["time_class"]), {}).get("times") and not next((x for x in tun["time_classes"] if x["id"] == r["time_class"]), {}).get("days")
+       for r in rows(tun, "points")[1]):
+    bad += 1
+    print("a row under an undefined time class (the ORCT calculator leaves the point unpriced at every hour)")
 seen(TUN, amend(tun, "points", lambda r: r["object"] == "pt5", lambda rs: [r.update(object="pt1") for r in rs]), "a point's 0 classes gone")
 for what, tcid, hours in (("rush hours changed", "rush", [["10:00", "11:00"]]), ("free hours' end changed", "free", [["00:00", "03:00"]])):
     z = copy.deepcopy(tun)

@@ -151,7 +151,7 @@ def check(t, d):
         want = [p["rate"]] if not p.get("classes") and not p.get("schedule") else []
         want += [c[k] for c in p.get("classes", []) for k in ("rate", "etc_rate", "high_rate", "high_etc_rate", "night_rate",
                                                               "night_etc_rate") if c.get(k)]
-        want += [p["peak_rate"]] if p.get("peak_rate") and not p.get("classes") else []
+        want += [p["peak_rate"]] if p.get("peak_rate") and not p.get("classes") and p.get("rush") else []
         sched = (t.get("congestion") or {}).get("schedules", {}).get(p.get("schedule"), [])
         want += [ta["amount"] for ta in sched] + [ta["high"] for ta in sched if ta.get("high")]
         # Each slot's amount under a time class of its start, a high season's
@@ -187,9 +187,12 @@ def check(t, d):
         if not p.get("classes") and not p.get("class_rates") and not p.get("schedule") and not any(
                 a == D(p["rate"]) and cr is None and not uc and not tc for a, cr, uc, tc in rows_j):
             misses.append(f"point {j} {p['name']}: its rate {p['rate']} not under no class at any time")
-        if p.get("peak_rate") and len(p.get("classes", [])) == 1 and not any(
-                a == D(p["peak_rate"]) and agrees(p["classes"][0], cr) and not uc and kind(tc) == rush for a, cr, uc, tc in rows_j):
-            misses.append(f"point {j} {p['name']}: peak rate {p['peak_rate']} not under its class at rush hours")
+        # A rush-hour price: under its class in the rush hours given; with
+        # no hours, or for several classes, said not priced (coverage).
+        said = any(c.get("scope") == f"pt{j}" and c.get("status") == "partial" and "rush-hour" in c.get("reason", "") for c in d.get("coverage", []))
+        if p.get("peak_rate") and p.get("classes") and not (said or len(p["classes"]) == 1 and p.get("rush") and any(
+                a == D(p["peak_rate"]) and agrees(p["classes"][0], cr) and not uc and kind(tc) == rush for a, cr, uc, tc in rows_j)):
+            misses.append(f"point {j} {p['name']}: peak rate {p['peak_rate']} neither under its class at rush hours nor said not priced")
         for c in p.get("classes", []):
             for k, when, etc in (("rate", ("plain",), False), ("etc_rate", ("plain",), True), ("high_rate", ("days",), False),
                                  ("high_etc_rate", ("days",), True), ("night_rate", night, False), ("night_etc_rate", night, True)):
@@ -197,9 +200,11 @@ def check(t, d):
                 if c.get(k) is not None and not (k != "rate" and D(c[k]) == 0 and D(c.get("rate") or 0) == 0) and not any(a == D(c[k]) and agrees(c, cr) and bool(uc) == etc and kind(tc) == when for a, cr, uc, tc in rows_j):
                     misses.append(f"point {j} {p['name']}: {k} {c[k]} not under its class, payment and time")
         for c in p.get("class_rates", []):
-            if c.get("peak_rate") is not None and not (D(c["peak_rate"]) == 0 and D(c["rate"]) == 0) and not any(a == D(c["peak_rate"]) and (cr or {}) == c["criteria"] and kind(tc) == rush for a, cr, uc, tc in rows_j):
+            if c.get("peak_rate") is not None and not (D(c["peak_rate"]) == 0 and D(c["rate"]) == 0) and not (not p.get("rush") and any(
+                    x.get("scope") == "rush-hours" and x.get("status") == "partial" for x in d.get("coverage", []))) and not any(a == D(c["peak_rate"]) and (cr or {}) == c["criteria"] and kind(tc) == rush for a, cr, uc, tc in rows_j):
                 misses.append(f"point {j} {p['name']}: class peak rate {c['peak_rate']} not under its criteria at rush hours")
-        if p.get("peak_rate") and not p.get("classes") and not any(a == D(p["peak_rate"]) and cr is None and kind(tc) == rush for a, cr, uc, tc in rows_j):
+        unhoured = not p.get("rush") and any(c.get("scope") == "rush-hours" and c.get("status") == "partial" for c in d.get("coverage", []))
+        if p.get("peak_rate") and not p.get("classes") and not unhoured and not any(a == D(p["peak_rate"]) and cr is None and kind(tc) == rush for a, cr, uc, tc in rows_j):
             misses.append(f"point {j} {p['name']}: peak rate {p['peak_rate']} not under no class at rush hours")
         # Free hours and days: nothing to pay then, for every class.
         if p.get("free_hours") and not any(a == 0 and cr is None and not uc and kind(tc) == ("hours", json.dumps(times_of(p["free_hours"]))) for a, cr, uc, tc in rows_j):

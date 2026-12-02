@@ -667,17 +667,15 @@ def convert_points(b, t, systems, motor):
                         rows.append({**base, "time_class": tc, "user_class": b.electronic() if etc else None,
                                      "priority": prio, "amount": dec(c[key])})
             # The point's rush-hour price (C-16's Vallvidrera): its one
-            # class's then; for several classes it says nothing of theirs.
-            if p.get("peak_rate") and len(ids) == 1:
-                if p.get("rush"):
-                    tc = rush_class(b, p["rush"])
-                else:
-                    tc = b.time_class("rush-hours", defined=False, label="Rush hours",
-                                      note="The station charges more in rush hours; the hours aren't in the source table.")
-                    peak += 1
-                rows.append({"object": oid, "vehicle_class": ids[0], "time_class": tc, "amount": dec(p["peak_rate"])})
+            # class's in the rush hours the table gives; with none given (an
+            # undefined time class would leave the point unpriced at every
+            # hour) or for several classes, said not priced.
+            if p.get("peak_rate") and len(ids) == 1 and p.get("rush"):
+                rows.append({"object": oid, "vehicle_class": ids[0], "time_class": rush_class(b, p["rush"]), "amount": dec(p["peak_rate"])})
             elif p.get("peak_rate"):
-                b.partial(oid, "its rush-hour price isn't converted: the table gives one price for several classes")
+                b.partial(oid, f"its rush-hour price ({dec(p['peak_rate'])}) isn't priced: "
+                               + ("the table gives no hours for it" if len(ids) == 1 else "the table gives one price for several classes")
+                               + "; its other price is")
         else:
             # The point's price, and its prices for classes of vehicles
             # (class_rates: criteria, rate, peak_rate), which rank above it.
@@ -688,9 +686,8 @@ def convert_points(b, t, systems, motor):
                 if c.get("peak_rate") and p.get("rush"):
                     rows.append({"object": oid, "vehicle_class": cid, "time_class": rush_class(b, p["rush"]), "amount": dec(c["peak_rate"])})
                 elif c.get("peak_rate"):
-                    tpeak = b.time_class("rush-hours", defined=False, label="Rush hours",
-                                         note="The station charges more in rush hours; the hours aren't in the source table.")
-                    rows.append({"object": oid, "vehicle_class": cid, "time_class": tpeak, "amount": dec(c["peak_rate"])})
+                    # (no hours: not an undefined time class, which would
+                    # leave the point unpriced at every hour)
                     peak += cid is None
         if p.get("free_hours"):
             tfree = b.time_class("free", times=hours(p["free_hours"]), label="No charge")
@@ -723,7 +720,7 @@ def convert_points(b, t, systems, motor):
             else:
                 b.partial(oid, f"included in a system ({p['within']}) the table doesn't list")
     if peak:
-        b.partial("rush-hours", f"{peak} toll points charge more in rush hours, whose hours aren't in the source table")
+        b.partial("rush-hours", f"{peak} toll points charge more in rush hours, whose hours aren't in the source table; they are priced at their other rate")
     if cong:
         cids = ids.get("congestion", [])
         _, high = congestion_days(b, t)

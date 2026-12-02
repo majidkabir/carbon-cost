@@ -65,12 +65,6 @@
  ],
  "time_classes": [
   {
-   "id": "rush-hours",
-   "label": "Rush hours",
-   "defined": false,
-   "note": "The station charges more in rush hours; the hours aren't in the source table."
-  },
-  {
    "id": "high-season",
    "label": "High season",
    "days": [
@@ -147,7 +141,6 @@
    "rows": [
     ["pt1", "pt-1.1", null, null, "31.4959"],
     ["pt2", "pt-1.1", null, null, "8.0992"],
-    ["pt2", "pt-1.1", null, "rush-hours", "9.1074"],
     ["pt3", "pt-1.1", null, null, "5.8264"],
     ["pt3", "pt-1.1", "electronic", null, "3.2066"],
     ["pt3", "pt-1.1", null, "high-season", "5.8264"],
@@ -166,9 +159,9 @@
    "reason": "the C-16 Manresa barrier and the C-32 barriers have no named booths in OpenStreetMap and aren't priced"
   },
   {
-   "scope": "rush-hours",
+   "scope": "pt2",
    "status": "partial",
-   "reason": "1 toll points charge more in rush hours, whose hours aren't in the source table"
+   "reason": "its rush-hour price (9.1074) isn't priced: the table gives no hours for it; its other price is"
   }
  ],
  "extensions": {

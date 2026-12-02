@@ -153,7 +153,10 @@ func resultBlocks(head []string) [][]int {
 			d := order[name(k)] - order[name(j)]
 			return !flags[name(j)] && d >= -3 && d <= 3
 		}
-		cols = slices.DeleteFunc(cols, func(k int) bool { return flags[name(k)] && !near(k, k-1) && !near(k, k+1) })
+		// (route stays the pricing's wherever it is in the block: its
+		// value, alt1 (a ferry), isn't a -route; a user's currency after
+		// the results is the one flag people add there)
+		cols = slices.DeleteFunc(cols, func(k int) bool { return name(k) == "currency" && !near(k, k-1) && !near(k, k+1) })
 		if len(cols) >= minOld {
 			out = append(out, cols)
 		}
@@ -165,22 +168,35 @@ func resultBlocks(head []string) [][]int {
 // A2=15.79: id=EUR), not shipments given (id:kg:from-to): a priced
 // file's, wherever its column is, isn't read as -shipments.
 func resultShipments(v string) bool {
-	return strings.Contains(v, "=") && !strings.Contains(v, ":")
+	return resultShipRE.MatchString(strings.TrimSpace(v))
 }
 
+// resultShipRE is a priced row's shipments: id=EUR with its cents, ; between
+// (a decimal comma in a ; file); A=12000 (a typo for A:12000:...) isn't.
+var resultShipRE = regexp.MustCompile(`^[^:;=]+=-?\d+[.,]\d\d(\s*;\s*[^:;=]+=-?\d+[.,]\d\d)*$`)
+
 // shipmentRow says whether a row is a shipment's of a file priced a row
-// per shipment: its shipment_id and its shipment_kg given (a trip's row
-// has neither; a user's own shipment_id, an order number, has no kg).
-func shipmentRow(head, row []string) bool {
-	has := func(n string) bool {
+// per shipment (blocks: the file's resultBlocks; none in a fresh file,
+// whose own shipment_id and shipment_kg are labels): its pricing's
+// shipment_id given (its shipment_kg may be deleted), or a shipment_id
+// moved out of the results with the pricing's shipment_kg given (a trip's
+// row has neither; a user's own shipment_id, an order number, no kg).
+func shipmentRow(head, row []string, blocks [][]int) bool {
+	in := map[int]bool{}
+	for _, bl := range blocks {
+		for _, k := range bl {
+			in[k] = true
+		}
+	}
+	has := func(n string, inside bool) bool {
 		for k, h := range head {
-			if strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")) == n && k < len(row) && strings.TrimSpace(row[k]) != "" {
+			if strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")) == n && (!inside || in[k]) && k < len(row) && strings.TrimSpace(row[k]) != "" {
 				return true
 			}
 		}
 		return false
 	}
-	return has("shipment_id") && has("shipment_kg")
+	return len(blocks) > 0 && (has("shipment_id", true) || has("shipment_id", false) && has("shipment_kg", true))
 }
 
 // csvColumns are the result columns calc -csv adds after the input's.
@@ -477,7 +493,8 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	// they are, not read as flags (its shipments column, "A=4.82", isn't
 	// -shipments).
 	old := map[int]bool{}
-	for _, bl := range resultBlocks(head) {
+	blocks := resultBlocks(head)
+	for _, bl := range blocks {
 		for _, j := range bl {
 			old[j] = true
 		}
@@ -496,7 +513,7 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
 		// A shipment's row of a file priced a row per shipment: its trip
 		// would be priced again for each (rows and km multiplied).
-		if shipmentRow(head, row) {
+		if shipmentRow(head, row, blocks) {
 			bad[i] = "a shipment's row of a file priced a row per shipment: price the trips' file again, not its shipment rows"
 			continue
 		}

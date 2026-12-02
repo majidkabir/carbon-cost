@@ -520,6 +520,54 @@ func TestShipmentRowsAndReport(t *testing.T) {
 	if n := strings.Count(again.String(), "price the trips' file again"); n != 3 || strings.Contains(again.String(), "give id:kg") {
 		t.Errorf("a trimmed shipment-rows file priced again: %d refused:\n%s", n, again.String())
 	}
+	// Regression check of 602b51e7: a fresh file's own shipment_id and
+	// shipment_kg labels; a shipment-rows file without its shipment_kg; a
+	// typo A=12000 in shipments; the pricing's route moved in its block.
+	var fresh bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, nil, strings.NewReader("shipment_id,shipment_kg,from,to,date,cargo-kg\nORD-1,18000,DEHAM,DEBER,2026-11-03,18000\n"), &fresh, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if rf, _ := csv.NewReader(strings.NewReader(fresh.String())).ReadAll(); len(rf) != 2 || rf[1][len(rf[0])-1] != "" {
+		t.Errorf("a fresh file with its own shipment_id and shipment_kg:\n%s", fresh.String())
+	}
+	noKg := edit(priced.String(), func(r []string) []string { k := pos(priced.String(), "shipment_kg"); return slices.Delete(r, k, k+1) })
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(noKg), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(again.String(), "price the trips' file again"); n != 3 {
+		t.Errorf("shipment_kg deleted: %d shipment rows refused, want 3:\n%s", n, again.String())
+	}
+	moved.Reset()
+	if err := summarize([]io.Reader{strings.NewReader(noKg)}, &moved, []string{"customer"}); err != nil || moved.String() != base.String() {
+		t.Errorf("report, shipment_kg deleted: %v\n%s\nwant\n%s", err, moved.String(), base.String())
+	}
+	var typo bytes.Buffer
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader("from,to,date,shipments\nDEHAM,DEBER,2026-11-03,A=12000;B=6000\n"), &typo, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(typo.String(), "-shipments") {
+		t.Errorf("a typo A=12000 in shipments: not said:\n%s", typo.String())
+	}
+	routeMoved := edit(once.String(), func(r []string) []string {
+		k, to := pos(once.String(), "route"), pos(once.String(), "total_eur")
+		v := r[k]
+		if r[0] != "from" {
+			v = "alt1 (Elbe ferry Glückstadt-Wischhafen)"
+		}
+		r = slices.Delete(r, k, k+1)
+		return slices.Insert(r, to+1, v)
+	})
+	again.Reset()
+	if _, err := priceCSV(context.Background(), c.Calculate, []string{"-cargo-kg", "10000"}, strings.NewReader(routeMoved), &again, calcFlagNames(), 0, false); err != nil {
+		t.Fatal(err)
+	}
+	ra, _ = csv.NewReader(strings.NewReader(again.String())).ReadAll()
+	for _, r := range ra[1:] {
+		if r[len(ra[0])-1] != "" {
+			t.Errorf("the pricing's route moved in its block, priced again: %q", r[len(ra[0])-1])
+		}
+	}
 	// A row priced keeps its cells; blank cells past the header aren't glued to its last.
 	var trail bytes.Buffer
 	if _, err := priceCSV(context.Background(), c.Calculate, nil, strings.NewReader("from,to,date,order,cargo-kg\nDEHAM,DEBER,2026-11-03,A-1,10000,\n"), &trail, calcFlagNames(), 0, false); err != nil {

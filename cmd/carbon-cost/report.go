@@ -215,7 +215,7 @@ func summarize(ins []io.Reader, out io.Writer, by []string) error {
 				gr.errs++
 				continue
 			}
-			if shipmentRow(head, row) {
+			if shipmentRow(head, row, blocks) {
 				gr.shipments++
 			}
 			for _, c := range reportSums {

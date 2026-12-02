@@ -761,7 +761,7 @@ f.addEventListener("submit", (e) => {
   // use, whatever the form holds by the time the answer comes.
   const picked = restoredPick;
   restoredPick = false;
-  price(req, noteHeader(), picked);
+  price(req, noteHeader(), picked, "", pickGen);
 });
 const linkOf = (s) => location.origin + location.pathname + "#trip=" + encodeURIComponent(JSON.stringify(s));
 // The form's trip is the one priced (its pick aside, and its route file).
@@ -786,7 +786,7 @@ async function price(req, note, picked, pick, gen) {
     // a newer request's answer is the one shown); priced on Sootcase's (or
     // the cheapest, if the trip asks it), said so; its link without it.
     const stale = !resp.ok && picked && req.route && /^route "/.test(body.error || "");
-    if (stale && pickRoute === req.route) pickRoute = "";
+    if (stale && pickRoute === req.route && gen === pickGen) pickRoute = ""; // (not a trip loaded since with the same id)
     if (n !== seq) return; // a newer request was sent: its answer is the one
     if (stale) {
       const s = note.state;
@@ -815,7 +815,8 @@ function state() {
   if (f.multi.checked) s.ships = shipRows();
   // A field cleared (its default isn't empty: EUA 75) is "", so a link
   // prices what was priced, not the default again.
-  for (const k of FIELDS) if (f[k].value !== "" || (f[k].defaultValue ?? "") !== "") s[k] = f[k].value;
+  // A date and time left blank too (priced as now, not a trip loaded before's).
+  for (const k of FIELDS) if (f[k].value !== "" || (f[k].defaultValue ?? "") !== "" || k === "date" || k === "time") s[k] = f[k].value;
   // As the request has them: a file's litres that yield to l/100 km or
   // purchases typed, the page's clock time beside an rFMS file's start.
   if (f.diesel_l.dataset.fromFile && (+f.l_per_100km.value || f.fuel_bought.value.trim())) delete s.diesel_l;

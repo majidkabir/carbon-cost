@@ -587,6 +587,37 @@ async function reviewed() {
     submit(w); await tick();
     check(pending.length && pending.at(-1).q.route !== "alt9", "Calculate after: route " + (pending.at(-1) && pending.at(-1).q.route));
   }
+  { // seventh review: a stale pick's 400 after another trip with the same pick loaded; a blank date kept
+    const pending = [];
+    const w = new JSDOM(html, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = (u, o) => new Promise((res) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        const answer = (status, json) => res({ ok: status === 200, status, headers: { get: () => null }, json: async () => json, text: async () => "" });
+        if (String(u).endsWith("v1/carbon-cost")) pending.push({ q, answer }); else answer(200, {});
+      });
+      win.print = () => {};
+    } }).window;
+    const f = form(w);
+    const base = w.eval("state()");
+    const x = { ...base, from: { v: "DEHAM" }, to: { v: "DEBER" }, pick: "alt1" }, y = { ...base, from: { v: "DEHAM" }, to: { v: "PLWAW" }, pick: "alt1" };
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(x)); await tick();
+    const px = pending.shift();
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(y)); await tick();
+    const py = pending.shift();
+    px.answer(400, { error: 'route "alt1": this trip\'s routes are primary' }); await tick();
+    check(w.eval("pickRoute") === "alt1", "another trip's pick cleared by a stale answer: " + w.eval("pickRoute"));
+    py.answer(200, { ...RESULT, route: "alt1" }); await tick();
+    // A trip priced with its date blank, loaded after one with a date: blank.
+    const dated = { ...base, from: { v: "DEHAM" }, to: { v: "DEBER" }, date: "2026-11-20", time: "06:00" };
+    f("from").value = "DEHAM"; f("to").value = "PLWAW"; f("date").value = ""; f("time").value = "";
+    const blank = w.eval("state()");
+    check(blank.date === "" && blank.time === "", "a blank date left out: " + JSON.stringify([blank.date, blank.time]));
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "a", s: dated }, { label: "b", s: blank }])); w.eval("fillRecent()");
+    const sel = w.document.getElementById("recent");
+    sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
+    sel.value = "1"; sel.dispatchEvent(new w.Event("change"));
+    check(f("date").value === "" && f("time").value === "", "a blank date after a dated trip: " + f("date").value + " " + f("time").value);
+  }
   { // Remove route takes the pick; rFMS readings without positions count in sameTrip
     const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
     const w = page((u) => u.endsWith("v1/carbon-cost") ? { json: { ...RESULT, routes } } : null), f = form(w);

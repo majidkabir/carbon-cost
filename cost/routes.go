@@ -36,11 +36,14 @@ type RouteOption struct {
 	// TripCostEUR adds the running costs given.
 	WithFuelEUR float64 `json:"with_fuel_eur,omitempty"`
 	TripCostEUR float64 `json:"trip_cost_eur,omitempty"`
+	// runningEUR is the driver's and the vehicle's cost in TripCostEUR.
+	runningEUR float64
 	// Complete is false when its total leaves out charges it meets
 	// (Response.Complete).
 	Complete bool `json:"complete"`
-	// DiffEUR is its cost less the primary's: trip_cost_eur with running
-	// costs given, else with_fuel_eur where all have it, else total_eur.
+	// DiffEUR is its cost less the primary's: with_fuel_eur where every
+	// route's diesel has a price, else total_eur, and the running costs
+	// given (driver and vehicle).
 	DiffEUR float64 `json:"diff_eur"`
 	// Error says why it couldn't be priced.
 	Error string `json:"error,omitempty"`
@@ -91,17 +94,15 @@ func variants(res sootcase.Result) []variant {
 	return out
 }
 
-// routeCost is what routes are compared by: the trip cost with the
-// running costs given, else the charges and the diesel, or the charges
-// where a diesel price is missing.
+// routeCost is what routes are compared by: the charges and the diesel,
+// or the charges where a diesel price is missing on a route (withFuel
+// false), and the running costs given.
 func routeCost(o RouteOption, withFuel bool) float64 {
-	switch {
-	case o.TripCostEUR > 0:
-		return o.TripCostEUR
-	case withFuel:
-		return o.WithFuelEUR
+	base := o.TotalEUR
+	if withFuel {
+		base = o.WithFuelEUR
 	}
-	return o.TotalEUR
+	return base + o.runningEUR
 }
 
 // priceRoutes prices the trip on each of its routes and answers for the
@@ -140,6 +141,7 @@ func (c Calculator) priceRoutes(res sootcase.Result, req *Request, date time.Tim
 		}
 		o.DistanceKm, o.FerryKm, o.CountryKm = out.DistanceKm, out.FerryKm, out.CountryKm
 		o.TotalEUR, o.CarbonEUR, o.WithFuelEUR, o.TripCostEUR, o.Complete = out.TotalEUR, out.CarbonEUR, out.WithFuelEUR, out.TripCostEUR, out.Complete
+		o.runningEUR = out.DriverEUR + out.VehicleEUR
 		if out.Trip != nil {
 			o.Hours = out.Trip.Hours
 		}
@@ -213,17 +215,25 @@ func (c Calculator) priceRoutes(res sootcase.Result, req *Request, date time.Tim
 	}
 	note := fmt.Sprintf("Routes: %d priced; this is %s", len(opts), desc(opts[pick]))
 	if req.Route == "cheapest" {
-		what := "charges and diesel"
-		if req.DriverEURPerH > 0 || req.VehicleEURPerKm > 0 {
-			what = "trip cost (charges, diesel, driver and vehicle)"
-		} else if !withFuel {
-			what = "charges (a diesel price is missing)"
+		// The truck's energy: an electric truck's electricity.
+		energy := "diesel"
+		if o := outs[pick]; o != nil && (o.Electricity != nil || o.Fuel == nil && req.Truck.CO2Class == 5) {
+			energy = "electricity"
+		}
+		what := "charges and " + energy
+		switch running := req.DriverEURPerH > 0 || req.VehicleEURPerKm > 0; {
+		case running && withFuel:
+			what = "trip cost (charges, " + energy + ", driver and vehicle)"
+		case running:
+			what = "charges, driver and vehicle (the " + energy + " isn't priced on every route: see its note)"
+		case !withFuel:
+			what = "charges (the " + energy + " isn't priced on every route: see its note)"
 		}
 		note += ", the cheapest by " + what
 	}
 	if len(opts) == 1 {
 		note += "; Sootcase found no other route that differs enough (it shares less than 80% of its length, or takes other ferries) and is at most 1.5 times as long"
 	}
-	out.Notes = append(out.Notes, note+". Give route with a route's id to price that one.")
+	out.Notes = append(out.Notes, note+". Set route to a route's id to price that one.")
 	return out, nil
 }

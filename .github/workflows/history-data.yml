@@ -145,6 +145,8 @@ jobs:
           python3 tools/orct/convert.py out/tables out/orct --commit "$GITHUB_SHA"
           python3 tools/orct/check_lossless.py out/tables out/orct
       - name: Compare
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           rm -rf out/osm out/fr-in out/current
           sh tools/orct/compare.sh out/orct | tee out/tables/compare.txt

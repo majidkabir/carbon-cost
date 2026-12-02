@@ -666,6 +666,16 @@ def convert_points(b, t, systems, motor):
                     if c.get(key) and (tc or key == "etc_rate"):
                         rows.append({**base, "time_class": tc, "user_class": b.electronic() if etc else None,
                                      "priority": prio, "amount": dec(c[key])})
+            # The point's rush-hour price (C-16's Vallvidrera): its one
+            # class's in the rush hours the table gives; with none given (an
+            # undefined time class would leave the point unpriced at every
+            # hour) or for several classes, said not priced.
+            if p.get("peak_rate") and len(ids) == 1 and p.get("rush"):
+                rows.append({"object": oid, "vehicle_class": ids[0], "time_class": rush_class(b, p["rush"]), "amount": dec(p["peak_rate"])})
+            elif p.get("peak_rate"):
+                b.partial(oid, f"its rush-hour price ({dec(p['peak_rate'])}) isn't priced: "
+                               + ("the table gives no hours for it" if len(ids) == 1 else "the table gives one price for several classes")
+                               + "; its other price is")
         else:
             # The point's price, and its prices for classes of vehicles
             # (class_rates: criteria, rate, peak_rate), which rank above it.
@@ -676,13 +686,16 @@ def convert_points(b, t, systems, motor):
                 if c.get("peak_rate") and p.get("rush"):
                     rows.append({"object": oid, "vehicle_class": cid, "time_class": rush_class(b, p["rush"]), "amount": dec(c["peak_rate"])})
                 elif c.get("peak_rate"):
-                    tpeak = b.time_class("rush-hours", defined=False, label="Rush hours",
-                                         note="The station charges more in rush hours; the hours aren't in the source table.")
-                    rows.append({"object": oid, "vehicle_class": cid, "time_class": tpeak, "amount": dec(c["peak_rate"])})
+                    # (no hours: not an undefined time class, which would
+                    # leave the point unpriced at every hour)
                     peak += cid is None
         if p.get("free_hours"):
             tfree = b.time_class("free", times=hours(p["free_hours"]), label="No charge")
             rows.append({"object": oid, "time_class": tfree, "priority": 2, "amount": "0"})
+        if p.get("free_dates"):
+            # Days of the year with no charge (MM-DD): Christmas Day.
+            tdays = b.time_class("free-days", days=[{"dates": p["free_dates"]}], label="No charge")
+            rows.append({"object": oid, "time_class": tdays, "priority": 2, "amount": "0"})
         kind = "congestion" if p.get("schedule") else "toll"
         by_window.setdefault((kind, p.get("valid_from") or "", p.get("valid_to") or ""), []).extend(rows)
         if p.get("group"):
@@ -707,7 +720,7 @@ def convert_points(b, t, systems, motor):
             else:
                 b.partial(oid, f"included in a system ({p['within']}) the table doesn't list")
     if peak:
-        b.partial("rush-hours", f"{peak} toll points charge more in rush hours, whose hours aren't in the source table")
+        b.partial("rush-hours", f"{peak} toll points charge more in rush hours, whose hours aren't in the source table; they are priced at their other rate")
     if cong:
         cids = ids.get("congestion", [])
         _, high = congestion_days(b, t)
@@ -829,7 +842,7 @@ def point_in_ring(pt, ring):
 def convert_zone(z, path):
     b = Builder(z, path)
     used = {"country", "currency", "valid_from", "valid_to", "name", "law", "sources", "min_kg", "charge",
-            "exempt_euro", "euro_charges", "weekdays", "weekends", "no_charge", "polygons", "holes", "osm_extract", "discounts"}
+            "exempt_euro", "euro_charges", "weekdays", "weekends", "no_charge", "no_charge_dates", "polygons", "holes", "osm_extract", "discounts"}
     polys = [[ring] for ring in z["polygons"]]
     for h in z.get("holes", []):
         for p in polys:
@@ -850,7 +863,9 @@ def convert_zone(z, path):
     classes.append(({}, None, None))
     amounts.append(dec(z["charge"]))
     ids = b.class_set("zone-", classes)
-    excl = {"date_ranges": [z["no_charge"]]} if z.get("no_charge") else None
+    # no_charge: [from, to] (MM-DD) each year; no_charge_dates: days besides
+    # (YYYY-MM-DD: a substitute bank holiday).
+    excl = clean({"date_ranges": [z["no_charge"]] if z.get("no_charge") else None, "dates": z.get("no_charge_dates")}) or None
     tcs = []
     if z.get("weekdays"):
         tcs.append(b.time_class("charging-weekdays", days=[clean({"weekdays": [1, 2, 3, 4, 5], "exclude": excl})], times=hours(z["weekdays"])))
@@ -950,6 +965,7 @@ def check(t, name):
         bad += [f"{k} must be [from, to] (HH:MM)" for k in ("weekdays", "weekends") if t.get(k) and not is_hours(t[k])]
         if t.get("no_charge") and len(t["no_charge"]) != 2:
             bad.append("no_charge must be [from, to] (MM-DD)")
+        bad += [f"no_charge_dates must be YYYY-MM-DD: {d}" for d in t.get("no_charge_dates") or [] if not re.fullmatch(r"\d{4}-\d\d-\d\d", d)]
         return bad
     if name.startswith("nocharge-"):
         if name != f"nocharge-{t.get('country', '').lower()}-{t.get('valid_from')}.json":
@@ -1002,6 +1018,7 @@ def check(t, name):
         if p.get("within") and p["within"] not in names:
             bad.append(f"toll point {p['name']}: no closed system {p['within']!r} in the table")
         bad += [f"toll point {p['name']}: {k} must be [from, to] (HH:MM)" for k in ("free_hours", "night_hours") if p.get(k) and not is_hours(p[k])]
+        bad += [f"toll point {p['name']}: free_dates must be MM-DD" for x in p.get("free_dates") or [] if not re.fullmatch(r"\d\d-\d\d", x)]
         if any(p.get(k) and not is_day(p[k]) for k in ("valid_from", "valid_to")):
             bad.append(f"toll point {p['name']}: bad date")
         elif p.get("valid_from") and p.get("valid_to") and p["valid_to"] < p["valid_from"]:
@@ -1054,6 +1071,7 @@ def main():
         return
     data, out = args
     n = 0
+    os.makedirs(out, exist_ok=True)  # with no tables (France's while a new year's aren't all read), an empty index
     for name in sorted(os.listdir(data)):
         if not name.endswith(".json"):
             continue

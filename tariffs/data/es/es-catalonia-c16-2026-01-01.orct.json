@@ -155,13 +155,19 @@
  "coverage": [
   {
    "scope": "dataset",
-   "status": "complete"
+   "status": "partial",
+   "reason": "the C-16 Manresa barrier and the C-32 barriers have no named booths in OpenStreetMap and aren't priced"
+  },
+  {
+   "scope": "pt2",
+   "status": "partial",
+   "reason": "its rush-hour price (9.1074) isn't priced: the table gives no hours for it; its other price is"
   }
  ],
  "extensions": {
   "io.github.majidkabir.carboncost": {
    "crossings": true,
-   "osm_extract": "2026-11-27"
+   "osm_extract": "2026-11-30"
   }
  }
 }

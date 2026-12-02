@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
@@ -48,20 +49,47 @@ import (
 // main.version=v0.28.0" (the Dockerfile and release workflow do).
 var version = "dev"
 
-// buildVersion is version, with the commit when built from a checkout.
+// buildVersion is version: set by the build, or the module's release (go
+// install of a tag), or dev with the commit otherwise (a checkout, whose
+// Go stamps a pseudo-version, or go install of a commit).
 func buildVersion() string {
 	if version != "dev" {
 		return version
 	}
-	if bi, ok := debug.ReadBuildInfo(); ok {
-		for _, s := range bi.Settings {
-			if s.Key == "vcs.revision" && len(s.Value) >= 7 {
-				return "dev+" + s.Value[:7]
-			}
+	return versionOf(debug.ReadBuildInfo())
+}
+
+func versionOf(bi *debug.BuildInfo, ok bool) string {
+	if !ok {
+		return version
+	}
+	v := bi.Main.Version
+	rev, dirty := "", false
+	if m := pseudoVersion.FindStringSubmatch(v); m != nil {
+		rev, dirty = m[1], m[2] != ""
+	} else if v != "" && v != "(devel)" && !strings.HasSuffix(v, "+dirty") {
+		return v // a release (a checkout at its tag with changes is dev)
+	}
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			dirty = s.Value == "true"
 		}
 	}
-	return version
+	if len(rev) < 7 {
+		return version
+	}
+	if dirty {
+		return "dev+" + rev[:7] + ".dirty"
+	}
+	return "dev+" + rev[:7]
 }
+
+// pseudoVersion is Go's version of a commit that no tag names
+// (v0.120.1-0.20261127223745-82420437f9fd, +dirty with changes).
+var pseudoVersion = regexp.MustCompile(`[-.]\d{14}-([0-9a-f]{12})(\+dirty)?$`)
 
 const usage = `carbon-cost prices the carbon and road charges of a truck trip.
 
@@ -142,8 +170,9 @@ func parseCalc(args []string, errs flag.ErrorHandling) (cost.Request, calcOpts, 
 func calcFlagNames() map[string]bool {
 	names := map[string]bool{}
 	parseCalcWith(nil, flag.ContinueOnError, func(fs *flag.FlagSet) {
-		fs.VisitAll(func(f *flag.Flag) { names[f.Name] = true })
+		fs.VisitAll(func(f *flag.Flag) { names[f.Name] = f.Name != "shipment-rows" })
 	})
+	delete(names, "shipment-rows") // calc's, not a row's
 	return names
 }
 
@@ -173,6 +202,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	fs.Float64Var(&req.Truck.HeightM, "height-m", 0, "truck height with load, m: the route keeps to roads the truck may drive (with its width, length and weight)")
 	fs.Float64Var(&req.Truck.WidthM, "width-m", 0, "truck width, m, for the route")
 	fs.IntVar(&req.Truck.AxleLoadKg, "axle-load-kg", 0, "heaviest axle load, kg, for the route")
+	fs.IntVar(&req.Truck.CapacityKg, "capacity-kg", 0, "load capacity, kg (Croatian ferries price a semi-trailer by its capacity)")
 	fs.BoolVar(&req.Truck.Hazmat, "hazmat", false, "carries dangerous goods (ADR): the route avoids roads barred to them")
 	fs.StringVar(&req.Truck.ADRTunnelCode, "tunnel-code", "", "the load's ADR tunnel restriction code (B, C, D or E): the route avoids tunnels it may not enter")
 	fs.Float64Var(&req.EUAEurPerT, "eua", 0, "EU ETS allowance price, EUR/t, for ferry crossings")
@@ -186,7 +216,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	fs.StringVar(&req.FuelCountry, "fuel-country", "", "where the road fuel is bought (ISO code, e.g. DE), for national CO2 prices on fuel; default along the route by road km")
 	fs.Float64Var(&req.DieselL, "diesel-l", 0, "litres of diesel the truck burns on the road, for the CO2 prices on fuel and ETS2")
 	fs.Float64Var(&req.LPer100Km, "l-per-100km", 0, "the truck's diesel per 100 km (default: a new truck of its VECTO group with its load, COM(2024) 313)")
-	dprice := fs.String("diesel-price", "", "what the truck pays for diesel, EUR per litre without VAT: one price (1.45), by country (PL=1.25,DE=1.55), or both (1.45,PL=1.25); default the EU Weekly Oil Bulletin's national averages of the trip's week")
+	dprice := fs.String("diesel-price", "", "what the truck pays for diesel, EUR per litre without VAT: one price (1.45), by country (PL=1.25,DE=1.55), or both (1.45,PL=1.25); a decimal comma too (1,45;PL=1,25); default the EU Weekly Oil Bulletin's national averages of the trip's week")
 	fs.BoolVar(&req.DieselRefunds, "diesel-refunds", false, "take off the hauliers' partial refund of the excise on diesel where the law sets one (France, Italy, Spain, Hungary, Croatia and Slovenia from 7.5 t; Portugal from 35 t)")
 	bought := fs.String("fuel-bought", "", "litres of diesel bought by country, e.g. DE=300,PL=150: the trip's diesel and where its CO2 prices are paid")
 	via := fs.String("via", "", "stops between -from and -to, separated by ; (e.g. DEHAM;DEBER)")
@@ -194,7 +224,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	pathFile := fs.String("path", "", "the way driven, priced instead of Sootcase's route: a GPX file (track or route points) or JSON ([[lon,lat],...] or a GeoJSON LineString)")
 	rfmsFiles := fs.String("rfms", "", "rFMS 4.0 responses from the truck maker's API (/vehiclepositions, /vehiclestatuses) for the trip's hours, files separated by ,: the way driven, the diesel burnt (engineTotalFuelUsed) and the date")
 	vin := fs.String("vin", "", "the vehicle in the -rfms files, when they hold several")
-	ckm := fs.String("country-km", "", "price a trip with no route on its km by country (or ISO 3166-2 region), e.g. DE=320,PL=410, from a tachograph; without -from and -to")
+	ckm := fs.String("country-km", "", "price a trip with no route on its km by country (or ISO 3166-2 region), e.g. DE=320,PL=410 (as the other lists by country, ; between them too, and a decimal comma: DE=320,5; not 1,200 nor 3.200: 3200, or 3.2?; a country twice adds up), from a tachograph; without -from and -to")
 	ships := fs.String("shipments", "", "shipments instead of -cargo-kg, separated by ;: id:kg:from-to with stops numbered from 0 (-from) to the last (-to), e.g. A:12000:0-2;B:8000:1-2, and :ldm=2.4,pallets=6 for -cost-share-by")
 	fs.StringVar(&req.CostShareBy, "cost-share-by", "", "share the costs among the shipments by tkm (default), loading_m or pallets (per km of each one's route); emissions are always by tkm")
 	fs.Float64Var(&req.DKKPerEUR, "dkk-per-eur", 0, "DKK per EUR (default the ERM II central rate 7.46038)")
@@ -216,7 +246,9 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	fs.Float64Var(&req.VehicleEURPerKm, "vehicle-eur-km", 0, "the truck's own cost, EUR per road km (tyres, maintenance, depreciation): adds to the trip cost")
 	fs.BoolVar(&req.Night, "night", false, "the trip passes night-tariff sections at night (22:00-05:00, Austria's A 13)")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
-	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's")
+	// Read by calc before the flags (withoutFlag): here for -h.
+	fs.Bool("shipment-rows", false, "with -csv: a row per shipment of a trip whose shipments are given, with its shipment_id, its share of the amounts (by -cost-share-by) and of the litres, kWh, hours and empty km (by tonne-km, else by cost); a file of shipment rows isn't priced again")
+	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's; a CSV separated by ; (Excel's where the decimal symbol is a comma) has decimal commas and dates such as 03.11.2026, and is written back so; a file priced before keeps its result columns (each pricing's from its trip_date on: keep that one), and its shipment rows are refused")
 	if inspect != nil {
 		inspect(fs)
 	}
@@ -227,12 +259,16 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 
 	var err error
 	if *bought != "" {
-		m, err := byCountry(*bought)
+		// Each purchase as given, a country twice too (as fuel_purchases).
+		vals, err := countryValues(*bought, true)
 		if err != nil {
 			return req, opts, fmt.Errorf("-fuel-bought: %w", err)
 		}
-		for _, cc := range slices.Sorted(maps.Keys(m)) {
-			req.FuelPurchases = append(req.FuelPurchases, cost.FuelPurchase{Country: cc, Litres: m[cc]})
+		for _, cv := range vals {
+			if cv.cc == "" {
+				return req, opts, fmt.Errorf("-fuel-bought: %v is not COUNTRY=litres", cv.v)
+			}
+			req.FuelPurchases = append(req.FuelPurchases, cost.FuelPurchase{Country: cv.cc, Litres: cv.v})
 		}
 	}
 	if *avoidFerries {
@@ -255,7 +291,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	}
 	switch {
 	case *ckm != "":
-		if req.CountryKm, err = byCountry(*ckm); err != nil {
+		if req.CountryKm, err = byCountry(*ckm, true); err != nil {
 			return req, opts, fmt.Errorf("-country-km: %w", err)
 		}
 		if *from != "" || *to != "" || *via != "" || *ships != "" || *back {
@@ -268,16 +304,16 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 			return req, opts, err
 		}
 	}
-	if req.TolledShare, err = byCountry(*tolled); err != nil {
+	if req.TolledShare, err = byCountry(*tolled, false); err != nil {
 		return req, opts, fmt.Errorf("-tolled-share: %w", err)
 	}
-	if req.MotorwayShare, err = byCountry(*mway); err != nil {
+	if req.MotorwayShare, err = byCountry(*mway, false); err != nil {
 		return req, opts, fmt.Errorf("-motorway-share: %w", err)
 	}
-	if req.FX, err = byCountry(*fxs); err != nil {
+	if req.FX, err = byCountry(*fxs, false); err != nil {
 		return req, opts, fmt.Errorf("-fx: %w", err)
 	}
-	if req.EnvZoneKm, err = byCountry(*zone); err != nil {
+	if req.EnvZoneKm, err = byCountry(*zone, true); err != nil {
 		return req, opts, fmt.Errorf("-env-zone-km: %w", err)
 	}
 	if req.CompareCO2Classes, err = ints(*cmp); err != nil {
@@ -295,32 +331,142 @@ type calcOpts struct {
 }
 
 // dieselPriceFlag reads -diesel-price: a price for all litres, prices by
-// country (CC=price), or both, separated by commas.
+// country (CC=price), or both, as countryValues reads them.
 func dieselPriceFlag(req *cost.Request, v string) error {
-	for _, p := range strings.Split(v, ",") {
-		p = strings.TrimSpace(p)
-		if p == "" {
-			continue
+	vals, err := countryValues(v, false)
+	if err != nil {
+		return err
+	}
+	bare := 0
+	for _, cv := range vals {
+		if cv.v <= 0 {
+			return fmt.Errorf("%q: give EUR per litre, e.g. 1.45 or PL=1.25", v)
 		}
-		cc, price, by := strings.Cut(p, "=")
-		if !by {
-			price = cc
-		}
-		x, err := strconv.ParseFloat(strings.TrimSpace(price), 64)
-		if err != nil || x <= 0 {
-			return fmt.Errorf("%q: give EUR per litre, e.g. 1.45 or PL=1.25", p)
-		}
-		if !by {
-			req.DieselEURPerL = x
+		if cv.cc == "" {
+			if bare++; bare > 1 {
+				return fmt.Errorf("%q: one price for all litres (a decimal point: 1.45), and CC=price for a country's", v)
+			}
+			req.DieselEURPerL = cv.v
 			continue
 		}
 		if req.DieselEURPerLByCountry == nil {
 			req.DieselEURPerLByCountry = map[string]float64{}
 		}
-		req.DieselEURPerLByCountry[strings.ToUpper(strings.TrimSpace(cc))] = x
+		if _, twice := req.DieselEURPerLByCountry[cv.cc]; twice {
+			return fmt.Errorf("%q: %s given twice", v, cv.cc)
+		}
+		req.DieselEURPerLByCountry[cv.cc] = cv.v
 	}
 	return nil
 }
+
+// countryValue is a value of a list by country; cc is "" for a value
+// for all.
+type countryValue struct {
+	cc string
+	v  float64
+}
+
+// countryValues reads a list of values by country (DE=320, a region
+// BE-BRU=0.2, a currency CHF=0.93; DE:320 too) or for all (a bare number):
+// entries separated by semicolons, or by commas before the next country,
+// or between two values that each have a decimal point or comma
+// (PL=1.25,1.45; PL=1,25,1,45; not DE=1.234,5). A value has a decimal point (1.45), or a decimal comma
+// (320,5; 1,45) but for 1,200 (1200, or 1.2?), which is refused, as is
+// 1.200 in a list that has decimal commas, or in a list of counts (km,
+// litres: 3.200 km is 3200 written the European way, more likely than a
+// km to three decimals). -diesel-price, -country-km,
+// -fuel-bought, -tolled-share, -motorway-share, -fx and -env-zone-km take
+// it, as the page does (testdata/countryvalues.json is both's cases).
+func countryValues(s string, counts bool) ([]countryValue, error) {
+	var out []countryValue
+	var ms [][]string
+	commas := false
+	for _, e := range listEntries(s) {
+		m := listEntry.FindStringSubmatch(e)
+		if m == nil {
+			return nil, fmt.Errorf("%q is not COUNTRY=number", e)
+		}
+		if m[3] == "," && len(m[2]) <= 3 && len(m[4]) == 3 {
+			return nil, ambiguous(s, m)
+		}
+		commas = commas || m[3] == ","
+		ms = append(ms, m)
+	}
+	for _, m := range ms {
+		if (commas || counts) && m[3] == "." && len(m[2]) <= 3 && len(m[4]) == 3 {
+			return nil, ambiguous(s, m)
+		}
+		num := m[2]
+		if m[4] != "" {
+			num += "." + m[4]
+		}
+		v, err := strconv.ParseFloat(num, 64)
+		if err != nil {
+			return nil, fmt.Errorf("%q: %s is no number", s, num)
+		}
+		out = append(out, countryValue{strings.ToUpper(m[1]), v})
+	}
+	return out, nil
+}
+
+// ambiguous is the error for 1,200 or 3.200 (a thousand, or a decimal?):
+// the two ways to write it that are read one way (1200, or 1,2 / 3.2;
+// 24,3050 for three decimals that are all there).
+func ambiguous(s string, m []string) error {
+	num := m[2] + m[3] + m[4]
+	frac := strings.TrimRight(m[4], "0")
+	dec := m[2]
+	switch {
+	case frac == "":
+	case len(frac) == 3:
+		dec += m[3] + frac + "0"
+	default:
+		dec += m[3] + frac
+	}
+	return fmt.Errorf("%q: %s is %s%s or %s? write %s%s, or %s", s, num, m[2], m[4], strings.Replace(num, m[3], ".", 1), m[2], m[4], dec)
+}
+
+// listEntries splits a list as countryValues says.
+func listEntries(s string) []string {
+	var out []string
+	add := func(e string) {
+		if e = strings.Trim(e, " \t"); e != "" {
+			out = append(out, e)
+		}
+	}
+	start := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == ',' {
+			rest := strings.TrimLeft(s[i+1:], " \t")
+			letter := rest != "" && (rest[0] >= 'A' && rest[0] <= 'Z' || rest[0] >= 'a' && rest[0] <= 'z')
+			// A bare value after one with its decimal point or comma, itself
+			// with one (PL=1.25,1.45), not DE=1.234,5 (1234.5, the European way?).
+			next := leadingNumber.FindString(rest)
+			if !letter && !(strings.ContainsAny(valuePart(s[start:i]), ".,") && strings.ContainsAny(next, ".,")) {
+				continue // a decimal comma, or refused with the entry
+			}
+		} else if s[i] != ';' {
+			continue
+		}
+		add(s[start:i])
+		start = i + 1
+	}
+	add(s[start:])
+	return out
+}
+
+// valuePart is an entry's value (after its = or :).
+func valuePart(e string) string {
+	if i := strings.LastIndexAny(e, "=:"); i >= 0 {
+		return e[i+1:]
+	}
+	return e
+}
+
+var leadingNumber = regexp.MustCompile(`^[0-9]+(?:[.,][0-9]+)?`)
+
+var listEntry = regexp.MustCompile(`^(?:([A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,3})?)[ \t]*[=:][ \t]*)?(\d+)(?:([.,])(\d+))?$`)
 
 // rfmsFlags takes the way driven, the diesel and the date from rFMS
 // files, where the other flags don't give them.
@@ -358,10 +504,13 @@ func rfmsFlags(req *cost.Request, opts *calcOpts, names []string, vin string, co
 
 func calc(args []string) error {
 	// -shipment-rows is calcCSV's, not a trip's.
-	tripArgs, _ := withoutFlag(args, "shipment-rows")
+	tripArgs, rows := withoutFlag(args, "shipment-rows")
 	req, opts, err := parseCalc(tripArgs, flag.ExitOnError)
 	if err != nil {
 		return err
+	}
+	if rows && opts.csv == "" {
+		return errors.New("-shipment-rows goes with -csv (a row per shipment of each trip)")
 	}
 	if opts.rfms != "" {
 		fmt.Fprintln(os.Stderr, opts.rfms)
@@ -501,18 +650,23 @@ func ints(s string) ([]int, error) {
 }
 
 // byCountry reads "DK=1,DE=0.9".
-func byCountry(s string) (map[string]float64, error) {
-	if strings.TrimSpace(s) == "" {
-		return nil, nil
+// byCountry reads a list by country (countryValues, no bare values): a
+// country given twice adds up where sum (km: a tachograph's DE, PL, DE
+// again), else is refused (a share, a rate).
+func byCountry(s string, sum bool) (map[string]float64, error) {
+	vals, err := countryValues(s, sum) // the lists that add up are counts (km)
+	if err != nil || vals == nil {
+		return nil, err
 	}
 	out := map[string]float64{}
-	for _, kv := range strings.Split(s, ",") {
-		k, v, ok := strings.Cut(kv, "=")
-		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
-		if !ok || err != nil {
-			return nil, fmt.Errorf("%q is not COUNTRY=number", kv)
+	for _, cv := range vals {
+		if cv.cc == "" {
+			return nil, fmt.Errorf("%q: %v is not COUNTRY=number", s, cv.v)
 		}
-		out[strings.ToUpper(strings.TrimSpace(k))] = f
+		if _, twice := out[cv.cc]; twice && !sum {
+			return nil, fmt.Errorf("%q: %s given twice", s, cv.cc)
+		}
+		out[cv.cc] += cv.v
 	}
 	return out, nil
 }
@@ -895,7 +1049,11 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		writeJSON(w, http.StatusOK, map[string]any{"places": ps})
 	})
 	mux.HandleFunc("POST /v1/carbon-cost/batch", func(w http.ResponseWriter, r *http.Request) {
-		var req BatchRequest
+		// Each trip is read on its own: one whose JSON is wrong has its
+		// error, and doesn't fail the others.
+		var req struct {
+			Trips []json.RawMessage `json:"trips"`
+		}
 		if !readJSON(w, r, &req) {
 			return
 		}
@@ -903,9 +1061,28 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("trips: give 1 to %d", MaxBatch)})
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), batchTime(w, len(req.Trips)))
+		trips, bad := make([]cost.Request, 0, len(req.Trips)), map[int]string{}
+		for i, raw := range req.Trips {
+			var t cost.Request
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.DisallowUnknownFields()
+			if err := dec.Decode(&t); err != nil {
+				bad[i] = "bad JSON: " + err.Error()
+				continue
+			}
+			trips = append(trips, t)
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), batchTime(w, len(trips)))
 		defer cancel()
-		writeJSON(w, http.StatusOK, BatchResponse{Results: priceAll(ctx, c.Calculate, req.Trips)})
+		got, out := priceAll(ctx, c.Calculate, trips), make([]BatchItem, len(req.Trips))
+		for i := range out {
+			if e, ok := bad[i]; ok {
+				out[i].Error = e
+				continue
+			}
+			out[i], got = got[0], got[1:]
+		}
+		writeJSON(w, http.StatusOK, BatchResponse{Results: out})
 	})
 	// A CSV of trips, as calc -csv takes it (but no flag that reads a
 	// file or names a server), priced and sent back with the results.
@@ -945,7 +1122,15 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		if !readJSON(w, r, &req) {
 			return
 		}
-		res, err := c.Calculate(r.Context(), req)
+		// Its time, half a minute a shipment (each asks Sootcase for its
+		// route), at least a minute, and the answer written in it: past
+		// the server's write timeout the client got an empty reply (276
+		// shipments, 29 November 2026).
+		d := tripTime(len(req.Shipments))
+		ctx, cancel := context.WithTimeout(r.Context(), d)
+		defer cancel()
+		http.NewResponseController(w).SetWriteDeadline(time.Now().Add(d + time.Minute))
+		res, err := c.Calculate(ctx, req)
 		if err != nil {
 			// Bad input (ours, or Sootcase refusing the request itself) is
 			// the caller's; Sootcase failing, limiting or refusing this
@@ -954,6 +1139,9 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 			var he *sootcase.HTTPError
 			var fe *sootcase.Failed
 			switch {
+			case ctx.Err() == context.DeadlineExceeded && r.Context().Err() == nil:
+				status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute)%s", d,
+					map[bool]string{true: ": give fewer shipments", false: ": Sootcase may be slow, try again later"}[len(req.Shipments) > 1])
 			case errors.As(err, &he) && he.Status == http.StatusTooManyRequests:
 				status = http.StatusServiceUnavailable
 			case errors.As(err, &he) && !he.CallerError():
@@ -972,6 +1160,9 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 	}
 	return recovered(mux), nil
 }
+
+// tripTime is the time one trip of n shipments may take to price.
+var tripTime = func(n int) time.Duration { return max(time.Minute, time.Duration(n)*30*time.Second) }
 
 // recovered answers a request that fails by a bug with a 500 saying so,
 // and logs it, not by dropping the connection.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
+	"flag"
 	"io"
 	"math"
 	"net/http"
@@ -109,6 +110,19 @@ func TestCalcCSVShipmentRows(t *testing.T) {
 	}
 	if err := calc([]string{"-csv", f, "-shipment-rows"}); err != nil {
 		t.Fatal(err)
+	}
+	// Without -csv it does nothing: refused (it was ignored), and calc -h
+	// names it.
+	if err := calc([]string{"-shipment-rows", "-country-km", "DE=100"}); err == nil || !strings.Contains(err.Error(), "goes with -csv") {
+		t.Errorf("-shipment-rows without -csv: %v", err)
+	}
+	var help strings.Builder
+	parseCalcWith(nil, flag.ContinueOnError, func(fs *flag.FlagSet) { fs.SetOutput(&help); fs.PrintDefaults() })
+	if !strings.Contains(help.String(), "-shipment-rows") {
+		t.Error("calc -h has no -shipment-rows")
+	}
+	if calcFlagNames()["shipment-rows"] {
+		t.Error("a CSV row may set -shipment-rows")
 	}
 }
 

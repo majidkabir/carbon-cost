@@ -1155,12 +1155,6 @@
    "what": "Olympia Odos: Τιμές διοδίων (Internet Archive copy of 20251217)"
   },
   {
-   "id": "gr-neaodos-20240302",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240302075109id_/https://www.neaodos.gr/highways/tolls/",
-   "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20240302)"
-  },
-  {
    "id": "gr-neaodos-20241208",
    "table": "archived",
    "url": "https://web.archive.org/web/20241208194044id_/https://www.neaodos.gr/highways/tolls/",
@@ -1177,12 +1171,6 @@
    "table": "archived",
    "url": "https://web.archive.org/web/20251123021248id_/https://www.neaodos.gr/highways/tolls/",
    "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20251123)"
-  },
-  {
-   "id": "gr-kentriki-20240526",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240526150208id_/https://www.kentrikiodos.gr/highways/toll-fees/",
-   "what": "Kentriki Odos: Διόδια Τέλη (Internet Archive copy of 20240526)"
   },
   {
    "id": "gr-kentriki-20241110",
@@ -1498,6 +1486,13 @@
    "table": "ch-2025-01-01",
    "url": "https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2024/150/20251001/de/pdf-a/fedlex-data-admin-ch-eli-cc-2024-150-20251001-de-pdf-a.pdf",
    "what": "Schwerverkehrsabgabeverordnung (SVAV, SR 641.811), consolidated as of 1 October 2025"
+  },
+  {
+   "id": "ch-svag-2026-10-02",
+   "table": "ch-2025-01-01",
+   "url": "https://www.parlament.ch/centers/eparl/curia/2025/20250058/Schlussabstimmungstext%201%20NS%20D.pdf",
+   "what": "Schwerverkehrsabgabegesetz (SVAG), Änderung vom 2. Oktober 2026: the text of the final vote (Art. 8b: the reduced tariff of battery-electric and hydrogen trucks from 2029 to 2035, 100 percent in 2029 and 2030)",
+   "expect": ["%PDF"]
   },
   {
    "id": "li-svav-2024-452",

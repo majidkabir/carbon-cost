@@ -202,12 +202,30 @@ func TestTripDays(t *testing.T) {
 		{"SE out and back in", se, Request{Time: "08:00"}, [][2]float64{{0, 100}, {1200, 1300}}, 2},
 		{"EE within 24 h", ee, Request{Time: "20:00"}, [][2]float64{{0, 700}}, 1},
 		{"EE over 24 h", ee, Request{Time: "20:00"}, [][2]float64{{0, 1800}}, 2},
-		{"LV: day not known", lv, Request{Time: "20:00"}, [][2]float64{{0, 1800}}, 1},
+		// LV's table doesn't say whether its day is a calendar day or 24
+		// hours: the fewest, by 24 hours (and days_unknown).
+		{"LV: day not known", lv, Request{Time: "20:00"}, [][2]float64{{0, 1800}}, 2},
 	} {
 		req := tc.req
 		req.spans = map[string][][2]float64{tc.ds.Country: tc.spans}
 		if got, note := tripDaysOf(t, tc.ds, req, date); got != tc.want {
 			t.Errorf("%s: %d days, want %d (%s)", tc.name, got, tc.want, note)
+		}
+	}
+	// LV's day not known: unknown where calendar days are more than 24-hour
+	// periods (20:00 to 04:00 the next day: one period, two days), not where
+	// they are the same.
+	for _, c := range []struct {
+		at      string
+		unknown bool
+	}{{"20:00", true}, {"08:00", false}, {"", true}} { // no time: other departures make more calendar days
+		sp := [][2]float64{{0, 600}}
+		if c.at == "" {
+			sp = [][2]float64{{200, 800}}
+		}
+		p := newPricer(Request{Time: c.at, spans: map[string][][2]float64{"LV": sp}}, date, &Response{}, nil)
+		if _, note, unknown := p.tripDaysORCT(lv, networkOf(lv).perDay, "LV"); unknown != c.unknown {
+			t.Errorf("LV at %s: unknown %v, want %v (%s)", c.at, unknown, c.unknown, note)
 		}
 	}
 }
@@ -220,7 +238,7 @@ func tripDaysOf(t *testing.T, ds *tariffs.Dataset, req Request, date time.Time) 
 		t.Fatalf("%s: no time-based charge", ds.File)
 	}
 	p := newPricer(req, date, &Response{}, nil)
-	days, note := p.tripDaysORCT(ds, nw.perDay, ds.Country)
+	days, note, _ := p.tripDaysORCT(ds, nw.perDay, ds.Country)
 	return len(days), note
 }
 
@@ -306,5 +324,94 @@ func TestNorwayRush(t *testing.T) {
 	got, notes := run("2026-11-05", "", "highest", false)
 	if got != 100 || !slices.ContainsFunc(notes, func(n string) bool { return strings.Contains(n, "Give a departure time") }) {
 		t.Errorf("without a time: %.0f NOK, want 100 and a note: %v", got, notes)
+	}
+}
+
+// A country entered later in the trip: with no time, the days leaving at
+// 00:00, and days_unknown when another departure makes another count (each
+// minute's, so a day of 25 hours too); bans in the country make it unknown,
+// bans elsewhere don't; with no route positions, days_unknown even with
+// time.
+func TestDaysEnteredLater(t *testing.T) {
+	date := time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC)
+	se, ok := all(t).Find("SE", date)
+	if !ok {
+		t.Fatal("SE")
+	}
+	nw := networkOf(se)
+	for _, c := range []struct {
+		name    string
+		req     Request
+		spans   [][2]float64
+		days    int
+		unknown bool
+	}{
+		{"no time, entered at 300 km", Request{}, [][2]float64{{300, 940}}, 1, true},
+		{"no time, with rests", Request{DriverRest: true}, [][2]float64{{300, 940}}, 2, true},
+		{"no time, 30 km on the day of 25 hours", Request{Date: "2026-10-25"}, [][2]float64{{300, 330}}, 1, true},
+		{"at 15:00", Request{Time: "15:00"}, [][2]float64{{300, 940}}, 2, false},
+		{"no positions, with time", Request{Time: "08:00"}, nil, 1, true},
+	} {
+		req := c.req
+		req.spans = map[string][][2]float64{"SE": c.spans}
+		day := date
+		if req.Date != "" {
+			day, _ = time.Parse(time.DateOnly, req.Date)
+		}
+		p := newPricer(req, day, &Response{}, nil)
+		days, note, unknown := p.tripDaysORCT(se, nw.perDay, "SE")
+		if len(days) != c.days || unknown != c.unknown {
+			t.Errorf("%s: %d days, unknown %v; want %d, %v (%s)", c.name, len(days), unknown, c.days, c.unknown, note)
+		}
+		if c.req.Time != "" && strings.Contains(note, "give time") {
+			t.Errorf("%s: the note asks for time, which is given: %s", c.name, note)
+		}
+	}
+}
+
+// Bans and days: a ban in the country may lengthen its stretch (unknown);
+// one elsewhere moves its passages alike, which a 24-hour count doesn't
+// feel, unless it lies between two of its stretches.
+func TestDaysAndBans(t *testing.T) {
+	date := time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC)
+	lt, ok := all(t).Find("LT", date)
+	if !ok {
+		t.Fatal("LT")
+	}
+	nw := networkOf(lt)
+	for _, c := range []struct {
+		ban     string
+		unknown bool
+		spans   map[string][][2]float64
+	}{{"", false, nil}, {"PL", false, nil}, {"LT", true, nil},
+		// Vilnius - Warsaw - Vilnius: a wait in Poland lies between LT's stretches.
+		{"PL", true, map[string][][2]float64{"LT": {{0, 170}, {1070, 1240}}, "PL": {{170, 1070}}}}} {
+		out := &Response{}
+		if c.ban != "" {
+			out.Bans = []BanHit{{Country: c.ban}}
+		}
+		sp := c.spans
+		if sp == nil {
+			sp = map[string][][2]float64{"LT": {{300, 500}}}
+		}
+		p := newPricer(Request{spans: sp}, date, out, nil)
+		if _, note, unknown := p.tripDaysORCT(lt, nw.perDay, "LT"); unknown != c.unknown {
+			t.Errorf("ban in %q: unknown %v, want %v (%s)", c.ban, unknown, c.unknown, note)
+		}
+	}
+}
+
+// A CO2 price on diesel whose table ended before the trip's day is missing
+// as "ended", timed or not, however far in the country is entered
+// (lapsed prices the table's last day at noon; untimed km are at noon of
+// the trip's day).
+func TestLapsedFuelCO2(t *testing.T) {
+	day := time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC)
+	for _, at := range []string{"08:00", ""} {
+		req := Request{Time: at, origin: "CZ", spans: map[string][][2]float64{"CZ": {{0, 1700}}, "DE": {{1700, 1900}}}}
+		ms := lapsed(all(t), req, &Response{CountryKm: map[string]float64{"CZ": 1700, "DE": 200}}, &track{}, 300, day, nil)
+		if !slices.ContainsFunc(ms, func(m Missing) bool { return m.Area == "DE" && m.Charge == FuelCO2 && m.Reason == "ended" }) {
+			t.Errorf("time %q: %+v; want DE's CO2 price on diesel ended", at, ms)
+		}
 	}
 }

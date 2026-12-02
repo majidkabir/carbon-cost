@@ -153,6 +153,7 @@ def main(fetched, out):
         tb = {
             "country": "BA", "currency": "EUR", "valid_from": vf, "crossings": True,
             "osm_extract": d.get("osm3s", {}).get("timestamp_osm_base", "")[:10],
+            **({"not_priced": [f"stations not placed (no toll booth of their name in OpenStreetMap), so not priced: {', '.join(missing)}"]} if missing else {}),
             "name": "A1 motorway tolls (Federation of Bosnia and Herzegovina)",
             "law": (law + ": per direction from each toll station to each other, class III (two or three axles) and IV (four or more), excluding 17% VAT, "
                     "converted at the convertible mark's fixed 1.95583 KM per euro. Stations at JP Autoceste FBiH's OSM toll booths"

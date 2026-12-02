@@ -454,6 +454,13 @@ def write_tr(out, date, until, osm, absent, derived, bs, url, kgm, titles, unpla
         "closed_systems": systems,
         "rows": [],
     }
+    # What it leaves out (coverage: partial).
+    gone = [f"{n}: its tariff of that time wasn't archived, so it isn't priced" for sid, n in SYSTEMS if sid in absent]
+    gone += [f"the {n} bridge: its own tariff of that time wasn't archived, so it isn't priced alone" for sid, n in BRIDGE_LABELS if sid in absent and sid not in derived]
+    if unplaced:
+        gone.append(f"{len(unplaced)} stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station")
+    if gone:
+        tb["not_priced"] = gone
     if until:
         tb["valid_to"] = until
     os.makedirs(out, exist_ok=True)

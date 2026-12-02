@@ -97,6 +97,10 @@ type Table struct {
 	// OSMExtract is the date of the OpenStreetMap extract the table's
 	// stations or sections were placed from, where they were.
 	OSMExtract string `json:"osm_extract,omitempty"`
+	// NotPriced says what of the scheme the table leaves out (stations no
+	// source places, an operator's prices not archived): the dataset's
+	// coverage is then partial, with each as a reason.
+	NotPriced []string `json:"not_priced,omitempty"`
 	// File is the table's file in data/.
 	File        string `json:"-"`
 	Vehicles    string `json:"vehicles"`
@@ -107,11 +111,12 @@ type Table struct {
 	PerTonneKm      bool `json:"per_tonne_km,omitempty"`
 	MaxChargeableKg int  `json:"max_chargeable_kg,omitempty"`
 	// PerDay tables charge their rates per day of use, whatever the km
-	// (time-based vignettes): a trip is priced at one day's charge.
+	// (time-based vignettes): a trip is priced for each day it is there.
 	PerDay bool `json:"per_day,omitempty"`
 	// Day is what a day of a PerDay charge is: "calendar" (00:00 to
 	// 24:00) or "24h" (24 hours from when it starts); "" not known, so a
-	// trip is priced at one day.
+	// trip is priced by 24 hours (the fewest), days_unknown where calendar
+	// days are more.
 	Day string `json:"day,omitempty"`
 	// MotorAxles tables count the axles of the motor vehicle alone (the
 	// truck or tractor), not of the combination: rows' axle bounds apply
@@ -220,8 +225,10 @@ type TollPoint struct {
 	// station by the time of day, instead of Rate.
 	Schedule string `json:"schedule,omitempty"`
 	// FreeHours: from and to (HH:MM, both included) the station charges
-	// nothing.
+	// nothing; FreeDates: days of the year (MM-DD) it charges nothing
+	// (Christmas Day).
 	FreeHours []string `json:"free_hours,omitempty"`
+	FreeDates []string `json:"free_dates,omitempty"`
 	// NightHours: from and to (HH:MM, both included) its classes charge
 	// their NightRate (NightETCRate by tag).
 	NightHours []string `json:"night_hours,omitempty"`
@@ -497,8 +504,10 @@ type Zone struct {
 	Weekdays []string `json:"weekdays,omitempty"`
 	Weekends []string `json:"weekends,omitempty"`
 	// NoCharge: days of the year (MM-DD, from and to, both included,
-	// wrapping past the year's end) when the zone charges nothing.
-	NoCharge []string `json:"no_charge,omitempty"`
+	// wrapping past the year's end) when the zone charges nothing;
+	// NoChargeDates: days besides (YYYY-MM-DD: a substitute bank holiday).
+	NoCharge      []string `json:"no_charge,omitempty"`
+	NoChargeDates []string `json:"no_charge_dates,omitempty"`
 	// Polygons: the zone's outer rings, [lon, lat] points; Holes: inner
 	// rings cut out of them.
 	Polygons [][][2]float64 `json:"polygons"`

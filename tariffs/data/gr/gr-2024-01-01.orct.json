@@ -47,7 +47,7 @@
   },
   {
    "id": "s5",
-   "title": "Aegean Motorway: Τιμές Διοδίων 2026",
+   "title": "Aegean Motorway: Τιμές Διοδίων 2024",
    "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"
   },
   {
@@ -1524,7 +1524,7 @@
  ],
  "extensions": {
   "io.github.majidkabir.carboncost": {
-   "osm_extract": "2026-11-26"
+   "osm_extract": "2026-11-28"
   }
  }
 }

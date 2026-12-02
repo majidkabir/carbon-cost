@@ -84,7 +84,9 @@ def split(name):
     return ("side" if side else "front"), NAMES.get(stem, stem)
 
 
-ATTIKI_URL = "https://www.naodos.gr/2025/arthro/nea-attiki-odos-timarithmiki-prosarmogi-diodion-telon-2026/"
+# The year's Attiki Odos article (a new one each year): sources.json's
+# gr-attiki, whose page gives the year (price_year).
+ATTIKI_URL = next(s["url"] for s in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sources.json"), encoding="utf-8"))["sources"] if s["id"] == "gr-attiki")
 
 
 def egnatia_attiki(eg, at):
@@ -120,6 +122,39 @@ def page(fetched, sid, year, absent):
     return re.sub(r"\s+", " ", " ".join(l for l in open(b, encoding="utf-8") if not l.startswith("# "))), "browser"
 
 
+# The pages that say from when their prices are in force: Olympia Odos
+# ("Όπως ισχύουν από 01/01/2026"), Aegean Motorway ("Έναρξη ισχύος του
+# τρέχοντος τιμοκαταλόγου 01 Ιανουαρίου 2026") and Attiki Odos
+# ("Τιμαριθμική προσαρμογή διοδίων τελών 2026").
+DATED = [("olympia", r"ισχύουν από \d{1,2}/\d{1,2}/(20\d\d)"), ("aegean", r"Έναρξη ισχύος του τρέχοντος τιμοκαταλόγου \d{1,2} \w+ (20\d\d)"),
+         ("attiki", r"(?:προσαρμογή διοδίων τελών|ανακοινώνει ότι το) (20\d\d)")]
+
+
+def price_year(fetched):
+    """The year of the current prices, as the dated pages say; stops when
+    they say different years (one has new prices, another not yet) or
+    none says one."""
+    said = {}
+    for sid, pattern in DATED:
+        p = os.path.join(fetched, f"gr-{sid}.html")
+        texts = [" ".join(cells(p))] if os.path.exists(p) else []
+        if sid == "attiki" and os.path.exists(os.path.join(BROWSER, "gr-attiki.txt")):
+            texts.append(" ".join(l for l in open(os.path.join(BROWSER, "gr-attiki.txt"), encoding="utf-8") if not l.startswith("# ")))
+        for t in texts:
+            if m := re.search(pattern, t):
+                said[sid] = m.group(1)
+                break
+    if len(set(said.values())) != 1:
+        sys.exit(f"Greece: the pages' years disagree or aren't read: {said}")
+    return next(iter(said.values()))
+
+
+def year_of(fetched):
+    """The year built: a past year's (year.txt), else the current pages'."""
+    p = os.path.join(fetched, "year.txt")
+    return open(p).read().strip() if os.path.exists(p) else price_year(fetched)
+
+
 def heading(a, b):
     return round(math.degrees(math.atan2((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1])) % 360, 1)
 
@@ -127,7 +162,7 @@ def heading(a, b):
 def main(fetched, out):
     # A past year's pages (tools/history/build_archived.py writes year.txt,
     # and absent.txt for pages it has no copy of).
-    year = open(os.path.join(fetched, "year.txt")).read().strip() if os.path.exists(os.path.join(fetched, "year.txt")) else "2026"
+    year = year_of(fetched)
     absent = set(open(os.path.join(fetched, "absent.txt")).read().split()) if os.path.exists(os.path.join(fetched, "absent.txt")) else set()
     booths, ways, booths_named, attiki = {}, [], {}, []
     for line in open(os.path.join(fetched, "gr-osm.geojsonseq"), encoding="utf-8"):
@@ -171,11 +206,18 @@ def main(fetched, out):
                 tp["heading"] = h
             tp.update(rate=0, classes=classes)
             points.append(tp)
+    # What the dataset leaves out (its coverage: partial).
+    not_priced = []
     for sid, operator in PAGES:
         if f"gr-{sid}" in absent:
             print(f"gr-{sid}: no copy of that year's page")
+            not_priced.append(f"{operator}: no copy of its {year} prices, so its stations aren't priced")
             continue
-        for name, c3, c4 in stations(os.path.join(fetched, f"gr-{sid}.html")):
+        rows = stations(os.path.join(fetched, f"gr-{sid}.html")) if os.path.exists(os.path.join(fetched, f"gr-{sid}.html")) else []
+        if not rows:
+            # (A bot check's page in its place: "One moment, please...", naodos.gr, 29 November 2026.)
+            sys.exit(f"gr-{sid}: no station read ({operator}'s page not fetched or not its prices)")
+        for name, c3, c4 in rows:
             add(name, c3, c4, operator)
     # Egnatia Odos: each line "Μετωπικά|Πλευρικά Διόδια <name>" and four prices.
     eg = page(fetched, "egnatia", year, absent)
@@ -225,17 +267,24 @@ def main(fetched, out):
                                    {"min_kg": 3501, "min_axles": 5, "rate": round(ax[5] / VAT, 4)}]})
     if missing:
         print("not in OpenStreetMap:", "; ".join(missing))
+        not_priced.append(f"{len(missing)} priced stations have no toll booth of their name in OpenStreetMap, so aren't priced: " + "; ".join(missing))
+    if not eg:
+        not_priced.append("Egnatia Odos: its prices weren't read")
+    if not at:
+        not_priced.append("Attiki Odos: its prices weren't read")
     tb = {
         "country": "GR", "currency": "EUR", "valid_from": f"{year}-01-01", "valid_to": f"{year}-12-31",
         "osm_extract": open(os.path.join(fetched, "gr-osm-timestamp.txt")).read().strip()[:10],
         "name": "Greek motorway tolls (open toll stations)",
         "law": "The concession agreements ratified by law (e.g. ν. 3559/2007 for Moreas), prices for " + year + " as published by each concession company: Olympia Odos, Nea Odos, Kentriki Odos, Moreas and Aegean Motorway, and the Rio–Antirrio bridge (Gefyra, by axles). Per passage of a front or side station, category 3 (over 2.20 m, two or three axles) and 4 (four or more axles), excluding 24% VAT. Within a toll zone a trip pays one station only, as the stations are placed. Stations placed with OpenStreetMap's toll booths." + egnatia_attiki(eg, at),
-        "sources": [{"title": "Olympia Odos: Τιμές διοδίων", "url": "https://www.olympiaodos.gr/Diodia-OLYMPIA-PASS/Times-diodion/"},
-                    {"title": "Nea Odos: Διόδια Τέλη", "url": "https://www.neaodos.gr/highways/tolls/"},
-                    {"title": "Kentriki Odos: Διόδια Τέλη", "url": "https://www.kentrikiodos.gr/highways/toll-fees/"},
-                    {"title": "Moreas: Διόδια", "url": "https://www.moreas.com.gr/leitourgia/diodia"},
-                    {"title": "Aegean Motorway: Τιμές Διοδίων 2026", "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"},
-                    {"title": "Gefyra: Τιμές Διοδίων (Rio–Antirrio bridge)", "url": "https://www.gefyra.gr/prices/Times-Diodion/"},
+        # The operators' pages it read (not one of that year there's no copy of).
+        "sources": [x for sid, x in (("olympia", {"title": "Olympia Odos: Τιμές διοδίων", "url": "https://www.olympiaodos.gr/Diodia-OLYMPIA-PASS/Times-diodion/"}),
+                                     ("neaodos", {"title": "Nea Odos: Διόδια Τέλη", "url": "https://www.neaodos.gr/highways/tolls/"}),
+                                     ("kentriki", {"title": "Kentriki Odos: Διόδια Τέλη", "url": "https://www.kentrikiodos.gr/highways/toll-fees/"}),
+                                     ("moreas", {"title": "Moreas: Διόδια", "url": "https://www.moreas.com.gr/leitourgia/diodia"}),
+                                     ("aegean", {"title": f"Aegean Motorway: Τιμές Διοδίων {year}", "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"}))
+                    if f"gr-{sid}" not in absent]
+                   + [{"title": "Gefyra: Τιμές Διοδίων (Rio–Antirrio bridge)", "url": "https://www.gefyra.gr/prices/Times-Diodion/"},
                     {"title": "OpenStreetMap (Geofabrik extract), toll booths", "url": "https://download.geofabrik.de/europe/greece.html"}]
                    + ([{"title": "Νέα Εγνατία Οδός: Σταθμοί Διοδίων" + (" (read in Chrome: tools/tables/browser/gr-egnatia.txt)" if eg[1] == "browser" else ""), "url": "https://neodos.gr/stathmoi-diodion/"}] if eg else [])
                    + ([{"title": f"Νέα Αττική Οδός: Τιμαριθμική προσαρμογή διοδίων τελών {year}" + (" (read in Chrome: tools/tables/browser/gr-attiki.txt)" if at[1] == "browser" else ""), "url": ATTIKI_URL}] if at else []),
@@ -243,6 +292,7 @@ def main(fetched, out):
         "min_kg": 3501,
         "tolled_roads": "A1 (Metamorfosi–Kleidi), A8 (Elefsina–Patra–Pyrgos), A5 Ionia Odos, A7 (Korinthos–Kalamata, Lefktro–Sparti), E65" + (", A2 Egnatia Odos and its vertical axes" if eg else "") + (", Attiki Odos (A6, A62, A64)" if at else "") + ".",
         "point_match_km": 0.1,
+        **({"not_priced": not_priced} if not_priced else {}),
         "toll_points": points,
         "rows": [],
     }

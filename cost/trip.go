@@ -204,16 +204,17 @@ func checkTrip(r Request) error {
 		return fmt.Errorf("stops: give 2 to %d", MaxStops)
 	}
 	if len(r.Shipments) == 0 {
-		if !(r.CargoKg > 0 && r.CargoKg <= MaxKg) {
-			return fmt.Errorf("cargo_kg must be > 0 and at most %g (or give shipments)", MaxKg)
+		// From 1 kg: 5e-324 passed "> 0" and made eur_per_tkm +Inf, a 500.
+		if !(r.CargoKg >= 1 && r.CargoKg <= MaxKg) {
+			return fmt.Errorf("cargo_kg must be at least 1 and at most %g (or give shipments)", MaxKg)
 		}
 	} else if r.CargoKg != 0 {
 		return fmt.Errorf("give shipments or cargo_kg, not both")
 	}
 	ids := map[string]bool{}
 	for i, s := range r.shipments() {
-		if !(s.WeightKg > 0 && s.WeightKg <= MaxKg) {
-			return fmt.Errorf("shipments[%d].weight_kg must be > 0 and at most %g", i, MaxKg)
+		if !(s.WeightKg >= 1 && s.WeightKg <= MaxKg) {
+			return fmt.Errorf("shipments[%d].weight_kg must be at least 1 and at most %g", i, MaxKg)
 		}
 		if s.From < 0 || s.To <= s.From || s.To >= len(st) {
 			return fmt.Errorf("shipments[%d]: from and to must be stops (0-%d), from before to", i, len(st)-1)

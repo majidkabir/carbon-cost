@@ -80,6 +80,9 @@ jobs:
         with:
           push: true
           platforms: linux/amd64
+          # The image reports the version it is tagged with (a release run
+          # by hand may name another than RELEASE's).
+          build-args: VERSION=${{ env.VERSION }}
           tags: |
             ghcr.io/majidkabir/carbon-cost:${{ env.VERSION }}
             ghcr.io/majidkabir/carbon-cost:latest

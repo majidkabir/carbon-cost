@@ -17,6 +17,17 @@ import datetime, glob, json, os, re, shutil, sys
 STALE_DAYS = 14
 CAPTURE = re.compile(r"web\.archive\.org/web/\d{14}id_/")
 
+# A bot check's page in place of the source (Cloudflare's "Just a
+# moment...", "One moment, please..." with a reload after 5 s), answered
+# with 200: imt-ip.pt, naodos.gr, the Bosnian and Montenegrin motorways in
+# November 2026.
+BOT_TITLE = re.compile(rb"<title>\s*(?:Just a moment\.\.\.|One moment, please\.\.\.|Attention Required! \| Cloudflare)\s*</title>", re.I)
+
+
+def bot_page(body):
+    """Whether an answer is a bot check's page, not the source."""
+    return len(body) < 65536 and bool(BOT_TITLE.search(body[:8192]))
+
 
 def stale(entry, now):
     """Days since the copy was fetched, if it may be out of date."""
@@ -30,7 +41,9 @@ def stale(entry, now):
 
 def main(sources, out, prev, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    ids = {s["id"]: s["url"] for s in json.load(open(sources, encoding="utf-8"))["sources"]}
+    srcs = json.load(open(sources, encoding="utf-8"))["sources"]
+    ids = {s["id"]: s["url"] for s in srcs}
+    expect = {s["id"]: s.get("expect", []) for s in srcs}
     man = json.load(open(os.path.join(out, "manifest.json")))
     try:
         old = {f["file"]: f for f in json.load(open(os.path.join(prev, "manifest.json")))["files"]}
@@ -41,6 +54,10 @@ def main(sources, out, prev, now=None):
         if any(f.startswith(sid + ".") and v.get("status") == 200 for f, v in cur.items()):
             continue
         hit = [v for f, v in old.items() if f.startswith(sid + ".") and v.get("status") == 200 and v.get("url") == url]
+        # Not a copy without what the source expects, nor a bot check's
+        # page saved with 200: it would be kept run after run.
+        held = lambda f: (lambda b: all(x.encode() in b for x in expect.get(sid, [])) and not bot_page(b))(open(os.path.join(prev, f), "rb").read())
+        hit = [v for v in hit if os.path.exists(os.path.join(prev, v["file"])) and held(v["file"])]
         if not hit:
             continue
         for p in glob.glob(os.path.join(out, sid + ".*")):

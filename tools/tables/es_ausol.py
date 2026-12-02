@@ -68,7 +68,10 @@ def main(fetched, out):
     t = text(os.path.join(fetched, "es-op-ausol.html"))
     if "O.M. del Ministerio de Transporte y Movilidad Sostenible de fecha 18 de diciembre de 2025" not in t:
         sys.exit("Ausol: the tariffs' Orden Ministerial changed; check the page")
-    year = 2026
+    y = re.search(r"Tarifas temporada normal (20\d\d)", t)
+    if not y:
+        sys.exit("Ausol: the tariffs' year not read")
+    year = int(y.group(1))
     prices = {}
     for season in ("normal", "especial"):
         i = t.find(f"Tarifas temporada {season} {year}")

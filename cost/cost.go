@@ -177,7 +177,9 @@ type Request struct {
 	Path [][2]float64 `json:"path,omitempty"`
 	// CountryKm prices a trip with no route: the km driven in each country
 	// (or region, ISO 3166-2, where tolls differ by region), from a
-	// tachograph, say. Only charges by the km and by the day are priced;
+	// tachograph, say. Only charges by the km and by the day are priced (by
+	// the day for one day: the result lists the trip's other days as
+	// missing);
 	// tolls at stations and on sections need a route, and the result lists
 	// them as missing; bridges, tunnels, ferries and zones aren't priced
 	// (a note says so). Not with from, to, stops, shipments or path.
@@ -209,7 +211,9 @@ type Request struct {
 	Truck rates.Truck `json:"truck"`
 	// TolledShare is the share of each country's km on tolled roads:
 	// default the road classes read from OpenStreetMap where the tool has
-	// them (roads/data), else 1 (all of it). Give it to override.
+	// them (roads/data), else 1 (all of it). Give it to override. Keyed
+	// as country_km (DE, BE-BRU: upper case); an area the trip has no km
+	// in is noted.
 	TolledShare map[string]float64 `json:"tolled_share,omitempty"`
 	// ETC: the truck pays tolls by an electronic toll device or account
 	// agreement, for the operators' discounts and tag or account prices
@@ -222,10 +226,11 @@ type Request struct {
 	// MotorwayShare is the share of an area's tolled km on motorways,
 	// where its rates differ by road type (CZ, PL, BG, SK, HU, RO,
 	// Brussels). Default: on a route, OpenStreetMap's road classes along
-	// it; else the tariff's motorway_share (1; Brussels 0).
+	// it; else the tariff's motorway_share (1; Brussels 0). Keyed as
+	// country_km.
 	MotorwayShare map[string]float64 `json:"motorway_share,omitempty"`
 	// EnvZoneKm is km driven on tolled roads inside environmental zones,
-	// by country (Denmark charges a surcharge there).
+	// by country, keyed as country_km (Denmark charges a surcharge there).
 	EnvZoneKm map[string]float64 `json:"env_zone_km,omitempty"`
 	// EUAEurPerT is the EU ETS allowance price (EUR per t CO2e), for
 	// ferry crossings. 0: ferry ETS is not priced.
@@ -372,6 +377,10 @@ type Comparison struct {
 	TollEUR   float64 `json:"road_toll_eur"`
 	TotalEUR  float64 `json:"total_eur"`
 	CarbonEUR float64 `json:"carbon_eur"`
+	// Complete says whether both trucks' totals include every charge the
+	// trip meets: where not (missing), the savings count only those both
+	// include.
+	Complete bool `json:"complete"`
 	// SavingEUR is what this truck saves per trip against the requested
 	// one (negative: it costs more).
 	SavingEUR float64 `json:"saving_eur"`
@@ -379,7 +388,8 @@ type Comparison struct {
 	SavingPerYearEUR float64 `json:"saving_per_year_eur,omitempty"`
 	// EnergyEUR is its diesel or electricity, WithFuelEUR the charges and
 	// it (Response.WithFuelEUR), and SavingWithFuelEUR what it saves with
-	// the energy counted: null where either truck's energy has no price.
+	// the energy counted: null where either truck's energy isn't all
+	// priced.
 	EnergyEUR         float64  `json:"energy_eur,omitempty"`
 	WithFuelEUR       float64  `json:"with_fuel_eur,omitempty"`
 	SavingWithFuelEUR *float64 `json:"saving_with_fuel_eur"`
@@ -546,8 +556,14 @@ type Missing struct {
 	// request doesn't give; the notes name it), "unpriced" (the table
 	// has no price for this use, such as an entry and exit it doesn't
 	// pair; the notes say which), "needs_time" (it goes by the time of day,
-	// a congestion tax: give time) or "before_table" (its first rates here
-	// start on Starts, after the trip's day: an earlier price isn't here).
+	// a congestion tax: give time), "before_table" (its first rates here
+	// start on Starts, after the trip's day: an earlier price isn't here)
+	// or "days_unknown" (it is by the day, and its days can't be counted:
+	// given as country_km or with no route positions, priced at one day;
+	// with no time, priced leaving at 00:00 where another departure makes
+	// another count; or by a table that doesn't say whether its day is a
+	// calendar day or 24 hours, priced by 24 hours where calendar days are
+	// more).
 	Reason string `json:"reason"`
 	// Ended is the last day of the last rates here; Starts, for
 	// "before_table", the first day of the first.
@@ -568,6 +584,9 @@ func (m Missing) Message() string {
 	}
 	if m.Reason == "needs_time" {
 		return fmt.Sprintf("%s %s (%s): not priced, it goes by the time of day (give time)", m.Area, what, m.Name)
+	}
+	if m.Reason == "days_unknown" {
+		return fmt.Sprintf("%s %s (%s): priced for the days the notes say, but its days can't be counted here, so another number may be due (see the notes)", m.Area, what, m.Name)
 	}
 	if m.Reason == "before_table" {
 		return fmt.Sprintf("%s %s (%s): the rates here start on %s, after the trip's day, so it isn't priced", m.Area, what, m.Name, m.Starts)
@@ -903,8 +922,13 @@ func (c Calculator) trip(ctx context.Context, req *Request, vt string) (sootcase
 	for i, s := range ships {
 		pr := pair{s.From, s.To}
 		v, ok := done[pr]
-		if !ok && s.To == s.From+1 {
-			v, ok = [3]float64{res.Legs[s.From].DistanceKm, perT[s.From][0], perT[s.From][1]}, true
+		if !ok && (s.To == s.From+1 || stops[s.From] == stops[s.To]) {
+			// One leg, or round to where it was loaded (its own route is
+			// none): the truck's legs it rides.
+			for j := s.From; j < s.To; j++ {
+				v = [3]float64{v[0] + res.Legs[j].DistanceKm, v[1] + perT[j][0], v[2] + perT[j][1]}
+			}
+			ok = true
 		}
 		if !ok {
 			r, err := c.Sootcase.CalculateWith(ctx, sootcase.Shipment{ID: "shipment-" + s.ID, WeightKg: s.WeightKg, AddRoadLegs: &no,
@@ -1038,6 +1062,15 @@ func check(req Request) error {
 	}
 	if req.AvgSpeedKmh != 0 && (req.AvgSpeedKmh < 5 || req.AvgSpeedKmh > 130) {
 		return fmt.Errorf("avg_speed_kmh must be 5-130 (or 0 for the default)")
+	}
+	// Keyed as country_km is: "de" was taken for no country, quietly
+	// (29 November 2026).
+	for name, m := range map[string]map[string]float64{"tolled_share": req.TolledShare, "motorway_share": req.MotorwayShare, "env_zone_km": req.EnvZoneKm} {
+		for k := range m {
+			if !areaRE.MatchString(k) {
+				return fmt.Errorf("%s: %q is no ISO 3166-1 alpha-2 country or ISO 3166-2 region (upper case: DE, BE-BRU)", name, k)
+			}
+		}
 	}
 	for k, v := range req.TolledShare {
 		if v < 0 || v > 1 {
@@ -1183,6 +1216,17 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	for _, w := range res.Warnings {
 		out.Notes = append(out.Notes, "Sootcase: "+w)
 	}
+	// A share or zone km given for an area the trip has no km in.
+	for _, g := range []struct {
+		name string
+		m    map[string]float64
+	}{{"tolled_share", req.TolledShare}, {"motorway_share", req.MotorwayShare}, {"env_zone_km", req.EnvZoneKm}} {
+		for _, k := range sortedKeys(g.m) {
+			if out.CountryKm[k] == 0 && out.RegionKm[k] == 0 {
+				out.Notes = append(out.Notes, fmt.Sprintf("%s.%s: the trip has no km in %s, so it isn't used.", g.name, k, k))
+			}
+		}
+	}
 	if req.Time != "" {
 		if req.AvgSpeedKmh == 0 {
 			out.Provenance.Assumed = append(out.Provenance.Assumed, fmt.Sprintf("avg_speed_kmh: %d (station passage times)", DefaultAvgSpeedKmh))
@@ -1269,21 +1313,45 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 			// them (and before their tables, by lapsed); with no route,
 			// they can't be found.
 			if len(route.pts) < 2 && a.km >= 0.5 {
-				m := Missing{Area: a.code, Charge: RoadToll, Reason: "no_route"}
-				var first *tariffs.Dataset
+				// Each scheme (Albania's Llogara tunnel and A1; Bosnia and
+				// Herzegovina's Federation and Republika Srpska): in force,
+				// not yet (its first rates start later) or ended.
+				type scheme struct {
+					now         bool
+					first, last *tariffs.Dataset
+				}
+				var names []string
+				schemes := map[string]*scheme{}
+				day := date.Format(time.DateOnly)
 				for _, d := range set.All {
+					if d.Country != a.country || d.Kind != tariffs.Crossings {
+						continue
+					}
+					sc := schemes[d.Name]
+					if sc == nil {
+						sc = &scheme{}
+						schemes[d.Name], names = sc, append(names, d.Name)
+					}
 					switch {
-					case d.Country != a.country || d.Kind != tariffs.Crossings:
 					case d.Covers(date):
-						m.Name = d.Name
-					case d.ValidFrom > date.Format(time.DateOnly) && (first == nil || d.ValidFrom < first.ValidFrom):
-						first = d
+						sc.now = true
+					case d.ValidFrom > day:
+						if sc.first == nil || d.ValidFrom < sc.first.ValidFrom {
+							sc.first = d
+						}
+					case sc.last == nil || d.ValidTo > sc.last.ValidTo:
+						sc.last = d
 					}
 				}
-				if m.Name == "" && first != nil {
-					m.Reason, m.Name, m.Starts = "before_table", first.Name, first.ValidFrom
-				}
-				if m.Name != "" {
+				for _, name := range names {
+					m := Missing{Area: a.code, Charge: RoadToll, Name: name, Reason: "no_route"}
+					switch sc := schemes[name]; {
+					case sc.now:
+					case sc.last != nil:
+						m.Reason, m.Ended = "ended", sc.last.ValidTo
+					default:
+						m.Reason, m.Starts = "before_table", sc.first.ValidFrom
+					}
 					out.Missing = append(out.Missing, m)
 				}
 			}
@@ -1345,9 +1413,6 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 		if err := priceFerryUKETS(&out, res, fd, req, date, add); err != nil {
 			return Response{}, err
 		}
-	}
-	if hasFerry {
-		out.Missing = append(out.Missing, p.faresUnknown(res, fd, set)...)
 	}
 
 	// ETS2 on road fuel from 2028: on the share of the road km driven
@@ -1421,7 +1486,11 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	if err := p.priceZones(set, route); err != nil {
 		return Response{}, err
 	}
-	out.Missing = append(out.Missing, lapsed(set, req, &out, route, out.Trip.FuelL, date)...)
+	spans := p.fareSpans
+	out.Missing = append(out.Missing, lapsed(set, req, &out, route, out.Trip.FuelL, date, &spans)...)
+	if hasFerry {
+		out.Missing = append(out.Missing, p.faresUnknown(res, fd, set, route, spans)...)
+	}
 	out.Complete = len(out.Missing) == 0
 	for i := range out.Missing {
 		out.Missing[i].Text = out.Missing[i].Message()
@@ -1433,7 +1502,7 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 		out.Sources = []rates.Source{}
 	}
 	out.TotalEUR, out.CarbonEUR = round2(out.TotalEUR), round2(out.CarbonEUR)
-	fuelCost(&out, req, date)
+	fuelCost(&out, req, date, set)
 	electricityCost(&out, req, date)
 	if err := compare(&out, res, set, fd, req, date); err != nil {
 		return Response{}, err
@@ -1538,11 +1607,13 @@ func compare(out *Response, res sootcase.Result, set *tariffs.Set, fd *ferries.D
 		if err != nil {
 			return fmt.Errorf("compare co2_class %d: %w", cls, err)
 		}
-		c := Comparison{CO2Class: cls, TotalEUR: r.TotalEUR, CarbonEUR: r.CarbonEUR,
+		c := Comparison{CO2Class: cls, TotalEUR: r.TotalEUR, CarbonEUR: r.CarbonEUR, Complete: r.Complete && out.Complete,
 			SavingEUR: round2(out.TotalEUR - r.TotalEUR)}
 		if energyPriced(&r) {
 			c.EnergyEUR, c.WithFuelEUR = energyEUR(&r), r.WithFuelEUR
-			if energyPriced(out) {
+			// Every litre or kWh of both priced: one with none would count
+			// as free.
+			if energyComplete(&r) && energyComplete(out) {
 				v := round2(out.WithFuelEUR - r.WithFuelEUR)
 				c.SavingWithFuelEUR = &v
 				if req.TripsPerYear > 0 {
@@ -1684,11 +1755,13 @@ func ferryParts(res sootcase.Result, fd *ferries.Data, req Request) []ferryPart 
 	return out
 }
 
-// faresUnknown are the crossings the trip takes whose fares this tool has
-// no table for, in force or not (no fare table has stations at both of
-// their terminals), or whose table in force the route didn't match (its
-// ports off the route given).
-func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tariffs.Set) []Missing {
+// faresUnknown are the ferry parts of the trip with no fare: no ticket of
+// a fare table priced over them nor said missing (spans: the km along the
+// trip of those tickets, entry to exit). A part is a ticket's when they
+// overlap by half the shorter: a port out on the ferry line (Faaborg's,
+// 4.3 km), not two objects of one port (0 km) nor a ticket of another
+// ferry on the leg.
+func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tariffs.Set, route *track, spans [][2]float64) []Missing {
 	// A fare table's ports may be out on the ferry line, a few km from the
 	// terminal (Samsø Rederi's Hou, 5.8 km; Bornholmslinjen's Rønne, 3.9).
 	const portKm = 8
@@ -1702,30 +1775,202 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		}
 		return false
 	}
-	passed := func(t ferries.Point) bool {
-		return slices.ContainsFunc(pr.fareAt, func(q rates.Place) bool { return haversine(t.Lat, t.Lon, q.Lat, q.Lon) <= portKm })
+	// Each leg's start and end along the trip and its path km per km of
+	// Sootcase's (the parts' km are Sootcase's).
+	starts, ends := make([]float64, len(res.Legs)), make([]float64, len(res.Legs))
+	scale := make([]float64, len(res.Legs))
+	at := 0
+	for i, l := range res.Legs {
+		scale[i] = 1
+		if n := len(l.Path); n >= 2 && at+n <= len(route.cum) {
+			starts[i], ends[i] = route.cum[at], route.cum[at+n-1]
+			if km := ends[i] - starts[i]; l.DistanceKm > 0 && km > 0 {
+				scale[i] = km / l.DistanceKm
+			}
+		}
+		at += len(l.Path)
+	}
+	tickets := slices.DeleteFunc(slices.Clone(spans), func(s [2]float64) bool { return s[1]-s[0] < 0.3 })
+	overlaps := func(a, z float64, s [2]float64) bool {
+		o := math.Min(z, s[1]) - math.Max(a, s[0])
+		return o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0])
+	}
+	// What to check: Sootcase's ferry sections of a leg (its country
+	// sections mark each crossing), each placed where it is: a ferry part
+	// each where they come one for one, and one for each crossing where
+	// Sootcase gives the leg's ferry km as one part; a crossing of
+	// ferries/data keeps its part only where it lies on that section (its
+	// terminals' km along the route may fit another ferry's part better).
+	// With no sections: a part is placed by its crossing, or by the km of
+	// the parts before it where they hold road too (Sootcase's parts may be
+	// its ferries alone, the road not among them); else not placed.
+	type entry struct {
+		leg, k   int // the leg, and the crossing's place among its ferries
+		crossing *ferries.Crossing
+		km       float64 // Sootcase's
+		at       float64 // Sootcase's km on the leg, where known (for its country)
+		placed   bool
+		from     float64 // along the trip's path, where placed
+		long     float64
+	}
+	parts := ferryParts(res, fd, pr.req)
+	var es []entry
+	for li, l := range res.Legs {
+		var lp []ferryPart
+		for _, p := range parts {
+			if p.leg == li {
+				lp = append(lp, p)
+			}
+		}
+		var secs []sootcase.CountrySection
+		for _, cs := range l.CountrySections {
+			if cs.Ferry && cs.ToKm > cs.FromKm {
+				secs = append(secs, cs)
+			}
+		}
+		pathed := len(l.Path) >= 2
+		switch {
+		case pathed && len(secs) > 0 && len(lp) > 0:
+			for k, cs := range secs {
+				e := entry{leg: li, k: k, km: cs.ToKm - cs.FromKm, at: cs.FromKm, placed: true,
+					from: starts[li] + cs.FromKm*scale[li], long: (cs.ToKm - cs.FromKm) * scale[li]}
+				if len(secs) == len(lp) {
+					if c := lp[k].crossing; c != nil && math.Abs(starts[li]+lp[k].pos-e.from) <= math.Max(3, 0.5*e.long) {
+						e.crossing = c
+					}
+				}
+				es = append(es, e)
+			}
+		default:
+			var sum float64
+			road := false
+			for _, q := range l.Parts {
+				sum += q.DistanceKm
+				road = road || q.Kind != "ferry"
+			}
+			for k, p := range lp {
+				e := entry{leg: li, k: k, crossing: p.crossing, km: p.km, at: p.pos, long: p.km * scale[li]}
+				switch {
+				case !pathed:
+				case p.crossing != nil:
+					e.placed, e.from = true, starts[li]+p.pos
+					e.at = -1 // a path km, not Sootcase's
+				case road && l.DistanceKm > 0 && math.Abs(sum-l.DistanceKm) <= 0.1*l.DistanceKm:
+					e.placed, e.from = true, starts[li]+p.pos*scale[li]
+				}
+				es = append(es, e)
+			}
+		}
+	}
+	ticketed := make([]bool, len(es))
+	for i, e := range es {
+		if e.placed {
+			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(e.from, e.from+e.long, s) })
+		}
+	}
+	// Entries not placed (no sections, no crossing, no road parts): each
+	// leg's tickets over none of its placed entries, one each: first to
+	// those a ticket fits in (its ports may be out on the line, so it is
+	// shorter than its part, not longer), nearest lengths first; a ticket
+	// longer than its parts may take another it holds too. A leg has as
+	// many fares missing as it has parts more than tickets; in doubt (a
+	// ticket over two parts, shorter than both together) a fare is said
+	// missing, never taken as priced.
+	for li := range res.Legs {
+		var free [][2]float64
+		for _, s := range tickets {
+			if mid := (s[0] + s[1]) / 2; mid < starts[li] || mid > ends[li] {
+				continue
+			}
+			if !slices.ContainsFunc(es, func(e entry) bool { return e.leg == li && e.placed && overlaps(e.from, e.from+e.long, s) }) {
+				free = append(free, s)
+			}
+		}
+		type pair struct {
+			e, t int
+			out  bool // the ticket is longer than the part (by over a km)
+			d    float64
+		}
+		var pairs []pair
+		for i, e := range es {
+			if e.leg == li && !e.placed {
+				for t, s := range free {
+					n := s[1] - s[0]
+					pairs = append(pairs, pair{i, t, e.long < n-1, math.Abs(n - e.long)})
+				}
+			}
+		}
+		slices.SortStableFunc(pairs, func(x, y pair) int {
+			if x.out != y.out {
+				if x.out {
+					return 1
+				}
+				return -1
+			}
+			return cmp.Compare(x.d, y.d)
+		})
+		used := make([]float64, len(free))
+		for _, q := range pairs {
+			k, n := es[q.e].long, free[q.t][1]-free[q.t][0]
+			if ticketed[q.e] {
+				continue
+			}
+			if used[q.t] == 0 || used[q.t]+k <= n {
+				ticketed[q.e], used[q.t] = true, used[q.t]+k
+			}
+		}
 	}
 	var out []Missing
-	for _, p := range ferryParts(res, fd, pr.req) {
-		c := p.crossing
-		if c == nil {
+	for i, e := range es {
+		c := e.crossing
+		if ticketed[i] {
 			continue
 		}
-		known, inForce := false, false
+		l := res.Legs[e.leg]
+		if c == nil {
+			// A crossing ferries/data doesn't know (Sardinia's, Corsica's,
+			// the Baltic's), or one whose table has no fare for the truck.
+			m := Missing{Area: pr.req.origin, Charge: FerryFare, Reason: "no_table"}
+			for _, cs := range l.CountrySections {
+				if !cs.Ferry && e.at >= 0 && cs.FromKm <= e.at+0.5 {
+					m.Area = cs.Country
+				}
+			}
+			if l.Summary != nil && e.k < len(l.Summary.Ferries) {
+				m.Name = l.Summary.Ferries[e.k].Name
+			}
+			what := m.Name
+			if what == "" {
+				what = fmt.Sprintf("the crossing of %.0f km from %s", e.km, m.Area)
+			}
+			pr.note("Ferry: %s: no fare table here prices it for this truck, so its fare isn't priced.", what)
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+			continue
+		}
+		known, inForce, liable := false, false, false
 		for _, ds := range set.All {
 			if ferry := false; ds.Kind == tariffs.Crossings && ds.Ext("ferry", &ferry) && ferry && near(c.Terminals[0], ds) && near(c.Terminals[1], ds) {
 				known = true
-				inForce = inForce || ds.Covers(pr.date)
+				if ds.Covers(pr.date) {
+					inForce = true
+					ok, err := ds.Liable(pr.vehicle)
+					liable = liable || ok && err == nil
+				}
 			}
 		}
 		m := Missing{Area: c.Terminals[0].Country, Charge: FerryFare, Name: c.Name, Reason: "no_table"}
-		if known && inForce && !(passed(c.Terminals[0]) && passed(c.Terminals[1])) {
+		switch {
+		case known && inForce && liable:
 			// Its fare table's ports are off the route given (a path off
 			// the ferry line).
 			m.Reason = "unpriced"
 			pr.note("Ferry: %s: the route doesn't pass its fare table's ports, so the fare isn't priced; give the route along the ferry line.", c.Name)
-		} else if known {
-			continue
+		case known && inForce:
+			pr.note("Ferry: %s: its fare table has no fare for this truck, so the fare isn't priced.", c.Name)
+		default:
+			pr.note("Ferry: %s: no fare table here prices it for this truck, so its fare isn't priced.", c.Name)
 		}
 		if !slices.Contains(out, m) {
 			out = append(out, m)
@@ -1827,8 +2072,10 @@ func priceFerryETS(out *Response, res sootcase.Result, fd *ferries.Data, set *ta
 		if p.crossing == nil {
 			if req.FerryETSShare > 0 {
 				cover, coverBasis = req.FerryETSShare, fmt.Sprintf("%.0f%% of its emissions (ferry_ets_share)", req.FerryETSShare*100)
+				out.Notes = append(out.Notes, fmt.Sprintf("Ferry: the crossing isn't one this tool has ship data for, so it uses Sootcase's default ro-pax factor and counts %.0f%% of its emissions under the ETS, the ferry_ets_share given.", req.FerryETSShare*100))
+			} else {
+				out.Notes = append(out.Notes, "Ferry: the crossing isn't one this tool has ship data for, so it uses Sootcase's default ro-pax factor and counts all its emissions under the ETS (ships under 5,000 GT and island derogations aren't known for it; give ferry_ets_share for a voyage to or from a port outside the EU/EEA).")
 			}
-			out.Notes = append(out.Notes, "Ferry: the crossing isn't one this tool has ship data for, so it uses Sootcase's default ro-pax factor and counts all its emissions under the ETS (ships under 5,000 GT and island derogations aren't known for it; give ferry_ets_share for a voyage to or from a port outside the EU/EEA).")
 		} else {
 			c := p.crossing
 			section = c.Name
@@ -2144,7 +2391,7 @@ func opName(op string) string {
 // here yet, or a scheme whose first rates here start after the day. Each
 // such table, priced on its last (or first) day, says whether the route
 // would pay it.
-func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL float64, date time.Time) []Missing {
+func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL float64, date time.Time, spans *[][2]float64) []Missing {
 	var ms []Missing
 	for _, kind := range []string{tariffs.Crossings, tariffs.Zone, tariffs.FuelCO2} {
 		type gap struct {
@@ -2201,6 +2448,9 @@ func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL fl
 					m = Missing{Area: ds.Area(), Charge: charge, Name: ds.Name, Reason: "before_table", Starts: ds.ValidFrom}
 				}
 				ms = append(ms, m)
+				if spans != nil && charge == FerryFare {
+					*spans = append(*spans, p.fareSpans...)
+				}
 			}
 		}
 	}

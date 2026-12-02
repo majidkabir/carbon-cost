@@ -369,6 +369,82 @@ func TestFuelCost(t *testing.T) {
 	if r.Shipments[0].FuelEUR != f.EUR || r.Shipments[0].WithFuelEUR != r.WithFuelEUR {
 		t.Errorf("shipment %+v", r.Shipments[0])
 	}
+	// The price holds the CO2 tax of its own day: Sweden's, cut to 30
+	// November 2026, in November's bulletin, for a trip on 2 December at
+	// December's rate (in_price_eur was December's, 25.55 for 3.74).
+	se := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"SE": 300}}}}
+	reqSE := Request{CargoKg: 20000, Truck: truck40, DieselL: 90, FX: map[string]float64{"SEK": 11}}
+	dec, err := PriceWith(se, all(t), nil, reqSE, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bday, err := time.Parse(time.DateOnly, strings.TrimPrefix(dec.Fuel.ByCountry[0].Price, "Weekly Oil Bulletin "))
+	if err != nil || !bday.Before(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("Sweden's price %q", dec.Fuel.ByCountry[0].Price)
+	}
+	nov, err := PriceWith(se, all(t), nil, reqSE, bday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := func(r Response) (v float64) {
+		for _, l := range r.Lines {
+			if l.Charge == FuelCO2 {
+				v += l.AmountEUR
+			}
+		}
+		return round2(v)
+	}
+	if held := sum(nov); held == 0 || held >= sum(dec) || dec.Fuel.InPriceEUR != held {
+		t.Errorf("Sweden 2 December: in price %v, want %v (the bulletin's day; December's %v)", dec.Fuel.InPriceEUR, held, sum(dec))
+	}
+	// A country whose CO2 price on fuel has no table on the trip's day
+	// (Germany's 2027, not yet here): nothing taken out of the diesel
+	// price, which still holds 2026's (in_price_eur was 15.62, the CO2
+	// then counted nowhere).
+	de := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"DE": 300}}}}
+	jan, err := PriceWith(de, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 90}, time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if jan.Fuel == nil || jan.Fuel.InPriceEUR != 0 || sum(jan) != 0 {
+		t.Errorf("Germany 5 January 2027: in price %v, fuel_co2 lines %v", jan.Fuel, sum(jan))
+	}
+	// With Denmark's km beside: only Denmark's is taken out.
+	dk := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 150, CountryKm: map[string]float64{"DK": 150}}}}
+	dede := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"DE": 150, "DK": 150}}}}
+	d27 := time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC)
+	alone, err := PriceWith(dk, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 45}, d27)
+	if err != nil {
+		t.Fatal(err)
+	}
+	both, err := PriceWith(dede, all(t), nil, Request{CargoKg: 20000, Truck: truck40, DieselL: 90}, d27)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alone.Fuel.InPriceEUR == 0 || both.Fuel.InPriceEUR != alone.Fuel.InPriceEUR {
+		t.Errorf("DE and DK, 5 January 2027: in price %v, Denmark's alone %v", both.Fuel.InPriceEUR, alone.Fuel.InPriceEUR)
+	}
+	// The bulletin's day is the trip's, the trip runs past midnight into a
+	// day of another rate: the price holds its own day's (Slovenia's 30.85
+	// EUR/t on 23 March 2026, 0 from 24 March; it gave 4.12 at 12:00 and
+	// 2.25 at 23:00).
+	si := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 140, CountryKm: map[string]float64{"SI": 140}, CountrySections: []sootcase.CountrySection{{Country: "SI", FromKm: 0, ToKm: 140}}}}}
+	var held []float64
+	for _, at := range []string{"12:00", "23:00"} {
+		req := Request{CargoKg: 20000, Truck: truck40, DieselL: 50, Time: at}
+		req.spans, req.origin = map[string][][2]float64{"SI": {{0, 140}}}, "SI" // as priceRoute sets them from the borders
+		r, err := PriceWith(si, all(t), nil, req, time.Date(2026, 3, 23, 0, 0, 0, 0, time.UTC))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(r.Fuel.ByCountry[0].Price, "2026-03-23") {
+			t.Fatalf("Slovenia's price %q", r.Fuel.ByCountry[0].Price)
+		}
+		held = append(held, r.Fuel.InPriceEUR)
+	}
+	if held[0] == 0 || held[0] != held[1] {
+		t.Errorf("Slovenia 23 March, 12:00 and 23:00: in price %v", held)
+	}
 	// The truck's own prices: one for all, Poland's over it.
 	req.DieselEURPerL, req.DieselEURPerLByCountry = 1.5, map[string]float64{"PL": 1.2}
 	r, _ = PriceWith(res, all(t), nil, req, day)
@@ -487,5 +563,26 @@ func TestCostShareByLoadingMetres(t *testing.T) {
 	req.CostShareBy = "volume"
 	if err := check(req); err == nil {
 		t.Error("cost_share_by volume: want an error")
+	}
+}
+
+// A shipment unloaded where it was loaded (carried round S0 -> S1 -> S0)
+// rides the truck's legs: its distance and emissions are theirs, not its
+// own route's (none, from a place to itself).
+func TestShipmentRoundItsStart(t *testing.T) {
+	var calls []sootcase.Shipment
+	var mu sync.Mutex
+	fake := fakeLegs(t, &calls, &mu)
+	defer fake.Close()
+	c := Calculator{Sootcase: sootcase.Client{BaseURL: fake.URL}, Tariffs: all(t)}
+	s0, s1 := sootcase.Location{Code: "S0"}, sootcase.Location{Code: "S1"}
+	r, err := c.Calculate(context.Background(), Request{Date: "2026-11-03", Truck: truck40, Stops: []sootcase.Location{s0, s1, s0},
+		Shipments: []Shipment{{ID: "A", WeightKg: 10000, To: 2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 10 t x 200 km at 0.08 kg per tkm.
+	if len(r.Shipments) != 1 || r.Shipments[0].DistanceKm != 200 || r.Shipments[0].TKm != 2000 || math.Abs(r.Shipments[0].TTWKg-160) > 0.01 || math.Abs(r.TTWKg-160) > 0.01 {
+		t.Errorf("shipment %+v, trip TTW %v", r.Shipments, r.TTWKg)
 	}
 }

@@ -399,7 +399,7 @@ class Ways(osmium.SimpleHandler):
         self.ref_km, self.class_km = Counter(), Counter()
         # segments (Bulgaria): the main roads' ways, for the toll segments
         # to be found on (bgseg.Network), and whether each is a motorway.
-        self.bg, self.bg_mw = None, []
+        self.bg, self.bg_mw, self.bg_law_mw = None, [], set()
 
     def way(self, w):
         tags = {t.k: t.v for t in w.tags}
@@ -491,9 +491,12 @@ class Ways(osmium.SimpleHandler):
         ow = tags.get("oneway")
         oneway = -1 if ow == "-1" else 0 if ow == "no" else 1 if ow in ("yes", "1", "true") or roundabout or tags.get("highway") == "motorway" else 0
         self.bg.add(refs, roundabout, oneway, [n.ref for n in w.nodes], coords, tags)
-        # A motorway by its ref; or by its highway, but not a class I or II
-        # road built as one (tolled only along its segments).
-        self.bg_mw.append(any(re.match(r"^A\W?\d", r) for r in refs) or (c == "mw" and not any(re.fullmatch(r"\d{1,2}", r) for r in refs)))
+        # A motorway the law lists (A-1 to A-6) by its ref; or a motorway
+        # way with no ref at all. Not one built as a motorway with another
+        # ref (a class I road's, an E-road's alone: I-1 near Dimovo, 13.6
+        # km, 29 November 2026), tolled only along its segments.
+        norm = lambda r: re.sub(r"\W", "", r).upper()
+        self.bg_mw.append(any(norm(r) in self.bg_law_mw for r in refs) or (c == "mw" and not refs))
 
     def myto_way(self, w, c, coords, tags):
         refs = [r.strip() for r in (tags.get("ref") or "").split(";") if r.strip()]
@@ -943,7 +946,11 @@ def myto_finish(h, cc, law, dst):
     path = os.path.join(os.path.dirname(os.path.abspath(dst)), "cz-samples.json.gz")
     cz_myto.write_samples(h.samples, path, os.environ.get("OSM_EXTRACT", "")[:10] or None)
     print(cc, "samples for the next capture:", path, sum(cz_myto.count(list(ls.coords)) for *_, ls in h.samples), "points")
-    if h.myto is not None and unread > CHANGED_KM:
+    if h.myto is None:
+        # Every way of the law's roads would count, unchecked against the
+        # map (the 5% check needs it): the samples are what this run gives.
+        sys.exit(f"{cc}: no capture of the toll map ({cz_myto.CAPTURE}): take a reading of the samples written ({path}) with tools/roads/cz_myto.py; the data isn't written")
+    if unread > CHANGED_KM:
         sys.exit(f"{cc}: {unread:.0f} km of ways unread (changed since the toll map's reading), more than {CHANGED_KM}: take a new reading (tools/roads/cz_myto.py)")
     for (c, ref), v in sorted(h.ref_km.items(), key=lambda kv: -kv[1]):
         if v >= 0.5:
@@ -951,12 +958,11 @@ def myto_finish(h, cc, law, dst):
     law_km = {c: sum(r["km"] for r in law["sections"] if r["class"] == c) for c in ("mw", "nat")}
     off = [c for c in law_km if abs(h.class_km[c] - law_km[c]) > 0.05 * law_km[c]]
     print(cc, "tolled km by class (one carriageway):", {c: round(h.class_km[c], 1) for c in law_km}, "law:", {c: round(v, 1) for c, v in law_km.items()})
-    if h.myto is not None:
-        for cls, lon, lat, px in json.load(open(cz_myto.CAPTURE, encoding="utf-8")).get("unmatched", []):
-            print(cc, f"the map draws {cls} away from the sampled ways near {lat},{lon} ({px} pixels)")
-        if off:
-            sys.exit(f"{cc}: tolled km of {', '.join(off)} more than 5% off the law's")
-    cap = json.load(open(cz_myto.CAPTURE, encoding="utf-8")) if h.myto is not None else {}
+    for cls, lon, lat, px in json.load(open(cz_myto.CAPTURE, encoding="utf-8")).get("unmatched", []):
+        print(cc, f"the map draws {cls} away from the sampled ways near {lat},{lon} ({px} pixels)")
+    if off:
+        sys.exit(f"{cc}: tolled km of {', '.join(off)} more than 5% off the law's")
+    cap = json.load(open(cz_myto.CAPTURE, encoding="utf-8"))
     return law["source"].split(":")[0] + (f"; tolled stretches as the toll operator's map draws them ({cap['url']}, read {cap['date']})" if cap else "")
 
 
@@ -981,6 +987,9 @@ def bg_finish(h, cc, doc):
             placed[road] += m / 1000
     for road in sorted(wanted, key=int):
         print(cc, f"road {road:>2}: {placed[road]:6.1f} of {wanted[road]:6.1f} segment km placed" + (f", {missed[road]:.1f} not" if missed[road] else ""))
+        # Within the 2% in all, a road may still lose much (II-56: 16%).
+        if missed[road] > 0.1 * wanted[road] and missed[road] >= 2:
+            print(f"::warning::{cc}: road {road}: {missed[road]:.1f} of {wanted[road]:.1f} segment km not placed on its ways")
     listed = set(doc["roads"]["I"]) | set(doc["roads"]["II"])
     for road in sorted(listed ^ set(wanted), key=int):
         print(f"::warning::{cc}: road {road} is in " + ("the list of 2025 but has no segments of 2022" if road in listed else "the segments of 2022 but not the list of 2025"))
@@ -1105,11 +1114,14 @@ def main(cc, src, dst, areas=None):
         h.myto = cz_myto.load()
         h.myto_points = cz_myto.Points(h.myto) if h.myto is not None else None
         if h.myto is None:
-            print(f"::warning::{cc}: no capture of the toll map: every way of the law's roads counted")
+            print(f"::warning::{cc}: no capture of the toll map: the samples for one are written, not the data")
     bg = None
     if rule.get("segments"):
         bg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), rule["segments"]), encoding="utf-8"))
         h.bg = bgseg.Network()
+        h.bg_law_mw = {re.sub(r"\W", "", r).upper() for r in bg["roads"]["mw"]}
+        if not bg["roads"]["mw"] or not bg["segments_2022"]["rows"]:
+            sys.exit(f"{cc}: {rule['segments']} lists no motorways or no segments: the law's parse failed")
     h.tolled = list(TOLLED.get(cc, []))
     h.untolled_boxes = list(UNTOLLED.get(cc, []))
     h.mountain = list(MOUNTAIN.get(cc, []))

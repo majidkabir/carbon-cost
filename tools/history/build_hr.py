@@ -93,7 +93,10 @@ def main(fetched, out):
                  {"title": "Novi list: HAC's announcement of the ENC discounts from 1 July 2025", "url": NEWS}],
               "vehicles": cur["vehicles"], "min_kg": cur["min_kg"],
               "tolled_roads": "HAC's motorways (A1, A2, A3, A4, A5, A6, A7 Rupa, A10, A11); not Bina-Istra's Istrian Y (A8, A9).",
-              "closed_systems": systems}
+              "closed_systems": systems,
+              # What it leaves out (coverage: partial).
+              "not_priced": ["Bina-Istra's Istrian Y (A8, A9): its prices of that time weren't archived"]
+              + (["EURO IV's emission discount and the 30.43% post-paid discount of that time aren't modelled"] if "EURO IV's emission discount" in dnote else [])}
         path = os.path.join(out, f"hr-{start}.json")
         json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)
         print(path, start, end, len(systems), "systems")

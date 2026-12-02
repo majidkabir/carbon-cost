@@ -10,6 +10,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/majidkabir/carbon-cost/ferries"
 	"github.com/majidkabir/carbon-cost/rates"
 	"github.com/majidkabir/carbon-cost/sootcase"
+	"github.com/majidkabir/carbon-cost/tariffs"
 	"github.com/majidkabir/sootcase/pkg/borders"
 )
 
@@ -259,8 +261,10 @@ func TestCongestionNeedsTime(t *testing.T) {
 	if out.Complete || !slices.ContainsFunc(out.Missing, func(m Missing) bool { return m.Reason == "needs_time" }) {
 		t.Errorf("through Danvikstull without time: complete %v, missing %+v; want needs_time", out.Complete, out.Missing)
 	}
+	// (priceLeg has no route positions: the vignette's days are missing.)
+	needsTime := func(m Missing) bool { return m.Reason == "needs_time" }
 	timed := priceLeg(t, "SE", 1, path, Request{Time: "08:00", FX: map[string]float64{"SEK": 11}}, "2026-11-24")
-	if !timed.Complete {
+	if slices.ContainsFunc(timed.Missing, needsTime) {
 		t.Errorf("at 08:00: missing %+v", timed.Missing)
 	}
 	// No tax on a Sunday, nor in Göteborg in July: nothing to miss.
@@ -268,7 +272,7 @@ func TestCongestionNeedsTime(t *testing.T) {
 		day  string
 		path [][2]float64
 	}{{"2026-11-22", path}, {"2026-11-22", [][2]float64{{11.9423, 57.670}, {11.9423, 57.690}}}, {"2026-07-15", [][2]float64{{11.9423, 57.670}, {11.9423, 57.690}}}} {
-		if out := priceLeg(t, "SE", 2, c.path, Request{FX: map[string]float64{"SEK": 11}}, c.day); !out.Complete {
+		if out := priceLeg(t, "SE", 2, c.path, Request{FX: map[string]float64{"SEK": 11}}, c.day); slices.ContainsFunc(out.Missing, needsTime) {
 			t.Errorf("%s %v without time: missing %+v; want complete", c.day, c.path[0], out.Missing)
 		}
 	}
@@ -1062,8 +1066,9 @@ func TestEurovignetteOncePerDay(t *testing.T) {
 				tolls = append(tolls, fmt.Sprintf("%s %.2f %s", l.Country, l.Amount, l.Currency))
 			}
 		}
-		if len(tolls) != 1 || !out.Complete {
-			t.Errorf("%s %v: road tolls %v (complete %v); want one day's Eurovignette", c.date, c.km, tolls, out.Complete)
+		// Km by country: the day priced, the trip's other days missing.
+		if len(tolls) != 1 || len(out.Missing) != 1 || out.Missing[0].Reason != "days_unknown" {
+			t.Errorf("%s %v: road tolls %v (missing %+v); want one day's Eurovignette", c.date, c.km, tolls, out.Missing)
 		}
 	}
 	// Alone, each state still charges its day.
@@ -1294,7 +1299,9 @@ func TestTollsThatAreCrossings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(out.NoRates) > 0 || len(out.Missing) != 1 || out.Missing[0].Reason != "no_route" {
+		// Each scheme in force (AL: the Llogara tunnel and the A1; BA: the
+		// Federation's A1 and Republika Srpska's).
+		if len(out.NoRates) > 0 || len(out.Missing) == 0 || slices.ContainsFunc(out.Missing, func(m Missing) bool { return m.Reason != "no_route" }) {
 			t.Errorf("%s by country_km: no_rates %v, missing %+v", cc, out.NoRates, out.Missing)
 		}
 	}
@@ -1999,5 +2006,223 @@ func TestCesmeliKizkalesiFrom(t *testing.T) {
 		if (got > 0) != want {
 			t.Errorf("%s: TRY %.2f on Çeşmeli – Kızkalesi, want charged %v", date, got, want)
 		}
+	}
+}
+
+// Km by country have no passage times: a charge by the day is priced for
+// one day, the note says why, and the result lists the other days as
+// missing (it isn't complete), with time given or not.
+func TestCountryKmDaysUnknown(t *testing.T) {
+	for _, tm := range []string{"", "08:00"} {
+		out, err := Calculator{Tariffs: all(t)}.Calculate(context.Background(), Request{CountryKm: map[string]float64{"SE": 3200}, Date: "2026-10-01", Time: tm,
+			CargoKg: 10000, DieselL: 900, Truck: truck40, FX: map[string]float64{"SEK": 11.5}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		days := 0
+		for _, l := range out.Lines {
+			if l.Charge == RoadToll && l.Country == "SE" {
+				days += l.Days
+			}
+		}
+		var miss []string
+		for _, m := range out.Missing {
+			miss = append(miss, m.Area+" "+m.Reason)
+		}
+		note := strings.Join(out.Notes, " | ")
+		if days != 1 || out.Complete || !slices.Contains(miss, "SE days_unknown") || !strings.Contains(note, "km by country") || strings.Contains(note, "give time (the departure)") {
+			t.Errorf("time %q: %d day(s), complete %v, missing %v, notes %s", tm, days, out.Complete, miss, note)
+		}
+	}
+}
+
+// A route with no time: a charge by the day is priced for the fewest days
+// the trip can be there (over every departure time); where another makes
+// more, they are listed as missing.
+func TestDaysWithoutTime(t *testing.T) {
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var s sootcase.Shipment
+		json.NewDecoder(r.Body).Decode(&s)
+		path := [][2]float64{}
+		for i := 0; i <= 120; i++ {
+			path = append(path, [2]float64{11.97 + 0.069*float64(i), 57.71 + 0.084*float64(i)}) // Gothenburg to Kiruna, 1200 km
+		}
+		json.NewEncoder(w).Encode(sootcase.Result{TTWKg: 900, WTWKg: 1100, Legs: []sootcase.LegResult{{DistanceKm: 1200, DurationH: 17, TTWKg: 900, WTWKg: 1100,
+			CountryKm: map[string]float64{"SE": 1200}, Path: path}}})
+	}))
+	defer fake.Close()
+	bix, err := borders.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := Calculator{Sootcase: sootcase.Client{BaseURL: fake.URL}, Tariffs: all(t), Borders: bix}
+	r, err := c.Calculate(context.Background(), Request{From: sootcase.Location{Code: "SEGOT"}, To: sootcase.Location{Code: "SEKRN"}, Date: "2026-11-04",
+		CargoKg: 10000, Truck: truck40, DriverRest: true, FX: map[string]float64{"SEK": 11.5}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	days, unknown := 0, false
+	for _, l := range r.Lines {
+		if l.Charge == RoadToll && l.Country == "SE" {
+			days += l.Days
+		}
+	}
+	for _, m := range r.Missing {
+		unknown = unknown || m.Area == "SE" && m.Reason == "days_unknown"
+	}
+	if days < 2 || !unknown || r.Complete {
+		t.Errorf("%d day(s), days unknown %v, complete %v; want at least 2 and the rest missing; notes %v", days, unknown, r.Complete, r.Notes)
+	}
+}
+
+// Km by country in a country whose tolls are all its crossings': each
+// scheme in force is listed as missing, not only one.
+func TestCountryKmCrossingsAllMissing(t *testing.T) {
+	out, err := Calculator{Tariffs: all(t)}.Calculate(context.Background(), Request{CountryKm: map[string]float64{"AL": 300}, Date: "2026-11-26", CargoKg: 10000, DieselL: 100, Truck: truck40})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, m := range out.Missing {
+		if m.Area == "AL" && m.Reason == "no_route" {
+			names = append(names, m.Name)
+		}
+	}
+	if len(names) < 2 || !slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "Llogara") }) || !slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "Rruga e Kombit") }) {
+		t.Errorf("AL missing %v; want each scheme in force (Llogara, Rruga e Kombit)", names)
+	}
+}
+
+// Each crossing scheme is missing as it stands on the day: in force
+// (no_route), not yet (before_table, from its first table) or ended.
+func TestCountryKmCrossingsEachScheme(t *testing.T) {
+	for _, c := range []struct {
+		cc, day string
+		want    map[string]string // a word of the scheme's name: reason
+	}{
+		{"AL", "2026-11-05", map[string]string{"Llogara": "no_route", "Rruga e Kombit": "before_table"}},
+		{"AL", "2024-09-01", map[string]string{"Llogara": "before_table", "Rruga e Kombit": "before_table"}},
+		{"BA", "2024-09-01", map[string]string{"Federa": "no_route", "Srpska": "before_table"}},
+	} {
+		out, err := Calculator{Tariffs: all(t)}.Calculate(context.Background(), Request{CountryKm: map[string]float64{c.cc: 300}, Date: c.day, CargoKg: 10000, DieselL: 100, Truck: truck40})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, m := range out.Missing {
+			for w := range c.want {
+				if m.Area == c.cc && strings.Contains(m.Name, w) {
+					got[w] = m.Reason
+				}
+			}
+		}
+		if !maps.Equal(got, c.want) {
+			t.Errorf("%s on %s: %v; want %v (missing %+v)", c.cc, c.day, got, c.want, out.Missing)
+		}
+	}
+	// A scheme whose tables all ended: ended, on its last day (here
+	// Llogara's, made to end on 31 October 2026).
+	var cut []*tariffs.Dataset
+	for _, ds := range all(t).All {
+		if ds.Country == "AL" && strings.Contains(ds.Name, "Llogara") {
+			x := *ds
+			x.ValidTo = "2026-10-31"
+			ds = &x
+		}
+		cut = append(cut, ds)
+	}
+	out, err := Calculator{Tariffs: &tariffs.Set{All: cut}}.Calculate(context.Background(), Request{CountryKm: map[string]float64{"AL": 300}, Date: "2026-11-26", CargoKg: 10000, DieselL: 100, Truck: truck40})
+	if err != nil || !slices.ContainsFunc(out.Missing, func(m Missing) bool {
+		return strings.Contains(m.Name, "Llogara") && m.Reason == "ended" && m.Ended == "2026-10-31"
+	}) {
+		t.Errorf("AL, Llogara ended: %v %+v", err, out.Missing)
+	}
+}
+
+// Rates set for a year end with it, the newest too: a trip after gets
+// "ended", not the last year's (the sources say so: a calendar year's
+// tariff, recalculated or indexed each year, published for a year).
+func TestYearlyRatesEnd(t *testing.T) {
+	newest := map[string]*tariffs.Dataset{}
+	for _, ds := range all(t).All {
+		for _, scheme := range []string{"be-liefkenshoek-", "fuelco2-se-", "fuelco2-pt-", "nl-20", "es-ap53-", "es-ap68-", "fuelco2-de-", "fuelco2-at-", "fuelco2-dk-"} {
+			if strings.HasPrefix(filepath.Base(ds.File), scheme) && (newest[scheme] == nil || ds.ValidFrom > newest[scheme].ValidFrom) {
+				newest[scheme] = ds
+			}
+		}
+	}
+	for scheme, ds := range newest {
+		if ds.ValidTo == "" {
+			t.Errorf("%s: the newest (%s) has no end", scheme, ds.ValidFrom)
+		}
+	}
+	// Any scheme whose rates ran a calendar year before: its newest ends
+	// too, unless its law has no end (each named here, with why).
+	noEnd := map[string]string{
+		"cz":         "nařízení vlády 240/2014 as amended by 327/2025: no end date, runs until amended",
+		"fuelco2-is": "Act 129/2009 Art. 1 as amended by Act 100/2025: no end date",
+		"is":         "Act 100/2025 Art. 6: the rates from 2030, no end date",
+	}
+	byScheme := map[string][]*tariffs.Dataset{}
+	for _, ds := range all(t).All {
+		byScheme[ds.Scheme] = append(byScheme[ds.Scheme], ds)
+	}
+	for scheme, dss := range byScheme {
+		slices.SortFunc(dss, func(a, b *tariffs.Dataset) int { return strings.Compare(a.ValidFrom, b.ValidFrom) })
+		last := dss[len(dss)-1]
+		yearly := slices.ContainsFunc(dss[:len(dss)-1], func(d *tariffs.Dataset) bool {
+			return strings.HasSuffix(d.ValidFrom, "-01-01") && strings.HasSuffix(d.ValidTo, "-12-31") && d.ValidFrom[:4] == d.ValidTo[:4]
+		})
+		if _, ok := noEnd[scheme]; yearly && last.ValidTo == "" && !ok {
+			t.Errorf("%s: its rates ran a calendar year before, but the newest (%s) has no end", scheme, last.ValidFrom)
+		}
+	}
+}
+
+// A day that costs nothing (a zero-emission truck's HGV levy in Great
+// Britain, Latvia's vignette) isn't missing when its days can't be
+// counted (29 November 2026: "days_unknown", not complete).
+func TestDaysUnknownAtZero(t *testing.T) {
+	for _, cc := range []string{"GB", "LV"} {
+		for _, class := range []int{1, 5} {
+			tr := truck40
+			tr.CO2Class = class
+			out, err := Calculator{Tariffs: all(t)}.Calculate(context.Background(), Request{CountryKm: map[string]float64{cc: 200}, Date: "2026-11-03",
+				CargoKg: 10000, DieselL: 60, Truck: tr, FX: map[string]float64{"GBP": 0.87}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			paid := 0.0
+			for _, l := range out.Lines {
+				if l.Charge == RoadToll {
+					paid += l.AmountEUR
+				}
+			}
+			unknown := slices.ContainsFunc(out.Missing, func(m Missing) bool { return m.Reason == "days_unknown" })
+			if unknown != (paid > 0) || class == 1 && paid == 0 {
+				t.Errorf("%s class %d: road tolls EUR %v, missing %+v", cc, class, paid, out.Missing)
+			}
+		}
+	}
+}
+
+// tolled_share, motorway_share and env_zone_km are keyed as country_km:
+// lower case is refused, an area the trip has no km in is noted (29
+// November 2026: "de" and "XX" taken for nothing, the result complete).
+func TestShareKeys(t *testing.T) {
+	calc := Calculator{Tariffs: all(t)}
+	base := Request{CountryKm: map[string]float64{"DE": 100, "CZ": 100}, Date: "2026-11-03", CargoKg: 10000, DieselL: 60, Truck: truck40, FX: map[string]float64{"CZK": 24.3}}
+	for _, r := range []Request{{TolledShare: map[string]float64{"de": 0.5}}, {MotorwayShare: map[string]float64{"cz": 0.1}}, {EnvZoneKm: map[string]float64{"dk": 40}}} {
+		req := base
+		req.TolledShare, req.MotorwayShare, req.EnvZoneKm = r.TolledShare, r.MotorwayShare, r.EnvZoneKm
+		if _, err := calc.Calculate(context.Background(), req); err == nil || !strings.Contains(err.Error(), "upper case") {
+			t.Errorf("%+v: %v", r, err)
+		}
+	}
+	req := base
+	req.TolledShare = map[string]float64{"XX": 0.3}
+	out, err := calc.Calculate(context.Background(), req)
+	if err != nil || !hasNote(out, "tolled_share.XX: the trip has no km in XX") {
+		t.Errorf("XX: %v %v", err, out.Notes)
 	}
 }

@@ -117,14 +117,23 @@ def osm(path, areas):
     way(53, line(0, 2.435, dy=-0.10), highway="primary", ref="14")    # 14u3k670m
     way(54, line(2.435, 3.435, dy=-0.10), highway="primary", ref="14")  # 14u6k105m's first km, missing
     way(55, line(3.435, 4.772, dy=-0.10), highway="primary", ref="14")  # 14u6k105m
+    # ... then ways of its ref OSM has no relation for: 14u8k390m's
+    # (4.287 km), the road past annex 1's end, a spur, the road before its
+    # first section. Together they'd take road 14 farther from annex 1's
+    # 9.1 km than it is: none tolled.
+    way(88, line(4.772, 9.059, dy=-0.10), highway="primary", ref="14")  # 14u8k390m
+    way(89, line(9.059, 15, dy=-0.10), highway="primary", ref="14")     # past the annex's end
+    way(90, pts((1.0, -0.10), (1.0, -0.10 + 1 / 111.32)), highway="primary", ref="14")  # a spur
+    way(91, line(-3, 0, dy=-0.10), highway="primary", ref="14")        # before its first section
     # Road 57: 57u28k530m, a 90 m hole, 57u33k950m (missing in OSM's
     # relations, 0.593), an 83 m hole, 57u34k623m: all tolled.
     way(56, line(0, 2, dy=-0.12), highway="primary", ref="57")        # 57u28k530m
     way(57, line(2, 2.846, dy=-0.12), highway="primary", ref="57")    # 90 m + 57u33k950m + 83 m
     way(58, line(2.846, 4.846, dy=-0.12), highway="primary", ref="57")  # 57u34k623m
     # Road 83: a road of its ref leaving 83u45k322m (complete in its
-    # relation) at km 1 and back at km 4, 400 m off: not a hole in it, so
-    # not tolled where the road's sections are in OSM.
+    # relation) at km 1 and back at km 4, 400 m off: not a hole in it
+    # (run(False) leaves it out); by its ref it counts, the fixture's road
+    # being far short of annex 1's km.
     way(59, line(0, 6.501, dy=-0.14), highway="primary", ref="83")    # 83u45k322m
     way(60, pts(*LOOP), highway="primary", ref="83")                  # the old road beside it
     # ... and one beside 83u45k322m and 83u51k824m (both whole), km 5 to 8.
@@ -217,8 +226,10 @@ def run(by_ref):
 
 def main():
     sections = 7.824 + 6 + 6 + 2 + 2.96 + 8.872 + 6.927 + 4.271 + 2.788 + 4.772 + 4.846 + 6.501 + 2.973 + 2 * path_km([(x, y / 111.32) for x, y in BYPASS]) + 2.62 + 6.67 + 3.033 + 2 * 3.965  # roads 12, 14, 57, 83 (2), 5, 4 (both carriageways); road 32: 1.388 + 0.727 + 0.047 + 2.109; road 47: 2.767 + 1.002 + 5.103; road 38: 3.125 + 3.802; road 3: 2.248 + 1.768 + 1, the other carriageway 2.248, the gap 0.56; road 21: 2 x 1 + 2 x 2 + 2, its dual gap 2 x 3, the gap across the roundabout 2.96
-    # Road 83's old roads and road 5's: tolled by their ref only where OSM
-    # lacks the road's sections.
+    # By ref: the old roads of roads 83, 5, 27 and 4, their roads being
+    # far short of annex 1's km; not road 14's other ways, whose 14 km
+    # would take it farther from the annex's 9.1 than its 4.8 are (all or
+    # none: the rule's other way).
     old = lambda xy: path_km([(x, y / 111.32) for x, y in xy])
     loop = path_km(LOOP) + path_km(LOOP2) + 1 + old(OLD27) + old(OLD4)
     m3 = 8.006 + 3.5 + path_km([(x, y / 111.32) for x, y in FAR]) + 1.506  # M3's section and other carriageway

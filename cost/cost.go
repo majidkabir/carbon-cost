@@ -1775,48 +1775,102 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		}
 		return false
 	}
-	// Each leg's start along the trip and its path km per km of Sootcase's
-	// (the parts' km are Sootcase's).
-	starts := make([]float64, len(res.Legs))
+	// Each leg's start and end along the trip and its path km per km of
+	// Sootcase's (the parts' km are Sootcase's).
+	starts, ends := make([]float64, len(res.Legs)), make([]float64, len(res.Legs))
 	scale := make([]float64, len(res.Legs))
 	at := 0
 	for i, l := range res.Legs {
 		scale[i] = 1
 		if n := len(l.Path); n >= 2 && at+n <= len(route.cum) {
-			starts[i] = route.cum[at]
-			if km := route.cum[at+n-1] - route.cum[at]; l.DistanceKm > 0 && km > 0 {
+			starts[i], ends[i] = route.cum[at], route.cum[at+n-1]
+			if km := ends[i] - starts[i]; l.DistanceKm > 0 && km > 0 {
 				scale[i] = km / l.DistanceKm
 			}
 		}
 		at += len(l.Path)
 	}
-	ticketed := func(p ferryPart) bool {
-		if len(res.Legs[p.leg].Path) < 2 {
-			return false
+	tickets := slices.DeleteFunc(slices.Clone(spans), func(s [2]float64) bool { return s[1]-s[0] < 0.3 })
+	overlaps := func(a, z float64, s [2]float64) bool {
+		o := math.Min(z, s[1]) - math.Max(a, s[0])
+		return o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0])
+	}
+	// A part's place on the path: a crossing's, found by its terminals; else
+	// by the km of the parts before it, where Sootcase's parts are the whole
+	// leg (they may be its ferries alone, all at 0).
+	parts := ferryParts(res, fd, pr.req)
+	placed := make([]bool, len(parts))
+	from := make([]float64, len(parts))
+	for i, p := range parts {
+		l := res.Legs[p.leg]
+		var sum float64
+		for _, q := range l.Parts {
+			sum += q.DistanceKm
 		}
-		pos := p.pos // the crossing's boarding place on the path; else Sootcase's km
-		if p.crossing == nil {
-			pos *= scale[p.leg]
+		switch {
+		case len(l.Path) < 2:
+		case p.crossing != nil:
+			placed[i], from[i] = true, starts[p.leg]+p.pos
+		case l.DistanceKm > 0 && math.Abs(sum-l.DistanceKm) <= 0.1*l.DistanceKm:
+			placed[i], from[i] = true, starts[p.leg]+p.pos*scale[p.leg]
 		}
-		a := starts[p.leg] + pos
-		z := a + p.km*scale[p.leg]
-		for _, s := range spans {
-			if s[1]-s[0] < 0.3 {
+	}
+	ticketed := make([]bool, len(parts))
+	for i, p := range parts {
+		if placed[i] {
+			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(from[i], from[i]+p.km*scale[p.leg], s) })
+		}
+	}
+	// Parts not placed: each leg's tickets over none of its placed parts,
+	// one each, the nearest lengths first (a ticket between ports out on
+	// the line is shorter than its part), or one ticket over several parts
+	// it is longer than together (Vangsnes–Hella–Dragsvik): a leg has as
+	// many fares missing as it has parts more than tickets.
+	for li := range res.Legs {
+		var free [][2]float64
+		for _, s := range tickets {
+			if mid := (s[0] + s[1]) / 2; mid < starts[li] || mid > ends[li] {
 				continue
 			}
-			if o := math.Min(z, s[1]) - math.Max(a, s[0]); o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0]) {
-				return true
+			taken := false
+			for i, p := range parts {
+				taken = taken || p.leg == li && placed[i] && overlaps(from[i], from[i]+p.km*scale[li], s)
+			}
+			if !taken {
+				free = append(free, s)
 			}
 		}
-		return false
+		type pair struct {
+			part, t int
+			d       float64
+		}
+		var pairs []pair
+		for i, p := range parts {
+			if p.leg == li && !placed[i] {
+				for t, s := range free {
+					pairs = append(pairs, pair{i, t, math.Abs(s[1] - s[0] - p.km*scale[li])})
+				}
+			}
+		}
+		slices.SortStableFunc(pairs, func(x, y pair) int { return cmp.Compare(x.d, y.d) })
+		used := make([]float64, len(free))
+		for _, q := range pairs {
+			k, n := parts[q.part].km*scale[li], free[q.t][1]-free[q.t][0]
+			if ticketed[q.part] {
+				continue
+			}
+			if used[q.t] == 0 || used[q.t]+k <= n {
+				ticketed[q.part], used[q.t] = true, used[q.t]+k
+			}
+		}
 	}
 	var out []Missing
 	nth := map[int]int{}
-	for _, p := range ferryParts(res, fd, pr.req) {
+	for i, p := range parts {
 		c := p.crossing
 		k := nth[p.leg]
 		nth[p.leg]++
-		if ticketed(p) {
+		if ticketed[i] {
 			continue
 		}
 		l := res.Legs[p.leg]

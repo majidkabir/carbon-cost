@@ -4098,49 +4098,74 @@ func TestDanishFerries(t *testing.T) {
 	gl := [][2]float64{{9.40, 53.80}, {9.398622, 53.793962}, {9.39, 53.78}, {8.48, 53.33}, {8.455, 53.33}}
 	fares("past Glückstadt, then an unknown 1.8 km ferry", []sootcase.LegResult{part(gl, "road", 70.0, "ferry", 1.8)}, truck40, 0, 1)
 	// The invariant over every Danish crossing above as Sootcase's ferry
-	// part, for a truck and a van, on days in force, before and after:
-	// a fare line or a fare missing, not a line and "no_table"/"unpriced".
+	// part, for a truck, a van and long trucks, on days in force, before
+	// and after, with and without ferries/data, the leg the crossing alone
+	// or with road on both sides and its ferry the only part (as Sootcase
+	// gives its parts: fifth review, its fare was priced and no_table): a
+	// fare line or a fare missing, not a line and "no_table"/"unpriced",
+	// and one entry at most.
+	fdata, err := ferries.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range [][][2]float64{kalundborg, fynshav, nordby, tars, aarhus, ebeltoft, hou, aeroeskoebing, faaborg, soeby, marstal} {
-		km := 0.0
-		for i := 1; i < len(path); i++ {
-			km += haversine(path[i-1][1], path[i-1][0], path[i][1], path[i][0])
+		pathKm := func(p [][2]float64) float64 {
+			km := 0.0
+			for i := 1; i < len(p); i++ {
+				km += haversine(p[i-1][1], p[i-1][0], p[i][1], p[i][0])
+			}
+			return km
 		}
-		for _, tr := range []rates.Truck{truck40, van, length(18.75)} {
-			for _, day := range []time.Time{d26, d27, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), time.Date(2028, 6, 1, 0, 0, 0, 0, time.UTC)} {
-				r, err := Price(sootcase.Result{Legs: []sootcase.LegResult{part(path, "ferry", km)}}, all(t), Request{CargoKg: 1000, Truck: tr}, day)
-				if err != nil {
-					t.Fatal(err)
-				}
-				lines, unknown, other := 0, 0, 0
-				for _, l := range r.Lines {
-					if l.Charge == FerryFare {
-						lines++
+		km := pathKm(path)
+		road := append(append([][2]float64{{path[0][0] - 0.15, path[0][1]}}, path...), [2]float64{path[len(path)-1][0] + 0.15, path[len(path)-1][1]})
+		alone := part(path, "ferry", km)
+		withRoad := sootcase.LegResult{CountryKm: map[string]float64{"DK": pathKm(road)}, DistanceKm: pathKm(road), Path: road, Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: km, TTWKg: km}}}
+		for _, leg := range []sootcase.LegResult{alone, withRoad} {
+			for _, fd := range []*ferries.Data{nil, &fdata} {
+				for _, tr := range []rates.Truck{truck40, van, length(18.75), length(22), length(25.25)} {
+					for _, day := range []time.Time{d26, d27, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), time.Date(2028, 6, 1, 0, 0, 0, 0, time.UTC)} {
+						r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{leg}}, all(t), fd, Request{CargoKg: 1000, Truck: tr}, day)
+						if err != nil {
+							t.Fatal(err)
+						}
+						lines, unknown, other := 0, 0, 0
+						for _, l := range r.Lines {
+							if l.Charge == FerryFare {
+								lines++
+							}
+						}
+						for _, m := range r.Missing {
+							if m.Charge == FerryFare && (m.Reason == "no_table" || m.Reason == "unpriced") {
+								unknown++
+							} else if m.Charge == FerryFare {
+								other++
+							}
+						}
+						if lines+unknown+other == 0 || lines > 0 && unknown > 0 || unknown > 1 || hasNote(r, "doesn't pass its fare table's ports") {
+							t.Errorf("ferry %v (%d points, data %v), %d kg %g m, %s: %d fare lines, %d unknown, %d other missing: %+v", path[1], len(leg.Path), fd != nil, tr.MaxMassKg, tr.LengthM, day.Format(time.DateOnly), lines, unknown, other, r.Missing)
+						}
 					}
-				}
-				for _, m := range r.Missing {
-					if m.Charge == FerryFare && (m.Reason == "no_table" || m.Reason == "unpriced") {
-						unknown++
-					} else if m.Charge == FerryFare {
-						other++
-					}
-				}
-				if lines+unknown+other == 0 || lines > 0 && unknown > 0 {
-					t.Errorf("ferry %v, %d kg, %s: %d fare lines, %d unknown, %d other missing: %+v", path[1], tr.MaxMassKg, day.Format(time.DateOnly), lines, unknown, other, r.Missing)
 				}
 			}
 		}
 	}
+	// Two ferries on one leg as Sootcase gives them, its ferries the only
+	// parts: the unknown one missing, Svendborg–Ærøskøbing priced.
+	twoFerries := append(slices.Clone(other), aeroeskoebing...)
+	twoKm := 0.0
+	for i := 1; i < len(twoFerries); i++ {
+		twoKm += haversine(twoFerries[i-1][1], twoFerries[i-1][0], twoFerries[i][1], twoFerries[i][0])
+	}
+	fares("two ferries, the only parts", []sootcase.LegResult{{CountryKm: map[string]float64{"DK": twoKm}, DistanceKm: twoKm, Path: twoFerries,
+		Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: 17, TTWKg: 17}, {Kind: "ferry", DistanceKm: 21.7, TTWKg: 21.7}}}}, truck40, 1, 1)
 	// Świnoujście–Ystad (in ferries/data; POLSCA's Świnoujście points 19.6
 	// km out on the line, beyond the 8 km "known" reach): priced, and not
 	// also missing.
-	fd, err := ferries.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
+	fd := &fdata
 	swi := sootcase.LegResult{DistanceKm: 178, CountryKm: map[string]float64{"PL": 1, "SE": 1}, RouteParts: map[string]float64{"ferry": 176},
 		Path:  [][2]float64{{14.26, 53.895}, {14.256932, 53.899698}, {14.235081, 54.075278}, {13.796019, 55.396026}, {13.828656, 55.424858}, {13.83, 55.43}},
 		Parts: []sootcase.Part{{Kind: "road", DistanceKm: 1}, {Kind: "ferry", DistanceKm: 176, TTWKg: 500}, {Kind: "road", DistanceKm: 1}}}
-	r, err = PriceWith(sootcase.Result{Legs: []sootcase.LegResult{swi}}, all(t), &fd, Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"PLN": 4.25, "SEK": 11.5}}, d26)
+	r, err = PriceWith(sootcase.Result{Legs: []sootcase.LegResult{swi}}, all(t), fd, Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"PLN": 4.25, "SEK": 11.5}}, d26)
 	if err != nil {
 		t.Fatal(err)
 	}

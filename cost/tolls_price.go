@@ -1342,6 +1342,11 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 				span(u)
 				continue // reached after the table's last day: missing, "ended"
 			}
+			// Not priced here: said missing (unpriced) where the statement
+			// has an issue, so the ferry's part has its missing entry.
+			if slices.ContainsFunc(st.Issues, func(i orct.Issue) bool { return i.Code != "partial_coverage" && i.Code != "outside_validity" }) {
+				span(u)
+			}
 			group := p.groupOf(ds, ch)
 			if group == "" {
 				continue // the charge isn't for the truck's group: another is

@@ -117,6 +117,10 @@ line here, so the next change is checked for it.
   request kept at submit), not on the form edited since. They price
   without the form's validation and leave nothing behind for the next
   Calculate: the form takes a route picked only while it holds that trip.
-- A link or recent trip that can't be read leaves the form as it is.
+- A link or recent trip that can't be read leaves the form as it is
+  (all or nothing, its route file and pick too).
+- Only the latest request's answer is shown: an older one arriving last
+  changes nothing; a pick becomes the form's only when its price comes
+  back, for the trip the form still holds (route file and readings too).
 - A value a file filled is replaced by the next file's, never one typed;
   every string shown goes through T() and has its seven translations.

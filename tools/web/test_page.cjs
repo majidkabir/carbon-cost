@@ -469,6 +469,65 @@ async function reviewed() {
     const q = sent.at(-1);
     check(q.path === undefined && q.electricity_kwh === 300 && q.date === "2026-11-03T05:00:00.000Z" && q.route === "alt1" && q.to.code === "DEBER", "rFMS without positions, resent: " + JSON.stringify(q));
   }
+  { // fifth review: answers out of order, a failed pick, a link restore() can't take, cheapest
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 },
+      { id: "alt2", distance_km: 330, total_eur: 45, complete: true, diff_eur: -5 }];
+    const pending = [], sent = [];
+    const w = new JSDOM(html, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true, beforeParse(win) {
+      win.fetch = (u, o) => new Promise((res) => {
+        const q = o && o.body ? JSON.parse(o.body) : {};
+        if (String(u).endsWith("v1/carbon-cost")) sent.push(q);
+        const answer = (status, json) => res({ ok: status === 200, status, headers: { get: () => null }, json: async () => json, text: async () => "" });
+        if (String(u).endsWith("v1/carbon-cost")) pending.push({ q, answer }); else answer(200, {});
+      });
+      win.print = () => {};
+    } }).window;
+    const f = form(w);
+    const ok = (p, total) => p.answer(200, { ...RESULT, total_eur: total, route: p.q.route, routes });
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true; submit(w); await tick(); ok(pending.shift(), 50); await tick();
+    const [b1, b2] = [...w.document.querySelectorAll("#routelines button")];
+    b1.click(); b2.click(); await tick();
+    const [p1, p2] = pending.splice(0);
+    check(w.document.getElementById("go").disabled, "go disabled while requests are in flight");
+    ok(p2, 45); await tick();
+    check(!w.document.getElementById("go").disabled && w.eval("pickRoute") === "alt2", "the latest answer: " + w.eval("pickRoute"));
+    ok(p1, 40); await tick();
+    check(w.eval("last").total_eur === 45 && w.eval("pickRoute") === "alt2" && w.eval("lastNote.state.pick") === "alt2", "an older answer dropped: shown " + w.eval("last").total_eur + ", pick " + w.eval("pickRoute"));
+    // Price this route refused (the route gone): no pick left for Calculate.
+    w.eval("pickRoute = ''");
+    w.document.querySelector("#routelines button").click(); await tick();
+    pending.shift().answer(400, { error: 'route "alt1": this trip\'s routes are primary' }); await tick();
+    check(w.eval("pickRoute") === "", "a refused pick left: " + w.eval("pickRoute"));
+    // A link restore() can't take, and a recent trip: the form as it was.
+    const before = JSON.stringify(w.eval("state()"));
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify({ from: { v: "PLWAW" }, stops: 5 })); await tick();
+    check(JSON.stringify(w.eval("state()")) === before && !w.document.getElementById("error").hidden, "a link restore() fails on: " + JSON.stringify(w.eval("state()")).slice(0, 120));
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "x", s: { from: { v: "PLWAW" }, ships: [null] } }])); w.eval("fillRecent()");
+    const sel = w.document.getElementById("recent"); sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
+    check(JSON.stringify(w.eval("state()")) === before, "a recent trip restore() fails on: " + JSON.stringify(w.eval("state()")).slice(0, 120));
+    // A stale pick on a trip asking the cheapest: said so.
+    const s = JSON.parse(before); s.pick = "alt2"; s.route = "cheapest";
+    w.location.hash = "#trip=" + encodeURIComponent(JSON.stringify(s)); await tick();
+    pending.shift().answer(400, { error: 'route "alt2": this trip\'s routes are primary' }); await tick();
+    const retry = pending.shift();
+    check(retry && retry.q.route === "cheapest" && w.document.getElementById("flash").textContent.includes("the cheapest"), "stale pick, cheapest: " + (retry && retry.q.route) + " / " + w.document.getElementById("flash").textContent);
+    if (retry) ok(retry, 40);
+    await tick();
+  }
+  { // Remove route takes the pick; rFMS readings without positions count in sameTrip
+    const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];
+    const w = page((u) => u.endsWith("v1/carbon-cost") ? { json: { ...RESULT, routes } } : null), f = form(w);
+    const nopos = JSON.stringify({ vehicleStatusResponse: { vehicleStatuses: [
+      { vin: "V1", createdDateTime: "2026-11-03T05:00:00Z", totalElectricEnergyUsed: 0 }, { vin: "V1", createdDateTime: "2026-11-03T10:00:00Z", totalElectricEnergyUsed: 300000 }] } });
+    f("from").value = "DEHAM"; f("to").value = "DEBER"; f("routes").checked = true;
+    f("date").value = "2026-11-03"; f("date").dispatchEvent(new w.Event("input", { bubbles: true })); // typed: only the kWh are the file's
+    await load(w, [{ name: "n.json", text: async () => nopos }]);
+    submit(w); await tick();
+    w.document.getElementById("clearpath").click();
+    check(!w.eval("sameTrip(lastNote)"), "the rFMS readings removed: still the same trip");
+    w.document.querySelector("#routelines button").click(); await tick();
+    check(w.eval("pickRoute") === "", "a pick for a trip the form no longer holds: " + w.eval("pickRoute"));
+  }
   { // downloads with a BOM; the counter error translated
     const blobs = [];
     const w = page((u) => u.includes("/csv") ? { text: "order;from;to;error\nA-1;DEHAM;DEBER;\n" } : null);

@@ -92,7 +92,9 @@ line here, so the next change is checked for it.
 - What a table leaves out of its scheme (stations not placed, prices not
   archived) is in not_priced, so its coverage is partial.
 - check_lossless finds each value under its own class and object, not
-  only its amount.
+  only its amount, and under its own payment and time (night, season,
+  weekday, free days), area and Euro range; each kind of value a table
+  holds has a swap in test_lossless.py that it reports.
 - Dates a builder generates (substitute days) cover every year the table
   can be used in; a reminder to read a page again comes before a page
   kept past its tariff year stops, and on the yearly change's day

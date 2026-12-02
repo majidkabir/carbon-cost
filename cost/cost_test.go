@@ -4285,6 +4285,42 @@ func TestDanishFerries(t *testing.T) {
 			}
 		}
 	}
+	// Regression check of 0daca4bb: Esbjerg–Nordby after 300 km of road
+	// whose Sootcase km are 2% over the path's (the crossing kept on its
+	// section, placed by its terminals); and its ferry section split in
+	// two back to back (one crossing, one fare).
+	cumOf := func(p [][2]float64) float64 {
+		km := 0.0
+		for i := 1; i < len(p); i++ {
+			km += haversine(p[i-1][1], p[i-1][0], p[i][1], p[i][0])
+		}
+		return km
+	}
+	far := [][2]float64{{8.45, 58.17}, {8.45, 55.47}}
+	fanoe := append(append(slices.Clone(far), nordby[1:]...), [2]float64{3.70, 55.45})
+	roadKm, ferryKm := cumOf(far)+haversine(55.47, 8.45, nordby[1][1], nordby[1][0]), cumOf(nordby[1:3])
+	tailKm := cumOf(append(slices.Clone(nordby[2:]), [2]float64{3.70, 55.45})) * 0.98 // (Sootcase's 2% under the path's)
+	for _, split := range []bool{false, true} {
+		secs := []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: roadKm * 1.02}}
+		if split {
+			secs = append(secs, sootcase.CountrySection{Country: "DK", FromKm: roadKm * 1.02, ToKm: roadKm*1.02 + ferryKm/2, Ferry: true},
+				sootcase.CountrySection{Country: "", FromKm: roadKm*1.02 + ferryKm/2, ToKm: roadKm*1.02 + ferryKm, Ferry: true})
+		} else {
+			secs = append(secs, sootcase.CountrySection{Country: "DK", FromKm: roadKm * 1.02, ToKm: roadKm*1.02 + ferryKm, Ferry: true})
+		}
+		total := roadKm*1.02 + ferryKm + tailKm
+		secs = append(secs, sootcase.CountrySection{Country: "DK", FromKm: roadKm*1.02 + ferryKm, ToKm: total})
+		leg := sootcase.LegResult{DistanceKm: total, CountryKm: map[string]float64{"DK": total}, Path: fanoe, CountrySections: secs,
+			Parts: []sootcase.Part{{Kind: "ferry", DistanceKm: ferryKm, TTWKg: 5}}, RouteParts: map[string]float64{"ferry": ferryKm},
+			Summary: &sootcase.RouteSummary{Ferries: []sootcase.FerryUse{{Name: "Esbjerg–Nordby"}}}}
+		r, err := PriceWith(sootcase.Result{Legs: []sootcase.LegResult{leg}}, all(t), &fdata, Request{CargoKg: 1000, Truck: truck40}, d26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(r.Lines, func(l Line) bool { return l.Charge == FerryFare }) || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }) {
+			t.Errorf("Esbjerg-Nordby between 300 km drifting 2%% over and 2%% under (split %v): %+v", split, r.Missing)
+		}
+	}
 	// Halhjem–Sandvikvåg (Norway's table, a crossing ferries/data hasn't):
 	// priced in 2026; in 2027, its table ended, "ended" only, not also
 	// "no_table".

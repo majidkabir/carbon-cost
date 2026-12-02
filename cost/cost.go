@@ -1822,22 +1822,40 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 				lp = append(lp, p)
 			}
 		}
+		// (one crossing in two sections back to back, by flag or country:
+		// one)
 		var secs []sootcase.CountrySection
 		for _, cs := range l.CountrySections {
 			if cs.Ferry && cs.ToKm > cs.FromKm {
+				if n := len(secs); n > 0 && math.Abs(secs[n-1].ToKm-cs.FromKm) < 0.05 {
+					secs[n-1].ToKm = cs.ToKm
+					continue
+				}
 				secs = append(secs, cs)
 			}
 		}
 		pathed := len(l.Path) >= 2
 		switch {
 		case pathed && len(secs) > 0 && len(lp) > 0:
+			taken := map[*ferries.Crossing]bool{}
 			for k, cs := range secs {
 				e := entry{leg: li, k: k, km: cs.ToKm - cs.FromKm, at: cs.FromKm, placed: true,
 					from: starts[li] + cs.FromKm*scale[li], long: (cs.ToKm - cs.FromKm) * scale[li]}
-				if len(secs) == len(lp) {
-					if c := lp[k].crossing; c != nil && math.Abs(starts[li]+lp[k].pos-e.from) <= math.Max(3, 0.5*e.long) {
-						e.crossing = c
+				// A crossing found by its terminals whose place is this
+				// section's (within its half, 3 km, and 5% of the km before
+				// it: Sootcase's km and the path's drift apart along a long
+				// leg): placed there, by its terminals.
+				tol, best := math.Max(3, 0.5*e.long)+0.05*(e.from-starts[li]), -1
+				for j, p := range lp {
+					if c := p.crossing; c != nil && !taken[c] {
+						if d := math.Abs(starts[li] + p.pos - e.from); d <= tol && (best < 0 || d < math.Abs(starts[li]+lp[best].pos-e.from)) {
+							best = j
+						}
 					}
+				}
+				if best >= 0 {
+					e.crossing, e.from = lp[best].crossing, starts[li]+lp[best].pos
+					taken[e.crossing] = true
 				}
 				es = append(es, e)
 			}

@@ -20,6 +20,40 @@ def D(x):
     return Decimal(repr(x)) if isinstance(x, float) else Decimal(str(x))
 
 
+def plus_minute(hm):
+    """HH:MM a minute on: a table's last minute (06:00) as the ORCT hours' end."""
+    h, m = map(int, hm.split(":"))
+    m += 1
+    return f"{h + m // 60:02d}:{m % 60:02d}"
+
+
+def times_of_all(hs):
+    return [[h[0], plus_minute(h[1])] for h in hs]
+
+
+def times_of(h):
+    """A table's [from, to] hours (to the minute, inclusive) as ORCT times."""
+    return [[h[0], plus_minute(h[1])]]
+
+
+def matched(cands):
+    """Whether each key gets a value of its own among its candidates
+    (Hall's condition, by augmenting paths): columns of a table with equal
+    values may share candidates, but not all lean on one."""
+    owner = {}
+
+    def take(k, seen):
+        for c in cands[k]:
+            if c in seen:
+                continue
+            seen.add(c)
+            if c not in owner or take(owner[c], seen):
+                owner[c] = k
+                return True
+        return False
+    return all(take(k, set()) for k in cands)
+
+
 def rows_of(ch):
     return [dict(zip(ch["columns"], r)) for r in ch["rows"]]
 
@@ -73,9 +107,14 @@ def check(t, d):
             if x.get("entry") is None:
                 continue
             label = classes[x["vehicle_class"]].get("label")
-            variant = "etc" if x.get("user_class") else (x.get("time_class") or "")
+            variant = ("etc" if not x.get("time_class") else "etc@" + x["time_class"]) if x.get("user_class") else (x.get("time_class") or "")
             have.add((objects[x["entry"]]["name"], objects[x["exit"]]["name"], label, variant, D(x["amount"])))
-        night = [k for k, tc in tcs.items() if s.get("night_hours") and not tc.get("days") and (tc.get("times") or [[None]])[0][0] == s["night_hours"][0]]
+        night = [k for k, tc in tcs.items() if s.get("night_hours") and not tc.get("days") and tc.get("times") == times_of(s["night_hours"])]
+        # Free hours: nothing to pay then, on any trip of the system.
+        if s.get("free_hours") and not any(x.get("entry") is None and D(x["amount"]) == 0 and not x.get("user_class") and not x.get("vehicle_class")
+                                           and not tcs.get(x.get("time_class"), {}).get("days") and tcs.get(x.get("time_class"), {}).get("times") == times_of(s["free_hours"])
+                                           for x in (rows_of(ch) if ch else [])):
+            misses.append(f"system {s['name']}: free from {s['free_hours'][0]} to {s['free_hours'][1]} not kept")
         season = [k for k, tc in tcs.items() if s.get("season") and not tc.get("times") and tc.get("days") == [{"date_ranges": s["season"]}]]
         tables = [([""], s["prices"]), (["etc"], s.get("etc_prices") or {}), (night, s.get("night_prices") or {}), (season, s.get("season_prices") or {})]
         for tp in s.get("time_prices") or []:
@@ -129,29 +168,43 @@ def check(t, d):
         # season's on days, a rush hour's on days at hours.
         rows_j = point_all.get(f"pt{j}", [])
 
+        # A rush hour's: its hours where the table gives them, else a time
+        # class with neither days nor hours (hours the source hasn't).
+        rush = ("rush", json.dumps([list(h) for h in times_of_all(p["rush"]["hours"])]) if p.get("rush") else None)
+
         def kind(tc_id):
             tc = tcs.get(tc_id) or {}
             if not tc_id:
                 return ("plain",)
             if tc.get("times") and not tc.get("days"):
-                return ("hours", tc["times"][0][0])
-            return ("days",) if not tc.get("times") else ("rush",)
-        night = ("hours", (p.get("night_hours") or [None])[0])
+                return ("hours", json.dumps(tc["times"]))
+            if tc.get("times"):
+                return ("rush", json.dumps(tc["times"]))
+            return ("days",) if tc.get("days") else ("rush", None)
+        night = ("hours", json.dumps(times_of(p["night_hours"])) if p.get("night_hours") else None)
+        # A point priced by its rate alone: that price under no class, paid
+        # any way, at any time.
+        if not p.get("classes") and not p.get("class_rates") and not p.get("schedule") and not any(
+                a == D(p["rate"]) and cr is None and not uc and not tc for a, cr, uc, tc in rows_j):
+            misses.append(f"point {j} {p['name']}: its rate {p['rate']} not under no class at any time")
+        if p.get("peak_rate") and len(p.get("classes", [])) == 1 and not any(
+                a == D(p["peak_rate"]) and agrees(p["classes"][0], cr) and not uc and kind(tc) == rush for a, cr, uc, tc in rows_j):
+            misses.append(f"point {j} {p['name']}: peak rate {p['peak_rate']} not under its class at rush hours")
         for c in p.get("classes", []):
             for k, when, etc in (("rate", ("plain",), False), ("etc_rate", ("plain",), True), ("high_rate", ("days",), False),
                                  ("high_etc_rate", ("days",), True), ("night_rate", night, False), ("night_etc_rate", night, True)):
                 # (a 0 where the class pays 0 anyway needs no row of its own)
-                if c.get(k) is not None and not (D(c[k]) == 0 and D(c.get("rate") or 0) == 0) and not any(a == D(c[k]) and agrees(c, cr) and bool(uc) == etc and kind(tc) == when for a, cr, uc, tc in rows_j):
+                if c.get(k) is not None and not (k != "rate" and D(c[k]) == 0 and D(c.get("rate") or 0) == 0) and not any(a == D(c[k]) and agrees(c, cr) and bool(uc) == etc and kind(tc) == when for a, cr, uc, tc in rows_j):
                     misses.append(f"point {j} {p['name']}: {k} {c[k]} not under its class, payment and time")
         for c in p.get("class_rates", []):
-            if c.get("peak_rate") is not None and not (D(c["peak_rate"]) == 0 and D(c["rate"]) == 0) and not any(a == D(c["peak_rate"]) and (cr or {}) == c["criteria"] and kind(tc) == ("rush",) for a, cr, uc, tc in rows_j):
+            if c.get("peak_rate") is not None and not (D(c["peak_rate"]) == 0 and D(c["rate"]) == 0) and not any(a == D(c["peak_rate"]) and (cr or {}) == c["criteria"] and kind(tc) == rush for a, cr, uc, tc in rows_j):
                 misses.append(f"point {j} {p['name']}: class peak rate {c['peak_rate']} not under its criteria at rush hours")
-        if p.get("peak_rate") and not p.get("classes") and not any(a == D(p["peak_rate"]) and cr is None and kind(tc) == ("rush",) for a, cr, uc, tc in rows_j):
+        if p.get("peak_rate") and not p.get("classes") and not any(a == D(p["peak_rate"]) and cr is None and kind(tc) == rush for a, cr, uc, tc in rows_j):
             misses.append(f"point {j} {p['name']}: peak rate {p['peak_rate']} not under no class at rush hours")
         # Free hours and days: nothing to pay then, for every class.
-        if p.get("free_hours") and not any(a == 0 and cr is None and kind(tc) == ("hours", p["free_hours"][0]) for a, cr, uc, tc in rows_j):
+        if p.get("free_hours") and not any(a == 0 and cr is None and not uc and kind(tc) == ("hours", json.dumps(times_of(p["free_hours"]))) for a, cr, uc, tc in rows_j):
             misses.append(f"point {j} {p['name']}: free from {p['free_hours'][0]} not kept")
-        if p.get("free_dates") and not any(a == 0 and cr is None and (tcs.get(tc) or {}).get("days") == [{"dates": p["free_dates"]}] for a, cr, uc, tc in rows_j):
+        if p.get("free_dates") and not any(a == 0 and cr is None and not uc and (tcs.get(tc) or {}).get("days") == [{"dates": p["free_dates"]}] for a, cr, uc, tc in rows_j):
             misses.append(f"point {j} {p['name']}: free on {p['free_dates']} not kept")
         # A price for a class of vehicles (class_rates): under those criteria;
         # the point's own price under no class.
@@ -185,6 +238,10 @@ def check(t, d):
             got = sec_cls.get(("sec:" + s["id"], D(v)), set())
             col_cls[col] = col_cls[col] & got if col in col_cls else set(got)
     misses += [f"section column {c}: under no one class on every section" for c, got in col_cls.items() if not got]
+    # (each column a class of its own: columns equal on every section, EEV
+    # and Euro VI's, may share candidates, but not all lean on one)
+    if col_cls and all(col_cls.values()) and not matched({c: sorted(map(str, got)) for c, got in col_cls.items()}):
+        misses.append("section columns: no class of their own for each")
     # Per-km rates: by their key's parts (class/emission/area, class/tier);
     # an area's on that area, each part's value under the same criteria for
     # every rate that has it (an emission's Euro class, a class's axles).
@@ -197,7 +254,7 @@ def check(t, d):
         part_cls = {}
         for k, v in pk["rates"].items():
             parts = dict(zip(names, k.split("/")))
-            cand = [x for x in got if D(x["amount"]) == D(v) and ("area" not in parts or x["object"] == "area:" + parts["area"])]
+            cand = [x for x in got if D(x["amount"]) == D(v) and all(x["object"] == f"{n}:{parts[n]}" for n in ("area", "tier") if n in parts)]
             if not cand:
                 misses.append(f"per-km {pk['component']} {k} {v}: not on its area")
             for name, keys in proj.items():
@@ -207,6 +264,35 @@ def check(t, d):
                     key = (name, parts[name])
                     part_cls[key] = part_cls[key] & seen if key in part_cls else seen
         misses += [f"per-km {pk['component']} {n}={v}: its rates under no one class" for (n, v), seen in part_cls.items() if not seen]
+        # (and each value its own criteria: Euro 1's and 2's rates may be
+        # equal, but Euro 2 can't take Euro 1's class for all of them)
+        for n in proj:
+            cands = {v: sorted(seen) for (m, v), seen in part_cls.items() if m == n}
+            if cands and all(cands.values()) and not matched(cands):
+                misses.append(f"per-km {pk['component']}: its {n}s have no criteria of their own each")
+        # Each rate on one row with all its parts' criteria at once, where a
+        # part's criteria are known (one left, once those of the values with
+        # one are taken from the rest): R2 and Euro 2 together.
+        for n in proj:
+            keys = [key for key in part_cls if key[0] == n]
+            changed = True
+            while changed:
+                changed = False
+                for key in keys:
+                    if len(part_cls[key]) == 1:
+                        one = next(iter(part_cls[key]))
+                        for other in keys:
+                            if other != key and one in part_cls[other] and len(part_cls[other]) > 1:
+                                part_cls[other] = part_cls[other] - {one}
+                                changed = True
+        for k, v in pk["rates"].items():
+            parts = dict(zip(names, k.split("/")))
+            want = {n: next(iter(part_cls[(n, parts[n])])) for n in proj if n in parts and len(part_cls.get((n, parts[n]), ())) == 1}
+            ok = any(D(x["amount"]) == D(v) and all(x["object"] == f"{n}:{parts[n]}" for n in ("area", "tier") if n in parts) and
+                     all(json.dumps({q: (classes.get(x["vehicle_class"], {}).get("criteria") or {}).get(q) for q in proj[n]}, sort_keys=True) == w for n, w in want.items())
+                     for x in got)
+            if not ok:
+                misses.append(f"per-km {pk['component']} {k} {v}: on no row with all its criteria")
 
     # Zones and fuel.
     if "charge" in t:

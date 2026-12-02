@@ -666,6 +666,18 @@ def convert_points(b, t, systems, motor):
                     if c.get(key) and (tc or key == "etc_rate"):
                         rows.append({**base, "time_class": tc, "user_class": b.electronic() if etc else None,
                                      "priority": prio, "amount": dec(c[key])})
+            # The point's rush-hour price (C-16's Vallvidrera): its one
+            # class's then; for several classes it says nothing of theirs.
+            if p.get("peak_rate") and len(ids) == 1:
+                if p.get("rush"):
+                    tc = rush_class(b, p["rush"])
+                else:
+                    tc = b.time_class("rush-hours", defined=False, label="Rush hours",
+                                      note="The station charges more in rush hours; the hours aren't in the source table.")
+                    peak += 1
+                rows.append({"object": oid, "vehicle_class": ids[0], "time_class": tc, "amount": dec(p["peak_rate"])})
+            elif p.get("peak_rate"):
+                b.partial(oid, "its rush-hour price isn't converted: the table gives one price for several classes")
         else:
             # The point's price, and its prices for classes of vehicles
             # (class_rates: criteria, rate, peak_rate), which rank above it.

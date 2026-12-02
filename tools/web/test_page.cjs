@@ -617,6 +617,12 @@ async function reviewed() {
     sel.value = "0"; sel.dispatchEvent(new w.Event("change"));
     sel.value = "1"; sel.dispatchEvent(new w.Event("change"));
     check(f("date").value === "" && f("time").value === "", "a blank date after a dated trip: " + f("date").value + " " + f("time").value);
+    // A recent trip saved before blank dates were kept (no date key): the
+    // same trip priced again replaces it, not a second entry.
+    const old = w.eval("state()"); delete old.date; delete old.time;
+    w.localStorage.setItem("carbon-cost.trips", JSON.stringify([{ label: "old", s: old }]));
+    w.eval("remember(state())");
+    check(JSON.parse(w.localStorage.getItem("carbon-cost.trips")).length === 1, "an old recent trip twice: " + w.localStorage.getItem("carbon-cost.trips").slice(0, 200));
   }
   { // Remove route takes the pick; rFMS readings without positions count in sameTrip
     const routes = [{ id: "primary", chosen: true, distance_km: 300, total_eur: 50, complete: true, diff_eur: 0 }, { id: "alt1", distance_km: 320, total_eur: 40, complete: true, diff_eur: -10 }];

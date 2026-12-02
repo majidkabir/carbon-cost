@@ -852,8 +852,11 @@ function fillRecent() {
 function remember(s = state()) {
   const names = [s.from, ...s.stops, s.to].map((p) => p.v.replace(/\s*\([A-Z0-9]{3,5}\)$/, "").split(",")[0]);
   const label = s.country_km ? T("Km by country") + ": " + s.country_km : names.join(" → ") + (s.back ? ` → ${T("back")}` : "");
-  const json = JSON.stringify(s);
-  const trips = store.get("trips", []).filter((t) => JSON.stringify(t.s) !== json);
+  // The same trip once, whichever page saved it (one before blank dates
+  // and times were kept had no date or time key for them).
+  const same = (x) => { const y = { ...x }; delete y.date; delete y.time; return JSON.stringify([y, x.date ?? "", x.time ?? ""]); };
+  const json = same(s);
+  const trips = store.get("trips", []).filter((t) => same(t.s) !== json);
   trips.unshift({ label: `${label} (${s.date || T("today")})` + (s.pick ? " · " + (s.pick === "primary" ? T("Sootcase's route") : s.pick) : ""), s });
   store.set("trips", trips.slice(0, 10));
   fillRecent();

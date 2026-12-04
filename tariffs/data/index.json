@@ -2014,7 +2014,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "7bbaad9f7909e31c20a56c8d5ec0243f84c52552dcd3f2a8729901f742609a0b",
+   "sha256": "7f488fbe489298e1f6a05e6271a0ad3ace12efd810abc53f38c98a92a25f79af",
    "coverage": "complete"
   },
   {
@@ -2025,7 +2025,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "cf71228c620b1b1c8c1a811fe245c0b0a309afb68b7de7d4a69a4c08905b3f66",
+   "sha256": "72648afdcaca3d8bf2976e2c781b1a7d710c788bdc5aac2a0e2292094b776669",
    "coverage": "complete"
   },
   {

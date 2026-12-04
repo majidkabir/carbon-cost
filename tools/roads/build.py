@@ -1048,7 +1048,7 @@ def main_network(cc, src, dst):
 def main(cc, src, dst, areas=None):
     if cc == "DK":
         import dkseg
-        return dkseg.build(src, dst, os.path.join(os.path.dirname(os.path.abspath(__file__)), "dk-network.json.gz"))
+        return dkseg.build(src, dst, os.path.join(os.path.dirname(os.path.abspath(__file__)), "dk-network.json.gz"), areas)
     if cc in NETWORK:
         return main_network(cc, src, dst)
     rule = RULES[cc]

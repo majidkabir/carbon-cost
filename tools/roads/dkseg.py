@@ -24,7 +24,14 @@ direction), each counts only when driven from its start to its end
 ("seg_dir"). A
 route is so charged the segment it drives, not its twin.
 
-Usage: OSM_EXTRACT=... python3 build.py DK roads.osm.pbf out/dk.json.gz
+Where the road authority's line of a segment is known (Vejdirektoratet's
+map of the segmentation, linked from the toll operator's EETS Annex A;
+dk_official.py fetches it), that line is used, matched to the annex by
+its road code, ends and length (official_line), with OpenStreetMap's
+ways found for the segment that run beside it (a dual road's two
+carriageways); the ways off it and straight lines are left out.
+
+Usage: OSM_EXTRACT=... python3 build.py DK roads.osm.pbf out/dk.json.gz [official.geojson]
 (build.py calls build(); roads.osm.pbf: the extract's highway ways).
 """
 import gzip, heapq, json, math, os, sys
@@ -33,6 +40,10 @@ from collections import defaultdict
 SNAP_M, NEAR = 40, 6
 OFF_M, OFF = 60, 0.25
 STRAIGHT, LOST = 0.9, 0.02
+# The official line of a segment: its ends within END_M of the annex's,
+# its length within max(LEN_M, LEN × the listed); a way of OpenStreetMap's
+# kept beside it within ALONG_M (a dual road's carriageways).
+END_M, LEN_M, LEN, ALONG_M = 20, 3, 0.01, 60
 TRIES = 2
 CELL = 0.002  # degrees, the snapping grid
 SIMPLIFY_M = 5
@@ -185,15 +196,71 @@ def place_group(g, group):
     return {i: (ls, any(st != placed[i][0] and e & placed[i][1] for st, e in placed.values())) for i, ls in out.items()}
 
 
+def load_official(path):
+    """The road authority's segment lines (Vejdirektoratet's map of the
+    segmentation, which the toll operator's EETS Annex A points to): a
+    GeoJSON FeatureCollection with each feature's ID and Længde (dk_official.py).
+    Returns {ID prefix (municipality_road): [(metres, [lon, lat] ...)]}."""
+    doc = json.load(gzip.open(path, "rt", encoding="utf-8") if path.endswith(".gz") else open(path, encoding="utf-8"))
+    out = defaultdict(list)
+    for f in doc["features"]:
+        geo, pr = f.get("geometry") or {}, f.get("properties") or {}
+        if not pr.get("ID") or pr.get("Længde") is None:
+            continue
+        parts = geo.get("coordinates") or []
+        if geo.get("type") == "MultiLineString":
+            # One line of the parts joined end to end, where they are.
+            line = []
+            for part in parts:
+                line += part if not line or tuple(part[0]) != tuple(line[-1]) else part[1:]
+            parts = line
+        elif geo.get("type") != "LineString":
+            continue
+        if len(parts) >= 2:
+            out[pr["ID"].rsplit("_", 1)[0]].append((float(pr["Længde"]), [tuple(p[:2]) for p in parts]))
+    return out
+
+
+def official_line(official, seg):
+    """The official line of an annex segment: one of its road's (the ID's
+    municipality and road code) whose ends are the segment's (within
+    END_M, either way round: turned to run from the segment's start) and
+    whose length is its listed one (within LEN_M or LEN). None if none,
+    or if more than one fits."""
+    sid, typ, zone, m, slat, slon, elat, elon = seg
+    fits = []
+    for length, line in official.get(sid.rsplit("_", 1)[0], ()):
+        if abs(length - m) > max(LEN_M, LEN * m):
+            continue
+        a, b = line[0], line[-1]
+        if metres(*a, slon, slat) <= END_M and metres(*b, elon, elat) <= END_M:
+            fits.append(line)
+        elif metres(*b, slon, slat) <= END_M and metres(*a, elon, elat) <= END_M:
+            fits.append(line[::-1])
+    return fits[0] if len(fits) == 1 else None
+
+
+def alongside(line, ref):
+    """Whether line runs along ref: every point of each within ALONG_M of
+    the other (a carriageway beside the road's centre line)."""
+    from shapely.geometry import LineString
+    lat0 = ref[0][1]
+    k = math.cos(math.radians(lat0)) * 111_320
+    m = lambda l: LineString([((x - ref[0][0]) * k, (y - lat0) * 111_320) for x, y in l])
+    return m(line).hausdorff_distance(m(ref)) <= ALONG_M
+
+
 def simplify(line):
     from shapely.geometry import LineString
     s = LineString(line).simplify(SIMPLIFY_M / 111_320, preserve_topology=False)
     return [[round(x * 1e5), round(y * 1e5)] for x, y in s.coords]
 
 
-def build(src, dst, network_json):
+def build(src, dst, network_json, official_json=None):
     import osmium
 
+    official = load_official(official_json) if official_json else {}
+    print("DK official segment lines:", sum(len(v) for v in official.values()))
     doc = json.load(gzip.open(network_json, "rt", encoding="utf-8") if network_json.endswith(".gz") else open(network_json, encoding="utf-8"))
     segs = doc["segments"]
     g = Graph()
@@ -225,12 +292,20 @@ def build(src, dst, network_json):
             grouped.update(place_group(g, grp))
     print("DK segments sharing their ends with another:", sum(len(v) for v in groups.values() if len(v) > 1), "placed each on its own road:", len(grouped))
     lines, seg_of, seg_dir, how = [], [], [], defaultdict(float)
-    lost = []
+    lost, dropped = [], defaultdict(int)
     for i, s in enumerate(segs):
         if i in grouped:
             (ls, d), h = grouped[i], "osm"
         else:
             (ls, h), d = place(g, s), False
+        ref = official_line(official, s) if official else None
+        if ref:
+            # The official line, and OpenStreetMap's ways found for the
+            # segment that run beside it (both carriageways of a dual road);
+            # not a straight line nor a way off it.
+            kept = [l for l in ls if h == "osm" and alongside(l, ref)]
+            dropped["off the official line"] += len(ls) - len(kept) if h == "osm" else 0
+            ls, h = [ref] + kept, "official"
         how[h] += s[3] / 1000
         if h == "lost":
             lost.append(s)
@@ -247,11 +322,13 @@ def build(src, dst, network_json):
     two = sum(s[3] for i, s in enumerate(segs) if nlines[i] >= 2) / 1000
     print(f"DK segment km on two lines or more (both carriageways or ways of a dual road): {two:.1f}")
     print("DK segment km by how found:", {k: round(v, 1) for k, v in how.items()}, "of", round(total, 1))
+    print("DK OpenStreetMap lines left out:", dict(dropped))
     for s in lost[:50]:
         print("  not found:", s)
     if how["lost"] > LOST * total:
         sys.exit(f"DK: {how['lost']:.0f} of {total:.0f} segment km not found in OpenStreetMap")
-    out = {"country": "DK", "simplify_m": SIMPLIFY_M, "mw": [], "nat": [], "network": doc["law"],
+    network = doc["law"] + ("; the segments' lines: Vejdirektoratet's segmentation map (EETS Annex A), with OpenStreetMap's carriageways beside them" if official else "")
+    out = {"country": "DK", "simplify_m": SIMPLIFY_M, "mw": [], "nat": [], "network": network,
            "segs": lines, "seg_of": seg_of, "seg_dir": seg_dir, "seg_m": [s[3] for s in segs], "seg_zone": [1 if s[2] else 0 for s in segs]}
     if os.environ.get("OSM_EXTRACT"):
         out["osm_extract"] = os.environ["OSM_EXTRACT"][:10]

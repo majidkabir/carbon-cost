@@ -781,8 +781,19 @@
    "file": "dk/dk-2026-01-01.orct.json",
    "name": "Danish km-based road toll (vejafgift)",
    "valid_from": "2026-01-01",
+   "valid_to": "2027-01-04",
+   "sha256": "49f75477e186c7454cf42352fa151a68c22a76086c24480b3f9a360d916dd8f6",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/dk/2027-01-05",
+   "scheme": "dk",
+   "country": "DK",
+   "file": "dk/dk-2027-01-05.orct.json",
+   "name": "Danish km-based road toll (vejafgift)",
+   "valid_from": "2027-01-05",
    "valid_to": "2027-12-31",
-   "sha256": "26188b926b4c3c77573c5dd3c49678fe5d8cc9ccf7f05b5ae3feb0f348f4e94a",
+   "sha256": "5ad280eba0ef2ca3376caa17f6e658dc62b6e05ba0636f935d5248852a29776e",
    "coverage": "complete"
   },
   {

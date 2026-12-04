@@ -3,6 +3,7 @@ package roads
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -248,5 +249,54 @@ func TestSegments(t *testing.T) {
 	}
 	if _, ok := ix.Segments("CZ", nil); ok {
 		t.Error("CZ has no segments")
+	}
+}
+
+// The embedded Danish data: a route along a segment's own line enters
+// it, for a sample of the annex's segments (every 97th line), and is
+// charged its listed length.
+func TestDenmarkData(t *testing.T) {
+	ix, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := ix.segs["DK"]
+	if g == nil || len(g.m) < 20000 {
+		t.Fatal("no Danish segments")
+	}
+	r, err := data.Open("data/dk.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	zr, _ := gzip.NewReader(r)
+	var d struct {
+		Segs  [][]int32 `json:"segs"`
+		SegOf []int     `json:"seg_of"`
+	}
+	if err := json.NewDecoder(zr).Decode(&d); err != nil {
+		t.Fatal(err)
+	}
+	n, miss := 0, 0
+	for j := 0; j < len(d.Segs); j += 97 {
+		l, id := d.Segs[j], d.SegOf[j]
+		var pts [][2]float64
+		for i := 0; i+1 < len(l); i += 2 {
+			pts = append(pts, [2]float64{float64(l[i]) / 1e5, float64(l[i+1]) / 1e5})
+		}
+		k, _ := ix.Segments("DK", [][][2]float64{pts})
+		n++
+		found := false
+		// Its listed length is among what it is charged (a twin listed with
+		// the same ends may be charged instead).
+		if k.Entered >= 1 && k.Tolled >= g.m[id]/1000*0.5 {
+			found = true
+		}
+		if !found {
+			miss++
+		}
+	}
+	if miss > n/50 {
+		t.Errorf("%d of %d segments not entered along their own line", miss, n)
 	}
 }

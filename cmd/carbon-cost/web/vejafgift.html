@@ -33,6 +33,10 @@
   .msg { color: var(--error); font-weight: 600; }
   .notes { color: var(--muted); font-size: .9rem; }
   .leaflet-container { font: inherit; }
+  .pin { display: grid; place-items: center; }
+  .pin span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: var(--sheet);
+    font-weight: 600; font-size: 15px; border: 2px solid var(--sheet); box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: grab; }
+  .pin.depot span { background: var(--green); border-radius: 6px; }
   .addr { position: relative; margin-bottom: 4px; }
   #addrlist { position: absolute; z-index: 1000; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none;
     background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 300px; overflow-y: auto; }
@@ -251,7 +255,7 @@ function summary(r, nDrops) {
   return { dkk, km, zone, perDrop: nDrops ? dkk / nDrops : 0, drops, otherEUR: other, roadKm: (r.country_km || {}).DK || 0, missing };
 }
 
-let map = null, markers = [];
+let map = null, markers = [], order = null;
 function drawStops() {
   const tb = $("stops");
   tb.replaceChildren();
@@ -278,10 +282,18 @@ function drawStops() {
   });
   if (!map) return;
   markers.forEach((m) => m.remove());
+  // The order driven, depot to depot when the truck drives back: a dashed
+  // line between the stops (not the road route).
+  if (order) order.remove();
+  const pts = stops.map((s) => [s.lat, s.lon]);
+  if ($("back").checked && pts.length > 1) pts.push(pts[0]);
+  order = pts.length > 1 ? L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map) : null;
   markers = stops.map((s, i) => {
-    const m = L.marker([s.lat, s.lon], { draggable: true, title: i === 0 ? T("depot") : T("drop", { n: i }) }).addTo(map);
-    m.bindTooltip(i === 0 ? "D" : String(i), { permanent: true, direction: "top" });
-    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; });
+    // A badge drawn in the page (D for the depot, the delivery's number),
+    // not Leaflet's pin images.
+    const icon = L.divIcon({ className: "pin" + (i === 0 ? " depot" : ""), html: "<span>" + (i === 0 ? "D" : String(i)) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] });
+    const m = L.marker([s.lat, s.lon], { draggable: true, icon, title: (i === 0 ? T("depot") : T("drop", { n: i })) + (s.name ? ": " + s.name : "") }).addTo(map);
+    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; drawStops(); });
     return m;
   });
 }
@@ -299,6 +311,15 @@ function addStop(lat, lon, name = "") { stops.push({ lat, lon, name, kg: "" }); 
     // The search typed on before the pick is dropped.
     clearTimeout(timer);
     close();
+    if (a.next) {
+      // A street: search its house numbers, the number typed before the comma.
+      input.value = a.next;
+      const at = a.next.indexOf(" ,") + 1;
+      input.focus();
+      input.setSelectionRange(at, at);
+      search();
+      return;
+    }
     const n = ++aseq, typed = input.value;
     try {
       const resp = await fetch("v1/dk/addresses/" + encodeURIComponent(a.id));
@@ -311,10 +332,13 @@ function addStop(lat, lon, name = "") { stops.push({ lat, lon, name, kg: "" }); 
       if (map) map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
     } catch { if (n === aseq) say("addrFail"); }
   }
-  input.addEventListener("input", () => {
+  input.addEventListener("input", search);
+  function search() {
+    // Any answer still out is for older text.
     clearTimeout(timer);
+    aseq++;
     const q = input.value.trim();
-    if (q.length < 3) { aseq++; close(); return; }
+    if (q.length < 3) { close(); return; }
     timer = setTimeout(async () => {
       const n = ++aseq;
       try {
@@ -327,7 +351,7 @@ function addStop(lat, lon, name = "") { stops.push({ lat, lon, name, kg: "" }); 
       list.replaceChildren();
       items.forEach((a, i) => {
         const li = document.createElement("li");
-        li.id = "addr-" + i; li.setAttribute("role", "option"); li.textContent = a.text;
+        li.id = "addr-" + i; li.setAttribute("role", "option"); li.textContent = a.text + (a.next ? " …" : "");
         li.addEventListener("pointerdown", (e) => { e.preventDefault(); pick(a); });
         list.append(li);
       });
@@ -335,7 +359,7 @@ function addStop(lat, lon, name = "") { stops.push({ lat, lon, name, kg: "" }); 
       list.hidden = !items.length; input.setAttribute("aria-expanded", items.length ? "true" : "false");
       say(items.length ? "" : "noAddr");
     }, 250);
-  });
+  }
   input.addEventListener("keydown", (e) => {
     if (list.hidden || !items.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; mark(); }
@@ -389,6 +413,7 @@ async function go() {
   }
 }
 $("go").addEventListener("click", go);
+$("back").addEventListener("change", drawStops);
 
 function show(r, st, o) {
   const s = summary(r, st.length - 1);

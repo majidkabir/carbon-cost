@@ -192,14 +192,30 @@
    },
    "DkaddrAddress": {
     "additionalProperties": false,
-    "description": "Address is a DAR house number (husnummer): its id and its text.",
+    "description": "Address is a hit: a DAR house number (husnummer), or, for a text with no number yet, a street in a postcode area, to search on within.",
     "properties": {
+     "city": {
+      "description": "Street is set for a street: its name, and Postcode and City its postcode area's; search on with Next.",
+      "type": "string"
+     },
      "id": {
-      "description": "ID is the DAR husnummer id (a UUID).",
+      "description": "ID is the DAR husnummer id (a UUID); for a street, its navngivenvejpostnummer id (not one /v1/dk/addresses/{id} takes).",
+      "type": "string"
+     },
+     "next": {
+      "description": "Next is the text to search on for a street's house numbers, e.g. \"Kålagervej , 2300 København S\" (the number goes before the comma).",
+      "type": "string"
+     },
+     "postcode": {
+      "description": "Street is set for a street: its name, and Postcode and City its postcode area's; search on with Next.",
+      "type": "string"
+     },
+     "street": {
+      "description": "Street is set for a street: its name, and Postcode and City its postcode area's; search on with Next.",
       "type": "string"
      },
      "text": {
-      "description": "Text is the address as DAR writes it, e.g. \"Vestergade 1, 1456 København K\".",
+      "description": "Text is the address as DAR writes it, e.g. \"Vestergade 1, 1456 København K\"; for a street, e.g. \"Kålagervej, 2300 København S\".",
       "type": "string"
      }
     },

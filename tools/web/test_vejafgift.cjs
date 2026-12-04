@@ -177,6 +177,64 @@ const ANSWER = {
     const b = sent.find((x) => x.url === "v1/carbon-cost").body;
     check(b.stops[0].name === "Vestergade 1, 5000 Odense C" && b.stops[0].lat === 55.395745, "depot by address in the request: " + JSON.stringify(b.stops[0]));
   }
+  // A street with no number yet ("KÅLAGER"): its streets are listed; a pick
+  // searches its house numbers, the caret where the number goes.
+  {
+    const STREETS = { addresses: [{ id: "54eaa229-9558-4e87-8a6f-f90554f43436", text: "Kålagervej, 2300 København S", street: "Kålagervej", postcode: "2300", city: "København S", next: "Kålagervej , 2300 København S" }] };
+    const NUMS = { addresses: [{ id: "0a3f507b-0000-32b8-e044-0003ba298018", text: "Kålagervej 1, 2300 København S" }] };
+    const { w } = page((url) => {
+      if (url === "v1/dk/addresses?q=" + encodeURIComponent("KÅLAGER")) return { json: STREETS };
+      if (url === "v1/dk/addresses?q=" + encodeURIComponent("Kålagervej , 2300 København S")) return { json: NUMS };
+      return { json: { addresses: [] } };
+    });
+    const $ = (id) => w.document.getElementById(id);
+    $("addr").value = "KÅLAGER"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320));
+    check($("addrlist").textContent === "Kålagervej, 2300 København S …" && !$("addrlist").hidden, "streets listed: " + $("addrlist").textContent + " / " + $("msg").textContent);
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+    await new Promise((r) => setTimeout(r, 320));
+    check($("addr").value === "Kålagervej , 2300 København S" && $("addr").selectionStart === 11 && $("addrlist").textContent === "Kålagervej 1, 2300 København S",
+      "street picked, its numbers listed: " + $("addr").value + " @" + $("addr").selectionStart + " " + $("addrlist").textContent);
+  }
+  // Typed on (a search out, unanswered), then the street still listed
+  // picked: the late answer for the typed text isn't shown.
+  {
+    const STREETS = { addresses: [{ id: "54eaa229-9558-4e87-8a6f-f90554f43436", text: "Kålagervej, 2300 København S", next: "Kålagervej , 2300 København S" }] };
+    let release;
+    const { w } = page((url) => (url.includes(encodeURIComponent("Kålagervej , 2300")) ? { json: { addresses: [] } } : { json: STREETS }));
+    const $ = (id) => w.document.getElementById(id);
+    $("addr").value = "KÅLAGER"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320));
+    const orig = w.fetch;
+    w.fetch = async (u, o) => { if (String(u).includes("KÅLAGERV") || String(u).includes(encodeURIComponent("KÅLAGERV"))) await new Promise((r) => { release = r; }); return orig(u, o); };
+    $("addr").value = "KÅLAGERV"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320)); // its search is out
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" })); // the street still listed
+    release(); await tick();
+    check($("addrlist").hidden, "late street list not shown: " + $("addrlist").textContent);
+  }
+  // The stops on the map: badges drawn in the page (D, 1, 2…), not
+  // Leaflet's pin images.
+  {
+    const icons = [];
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7 }), tileLayer: () => ({ addTo() {} }),
+    divIcon: (o) => o, marker: (ll, o) => { const m = { addTo() { return this; }, on(e, f) { this[e] = f; }, remove() {}, getLatLng: () => ({ lat: 55.7, lng: 12.6 }) }; icons.push(o.icon); markers.push(m); return m; },
+      polyline: (pts) => { lines.push(pts); return { addTo() { return this; }, remove() {} }; } };
+    const lines = [], markers = [];
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously", beforeParse(w) { w.L = L; } });
+    dom.window.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    const last = icons.slice(-2);
+    check(last.length === 2 && last[0] && /depot/.test(last[0].className) && last[0].html === "<span>D</span>" && last[1].html === "<span>1</span>" && !last[1].iconUrl,
+      "badges: " + JSON.stringify(last));
+    // The order driven, back to the depot: depot, 1, depot.
+    check(JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.69, 12.55], [55.68, 12.57]]), "order line: " + JSON.stringify(lines[lines.length - 1]));
+    dom.window.document.getElementById("back").checked = false; dom.window.document.getElementById("back").dispatchEvent(new dom.window.Event("change"));
+    check(JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.69, 12.55]]), "no way back: " + JSON.stringify(lines[lines.length - 1]));
+    // A marker dragged: the stop moves, the line follows.
+    markers[markers.length - 1].dragend();
+    check(JSON.stringify(dom.window.eval("stops.map(s => [s.lat, s.lon])")) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]) &&
+      JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]), "dragged: " + JSON.stringify(lines[lines.length - 1]));
+  }
   // While a round is priced, Beregn waits (one answer at a time).
   {
     const { w, sent } = page(() => ({ json: ANSWER }));

@@ -32,6 +32,8 @@ func TestClient(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.URL.Path+"?"+r.URL.RawQuery)
 		switch {
+		case r.URL.Path == "/husnumre/soeg" && r.URL.Query().Get("tekst") == "KÅLAGER":
+			w.Write([]byte(`{"status":"ok","beskrivelse":"","fund":[{"id":"e0dc2048-ec39-4902-93cb-43956b50150d","type":"navngivenvejpostnummer","titel":"Kålager 6400 Sønderborg","vejnavn":"Kålager","postnr":"6400","postdistrikt":"Sønderborg","antal_husnumre":2},{"id":"54eaa229-9558-4e87-8a6f-f90554f43436","type":"navngivenvejpostnummer","titel":"Kålagervej 2300 København S","vejnavn":"Kålagervej","postnr":"2300","postdistrikt":"København S","antal_husnumre":49}]}`))
 		case r.URL.Path == "/husnumre/soeg":
 			w.Write([]byte(`{"status":"ok","beskrivelse":"","fund":[{"type":"husnummer","id":"0a3f507b-24a4-32b8-e044-0003ba298018","titel":"Vestergade 1, 1456 København K","vejnavn":"Vestergade","husnummer":"1"},{"type":"navngivenvej","id":"x","titel":"Vestergade"},{"type":"husnummer","id":"0a3f5082-5bc1-32b8-e044-0003ba298018","titel":"Vestergade 1, Karlstrup, 2690 Karlslunde","vejnavn":"Vestergade","husnummer":"1"}]}`))
 		case strings.HasPrefix(r.URL.Path, "/husnumre/0a3f507b"):
@@ -48,6 +50,13 @@ func TestClient(t *testing.T) {
 	}
 	if !strings.Contains(asked[0], "tekst=Vestergade+1") || !strings.Contains(asked[0], "token=tok1234567") {
 		t.Errorf("asked %s", asked[0])
+	}
+	// A street with no number yet: Adressevælger gives the street in each
+	// postcode area (its reply to "KÅLAGER"), to search on within.
+	streets, err := c.Search(context.Background(), "KÅLAGER", 8)
+	if err != nil || len(streets) != 2 || streets[1].Text != "Kålagervej, 2300 København S" || streets[1].Street != "Kålagervej" ||
+		streets[1].Postcode != "2300" || streets[1].Next != "Kålagervej , 2300 København S" {
+		t.Errorf("streets: %+v %v", streets, err)
 	}
 	if got, _ := c.Search(context.Background(), "Vestergade 1", 1); len(got) != 1 {
 		t.Errorf("limit: %v", got)

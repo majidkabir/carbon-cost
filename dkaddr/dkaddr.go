@@ -36,12 +36,23 @@ type Client struct {
 	HTTP        *http.Client
 }
 
-// Address is a DAR house number (husnummer): its id and its text.
+// Address is a hit: a DAR house number (husnummer), or, for a text with
+// no number yet, a street in a postcode area, to search on within.
 type Address struct {
-	// ID is the DAR husnummer id (a UUID).
+	// ID is the DAR husnummer id (a UUID); for a street, its
+	// navngivenvejpostnummer id (not one /v1/dk/addresses/{id} takes).
 	ID string `json:"id"`
-	// Text is the address as DAR writes it, e.g. "Vestergade 1, 1456 København K".
+	// Text is the address as DAR writes it, e.g. "Vestergade 1, 1456
+	// København K"; for a street, e.g. "Kålagervej, 2300 København S".
 	Text string `json:"text"`
+	// Street is set for a street: its name, and Postcode and City its
+	// postcode area's; search on with Next.
+	Street   string `json:"street,omitempty"`
+	Postcode string `json:"postcode,omitempty"`
+	City     string `json:"city,omitempty"`
+	// Next is the text to search on for a street's house numbers, e.g.
+	// "Kålagervej , 2300 København S" (the number goes before the comma).
+	Next string `json:"next,omitempty"`
 }
 
 // Place is an address with its access point in WGS 84.
@@ -106,7 +117,7 @@ func (c *Client) Search(ctx context.Context, text string, limit int) ([]Address,
 	var r struct {
 		Status, Beskrivelse string
 		Fund                []struct {
-			Type, ID, Titel string
+			Type, ID, Titel, Vejnavn, Postnr, Postdistrikt string
 		}
 	}
 	if err := c.get(ctx, "/husnumre/soeg", url.Values{"tekst": {text}}, &r); err != nil {
@@ -117,8 +128,19 @@ func (c *Client) Search(ctx context.Context, text string, limit int) ([]Address,
 	}
 	out := []Address{}
 	for _, f := range r.Fund {
-		if f.Type == "husnummer" && idRe.MatchString(f.ID) && len(out) < limit {
-			out = append(out, Address{f.ID, f.Titel})
+		if len(out) >= limit || !idRe.MatchString(f.ID) {
+			continue
+		}
+		switch f.Type {
+		case "husnummer":
+			out = append(out, Address{ID: f.ID, Text: f.Titel})
+		case "navngivenvejpostnummer":
+			// A street (the text has no number yet): its house numbers
+			// are found by searching on with its name and postcode area.
+			if f.Vejnavn != "" && f.Postnr != "" {
+				out = append(out, Address{ID: f.ID, Text: f.Vejnavn + ", " + f.Postnr + " " + f.Postdistrikt,
+					Street: f.Vejnavn, Postcode: f.Postnr, City: f.Postdistrikt, Next: f.Vejnavn + " , " + f.Postnr + " " + f.Postdistrikt})
+			}
 		}
 	}
 	return out, nil

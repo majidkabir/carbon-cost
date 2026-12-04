@@ -127,7 +127,7 @@ func TestPages(t *testing.T) {
 		t.Errorf("/tolls.png: %d", code)
 	}
 	_, sm := get(t, h, "/sitemap.xml")
-	for _, want := range []string{"<loc>https://example.org/carbon-cost/tolls/de</loc>", "<loc>https://example.org/carbon-cost/tolls</loc>", "<loc>https://example.org/carbon-cost/</loc>"} {
+	for _, want := range []string{"<loc>https://example.org/carbon-cost/tolls/de</loc>", "<loc>https://example.org/carbon-cost/tolls</loc>", "<loc>https://example.org/carbon-cost/</loc>", "<loc>https://example.org/carbon-cost/vejafgift</loc>"} {
 		if !strings.Contains(sm, want) {
 			t.Errorf("sitemap lacks %s", want)
 		}

@@ -1,6 +1,79 @@
 {
  "components": {
   "schemas": {
+   "BanHit": {
+    "additionalProperties": false,
+    "description": "BanHit is a driving ban the trip runs into.",
+    "properties": {
+     "ban": {
+      "description": "Ban names the rule: the days and hours it holds and for which trucks.",
+      "type": "string"
+     },
+     "certain": {
+      "description": "Certain: the trip is in the country while the ban is in force, by its passage times. Otherwise it may be: no departure time was given, the holiday is regional, or the leg crosses several countries and Sootcase didn't say in which order.",
+      "type": "boolean"
+     },
+     "country": {
+      "description": "Country is where the ban holds (ISO 3166-1 alpha-2).",
+      "type": "string"
+     },
+     "exemptions": {
+      "description": "Exemptions are the law's exemptions, in short (perishable goods, combined transport, ...): the truck may have one.",
+      "type": "string"
+     },
+     "from": {
+      "description": "From and To are the ban's window, local time (RFC 3339).",
+      "type": "string"
+     },
+     "holiday": {
+      "description": "Holiday names the public holiday it is for, and Regions where it is kept only in some regions.",
+      "type": "string"
+     },
+     "law": {
+      "description": "Law is the law that sets the ban; sources links it.",
+      "type": "string"
+     },
+     "listed": {
+      "description": "Note says where or for whom else the ban holds; Listed, that it holds only on the roads it names (Roads, their refs).",
+      "type": "boolean"
+     },
+     "note": {
+      "description": "Note says where or for whom else the ban holds; Listed, that it holds only on the roads it names (Roads, their refs).",
+      "type": "string"
+     },
+     "regions": {
+      "description": "Holiday names the public holiday it is for, and Regions where it is kept only in some regions.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "roads": {
+      "description": "Note says where or for whom else the ban holds; Listed, that it holds only on the roads it names (Roads, their refs).",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "to": {
+      "description": "From and To are the ban's window, local time (RFC 3339).",
+      "type": "string"
+     },
+     "wait_h": {
+      "description": "WaitH is how long the truck waits for the ban to end, where Certain.",
+      "type": "number"
+     }
+    },
+    "required": [
+     "ban",
+     "certain",
+     "country",
+     "from",
+     "law",
+     "to"
+    ],
+    "type": "object"
+   },
    "BatchItem": {
     "additionalProperties": false,
     "description": "BatchItem is one trip's result, or why it couldn't be priced.",
@@ -42,6 +115,7 @@
     "description": "BatchResponse holds the trips' results in the order asked.",
     "properties": {
      "results": {
+      "description": "Results are the trips' results, in the order of the request's.",
       "items": {
        "$ref": "#/components/schemas/BatchItem"
       },
@@ -58,16 +132,23 @@
     "description": "Comparison is the trip priced for a truck in another CO2 class.",
     "properties": {
      "carbon_eur": {
+      "description": "TollEUR is its road tolls, TotalEUR all its charges and CarbonEUR their carbon part.",
       "type": "number"
      },
      "co2_class": {
+      "description": "CO2Class is the truck's CO2 emission class (1 to 5).",
       "type": "integer"
      },
+     "complete": {
+      "description": "Complete says whether both trucks' totals include every charge the trip meets: where not (missing), the savings count only those both include.",
+      "type": "boolean"
+     },
      "energy_eur": {
-      "description": "EnergyEUR is its diesel or electricity, WithFuelEUR the charges and it (Response.WithFuelEUR), and SavingWithFuelEUR what it saves with the energy counted: null where either truck's energy has no price.",
+      "description": "EnergyEUR is its diesel or electricity, WithFuelEUR the charges and it (Response.WithFuelEUR), and SavingWithFuelEUR what it saves with the energy counted: null where either truck's energy isn't all priced.",
       "type": "number"
      },
      "road_toll_eur": {
+      "description": "TollEUR is its road tolls, TotalEUR all its charges and CarbonEUR their carbon part.",
       "type": "number"
      },
      "saving_eur": {
@@ -75,24 +156,33 @@
       "type": "number"
      },
      "saving_per_year_eur": {
+      "description": "SavingPerYearEUR is SavingEUR times trips_per_year.",
       "type": "number"
      },
      "saving_with_fuel_eur": {
-      "type": "number"
+      "description": "EnergyEUR is its diesel or electricity, WithFuelEUR the charges and it (Response.WithFuelEUR), and SavingWithFuelEUR what it saves with the energy counted: null where either truck's energy isn't all priced.",
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "saving_with_fuel_per_year_eur": {
+      "description": "SavingWithFuelPerYearEUR is SavingWithFuelEUR times trips_per_year.",
       "type": "number"
      },
      "total_eur": {
+      "description": "TollEUR is its road tolls, TotalEUR all its charges and CarbonEUR their carbon part.",
       "type": "number"
      },
      "with_fuel_eur": {
+      "description": "EnergyEUR is its diesel or electricity, WithFuelEUR the charges and it (Response.WithFuelEUR), and SavingWithFuelEUR what it saves with the energy counted: null where either truck's energy isn't all priced.",
       "type": "number"
      }
     },
     "required": [
      "carbon_eur",
      "co2_class",
+     "complete",
      "road_toll_eur",
      "saving_eur",
      "saving_with_fuel_eur",
@@ -105,15 +195,19 @@
     "description": "ElectricityCost is an electric truck's energy for the trip at the price given, without VAT.",
     "properties": {
      "basis": {
+      "description": "KWh is the electricity the trip takes, and Basis how it was worked out (electricity_kwh, or kwh_per_100km times the road km).",
       "type": "string"
      },
      "eur": {
+      "description": "EUR is the electricity's cost, without VAT.",
       "type": "number"
      },
      "eur_per_kwh": {
+      "description": "EURPerKWh is its price without VAT.",
       "type": "number"
      },
      "kwh": {
+      "description": "KWh is the electricity the trip takes, and Basis how it was worked out (electricity_kwh, or kwh_per_100km times the road km).",
       "type": "number"
      },
      "price": {
@@ -133,6 +227,7 @@
    "Error": {
     "properties": {
      "error": {
+      "description": "What was wrong, naming the field.",
       "type": "string"
      }
     },
@@ -146,22 +241,27 @@
     "description": "FuelBought is the litres bought in one country and their price.",
     "properties": {
      "country": {
+      "description": "Country is where the litres are bought, and Litres how many.",
       "type": "string"
      },
      "eur": {
+      "description": "EURPerL is their price per litre without VAT (before any refund), and EUR the litres' cost, less the refund; none where there is no price.",
       "type": "number"
      },
      "eur_per_l": {
+      "description": "EURPerL is their price per litre without VAT (before any refund), and EUR the litres' cost, less the refund; none where there is no price.",
       "type": "number"
      },
      "litres": {
+      "description": "Country is where the litres are bought, and Litres how many.",
       "type": "number"
      },
      "price": {
-      "description": "Price says where the price comes from: \"given\", or \"Weekly Oil Bulletin <date>\".",
+      "description": "Price says where the price comes from: \"given\", \"Weekly Oil Bulletin <date>\", or a national statistic and its date (GB, NO, CH).",
       "type": "string"
      },
      "refund": {
+      "description": "RefundEURPerL is the refund of the excise per litre (diesel_refunds), and Refund the law it rests on.",
       "type": "string"
      },
      "refund_eur_per_l": {
@@ -187,7 +287,7 @@
       "type": "array"
      },
      "complete": {
-      "description": "Complete is false when some litres have no price (bought outside the EU without a price given); Unpriced lists those countries.",
+      "description": "Complete is false when some litres have no price (bought where neither the Weekly Oil Bulletin, from 2024, nor the national statistics read, GB, NO and CH, give one, and no price given); Unpriced lists those countries.",
       "type": "boolean"
      },
      "eur": {
@@ -199,6 +299,7 @@
       "type": "number"
      },
      "litres": {
+      "description": "Litres is the trip's diesel (Trip.FuelL).",
       "type": "number"
      },
      "refund_eur": {
@@ -206,6 +307,7 @@
       "type": "number"
      },
      "unpriced": {
+      "description": "Complete is false when some litres have no price (bought where neither the Weekly Oil Bulletin, from 2024, nor the national statistics read, GB, NO and CH, give one, and no price given); Unpriced lists those countries.",
       "items": {
        "type": "string"
       },
@@ -230,6 +332,7 @@
       "type": "string"
      },
      "litres": {
+      "description": "Litres is the diesel bought there.",
       "type": "number"
      }
     },
@@ -244,24 +347,31 @@
     "description": "InCurrency is the trip's amounts in another currency (Request.Currency), at the rate the charges in that currency are converted at: fx given, the ERM II central rate for DKK, else the ECB's reference rate of the trip's date (a national central bank's for RSD and ALL).",
     "properties": {
      "carbon": {
+      "description": "Total, Carbon, WithFuel and TripCost are total_eur, carbon_eur, with_fuel_eur and trip_cost_eur in the currency.",
       "type": "number"
      },
      "currency": {
+      "description": "Currency is the request's currency, PerEUR its units per euro, and Rate where that rate comes from (the ECB's of the day, a central bank's, or given in fx).",
       "type": "string"
      },
      "per_eur": {
+      "description": "Currency is the request's currency, PerEUR its units per euro, and Rate where that rate comes from (the ECB's of the day, a central bank's, or given in fx).",
       "type": "number"
      },
      "rate": {
+      "description": "Currency is the request's currency, PerEUR its units per euro, and Rate where that rate comes from (the ECB's of the day, a central bank's, or given in fx).",
       "type": "string"
      },
      "total": {
+      "description": "Total, Carbon, WithFuel and TripCost are total_eur, carbon_eur, with_fuel_eur and trip_cost_eur in the currency.",
       "type": "number"
      },
      "trip_cost": {
+      "description": "Total, Carbon, WithFuel and TripCost are total_eur, carbon_eur, with_fuel_eur and trip_cost_eur in the currency.",
       "type": "number"
      },
      "with_fuel": {
+      "description": "Total, Carbon, WithFuel and TripCost are total_eur, carbon_eur, with_fuel_eur and trip_cost_eur in the currency.",
       "type": "number"
      }
     },
@@ -279,9 +389,11 @@
     "description": "Line is one charge.",
     "properties": {
      "amount": {
+      "description": "Amount is the charge in Currency, the rate table's, and AmountEUR in euros: at the request's fx, DKK at the ERM II central rate, else at the day's ECB reference rate (the central bank's for RSD and ALL).",
       "type": "number"
      },
      "amount_eur": {
+      "description": "Amount is the charge in Currency, the rate table's, and AmountEUR in euros: at the request's fx, DKK at the ERM II central rate, else at the day's ECB reference rate (the central bank's for RSD and ALL).",
       "type": "number"
      },
      "area": {
@@ -293,15 +405,19 @@
       "type": "boolean"
      },
      "charge": {
+      "description": "Charge is its kind: road_toll, ferry_ets, ferry_uk_ets, ets2, fuel_co2, area_charge or ferry_fare.",
       "type": "string"
      },
      "component": {
+      "description": "Component is the charge's part by law: infrastructure, co2, air, noise, air_noise, env_zone_surcharge, km_charge (Belgium's per-km charge), rail_surcharge (Slovenia's), distance_fee (the LSVA of Switzerland and Liechtenstein), or toll where the law sets one rate with no split.",
       "type": "string"
      },
      "country": {
+      "description": "Country is where it is paid (none for a ferry's ETS).",
       "type": "string"
      },
      "currency": {
+      "description": "Amount is the charge in Currency, the rate table's, and AmountEUR in euros: at the request's fx, DKK at the ERM II central rate, else at the day's ECB reference rate (the central bank's for RSD and ALL).",
       "type": "string"
      },
      "days": {
@@ -309,6 +425,7 @@
       "type": "integer"
      },
      "km": {
+      "description": "Km is the km it is charged on, and TonnesCO2 the emissions a charge on CO2 is charged on.",
       "type": "number"
      },
      "litres": {
@@ -316,6 +433,7 @@
       "type": "number"
      },
      "rate": {
+      "description": "Rate is the rate applied, in RateUnit.",
       "type": "number"
      },
      "rate_unit": {
@@ -335,6 +453,7 @@
       "type": "string"
      },
      "source": {
+      "description": "Source is the law and table the rate comes from, and how the amount was worked out.",
       "type": "string"
      },
      "sources": {
@@ -345,6 +464,7 @@
       "type": "array"
      },
      "t_co2e": {
+      "description": "Km is the km it is charged on, and TonnesCO2 the emissions a charge on CO2 is charged on.",
       "type": "number"
      },
      "tonnes": {
@@ -373,26 +493,35 @@
       "type": "string"
      },
      "charge": {
-      "description": "Charge is the kind of charge: road_toll, area_charge or fuel_co2.",
+      "description": "Charge is the kind of charge: road_toll, ferry_fare, area_charge or fuel_co2.",
       "type": "string"
      },
      "ended": {
-      "description": "Ended is the last day of the last rates here.",
+      "description": "Ended is the last day of the last rates here; Starts, for \"before_table\", the first day of the first.",
       "type": "string"
      },
      "name": {
-      "description": "Name is the scheme, for rates that ended.",
+      "description": "Name is the scheme.",
       "type": "string"
      },
      "reason": {
-      "description": "Reason is \"no_table\" (this tool has none for the area), \"ended\" (its rates ended on Ended and the next ones aren't here yet) or \"no_route\" (its tolls are at stations or on sections, and the trip was given as country_km).",
+      "description": "Reason is \"no_table\" (this tool has none for the area), \"ended\" (its rates ended on Ended and the next ones aren't here yet; also when the trip reaches the charge after that day), \"no_route\" (its tolls are at stations or on sections, and the trip was given as country_km), \"needs_truck_field\" (it goes by a truck field the request doesn't give; the notes name it), \"unpriced\" (the table has no price for this use, such as an entry and exit it doesn't pair; the notes say which), \"needs_time\" (it goes by the time of day, a congestion tax: give time), \"before_table\" (its first rates here start on Starts, after the trip's day: an earlier price isn't here) or \"days_unknown\" (it is by the day, and its days can't be counted: given as country_km or with no route positions, priced at one day; with no time, priced leaving at 00:00 where another departure makes another count; or by a table that doesn't say whether its day is a calendar day or 24 hours, priced by 24 hours where calendar days are more).",
+      "type": "string"
+     },
+     "starts": {
+      "description": "Ended is the last day of the last rates here; Starts, for \"before_table\", the first day of the first.",
+      "type": "string"
+     },
+     "text": {
+      "description": "Text says it in a sentence (Message).",
       "type": "string"
      }
     },
     "required": [
      "area",
      "charge",
-     "reason"
+     "reason",
+     "text"
     ],
     "type": "object"
    },
@@ -433,6 +562,18 @@
       "description": "Sootcase is the Sootcase server and its emission factor dataset.",
       "type": "string"
      },
+     "sootcase_basis": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/SootcaseBasis"
+       }
+      ],
+      "description": "SootcaseBasis is the standard, framework and version Sootcase says its emissions follow, and SootcaseCertification its statement on Regulation (EU) 2026/1030."
+     },
+     "sootcase_certification": {
+      "description": "SootcaseBasis is the standard, framework and version Sootcase says its emissions follow, and SootcaseCertification its statement on Regulation (EU) 2026/1030.",
+      "type": "string"
+     },
      "tables": {
       "description": "Tables are the rate tables priced, with their data files.",
       "items": {
@@ -448,9 +589,11 @@
     "description": "Source is a document the rates come from.",
     "properties": {
      "title": {
+      "description": "Title names the document (a law, a table, a dataset), and URL is where it is published.",
       "type": "string"
      },
      "url": {
+      "description": "Title names the document (a law, a table, a dataset), and URL is where it is published.",
       "type": "string"
      }
     },
@@ -464,6 +607,14 @@
     "additionalProperties": false,
     "description": "Truck is what a toll rate depends on.",
     "properties": {
+     "adr_tunnel_code": {
+      "description": "HeightM, WidthM, AxleLoadKg, Hazmat and ADRTunnelCode (B, C, D or E, the load's tunnel restriction code under ADR 1.9.5; it implies Hazmat) are optional: with any of them, the route keeps to roads the truck may drive (Sootcase's vehicle), its length and weight too.",
+      "type": "string"
+     },
+     "axle_load_kg": {
+      "description": "HeightM, WidthM, AxleLoadKg, Hazmat and ADRTunnelCode (B, C, D or E, the load's tunnel restriction code under ADR 1.9.5; it implies Hazmat) are optional: with any of them, the route keeps to roads the truck may drive (Sootcase's vehicle), its length and weight too.",
+      "type": "integer"
+     },
      "axles": {
       "description": "of the truck with its trailer",
       "type": "integer"
@@ -479,6 +630,14 @@
      "euro": {
       "description": "emission standard 0-6 (EEV counts as 5)",
       "type": "integer"
+     },
+     "hazmat": {
+      "description": "HeightM, WidthM, AxleLoadKg, Hazmat and ADRTunnelCode (B, C, D or E, the load's tunnel restriction code under ADR 1.9.5; it implies Hazmat) are optional: with any of them, the route keeps to roads the truck may drive (Sootcase's vehicle), its length and weight too.",
+      "type": "boolean"
+     },
+     "height_m": {
+      "description": "HeightM, WidthM, AxleLoadKg, Hazmat and ADRTunnelCode (B, C, D or E, the load's tunnel restriction code under ADR 1.9.5; it implies Hazmat) are optional: with any of them, the route keeps to roads the truck may drive (Sootcase's vehicle), its length and weight too.",
+      "type": "number"
      },
      "length_m": {
       "description": "LengthM is the vehicle's length with trailer, optional: bridge tolls are priced by length (default DefaultLengthM).",
@@ -501,7 +660,12 @@
       "type": "integer"
      },
      "trailer_mass_kg": {
+      "description": "MotorMassKg and TrailerMassKg are the motor vehicle's and the trailer's own technically permissible maximum mass, optional: Iceland's km fee charges each vehicle of a combination on its own. They need MotorAxles.",
       "type": "integer"
+     },
+     "width_m": {
+      "description": "HeightM, WidthM, AxleLoadKg, Hazmat and ADRTunnelCode (B, C, D or E, the load's tunnel restriction code under ADR 1.9.5; it implies Hazmat) are optional: with any of them, the route keeps to roads the truck may drive (Sootcase's vehicle), its length and weight too.",
+      "type": "number"
      }
     },
     "required": [
@@ -521,7 +685,7 @@
       "type": "integer"
      },
      "avg_speed_kmh": {
-      "description": "AvgSpeedKmh is the average speed for those times, default DefaultAvgSpeedKmh.",
+      "description": "AvgSpeedKmh is the average speed for those times, 5-130, default DefaultAvgSpeedKmh.",
       "type": "number"
      },
      "cargo_kg": {
@@ -529,17 +693,21 @@
       "type": "number"
      },
      "compare_co2_classes": {
-      "description": "CompareCO2Classes prices the same trip for trucks in these CO2 classes (e.g. [1, 4, 5]), otherwise the same as Truck.",
+      "description": "CompareCO2Classes prices the same trip for trucks in these CO2 classes (e.g. [1, 4, 5]; each at most once), otherwise the same as Truck.",
       "items": {
        "type": "integer"
       },
       "type": "array"
      },
+     "cost_share_by": {
+      "description": "CostShareBy is what the shipments' shares of the costs are weighed by, per km of each one's own route: \"tkm\" (the default: tonnes), \"loading_m\" or \"pallets\" (their loading_m or pallets). Emissions are shared by tonne-km whatever it is.",
+      "type": "string"
+     },
      "country_km": {
       "additionalProperties": {
        "type": "number"
       },
-      "description": "CountryKm prices a trip with no route: the km driven in each country (or region, ISO 3166-2, where tolls differ by region), from a tachograph, say. Only charges by the km and by the day are priced; tolls at stations, on sections and bridges need a route, and the result lists them as missing. Not with from, to, stops, shipments or path.",
+      "description": "CountryKm prices a trip with no route: the km driven in each country (or region, ISO 3166-2, where tolls differ by region), from a tachograph, say. Only charges by the km and by the day are priced (by the day for one day: the result lists the trip's other days as missing); tolls at stations and on sections need a route, and the result lists them as missing; bridges, tunnels, ferries and zones aren't priced (a note says so). Not with from, to, stops, shipments or path.",
       "type": "object"
      },
      "currency": {
@@ -547,7 +715,7 @@
       "type": "string"
      },
      "date": {
-      "description": "YYYY-MM-DD; default today",
+      "description": "Date is YYYY-MM-DD, or the moment the trip starts (RFC 3339, as telematics give it) for its day where it starts, in 1900 to 2100; default today there (CET if not known).",
       "type": "string"
      },
      "diesel_eur_per_l": {
@@ -558,6 +726,7 @@
       "additionalProperties": {
        "type": "number"
       },
+      "description": "DieselEURPerL is what the truck pays for diesel, EUR per litre without VAT, wherever it fills up; DieselEURPerLByCountry by country (ISO 3166-1 alpha-2), over it. Without them, the EU's Weekly Oil Bulletin's national averages of the trip's week. The fuel cost is a line of its own: total_eur stays the charges, and with_fuel_eur adds the fuel.",
       "type": "object"
      },
      "diesel_l": {
@@ -565,7 +734,7 @@
       "type": "number"
      },
      "diesel_refunds": {
-      "description": "DieselRefunds takes off the diesel the partial refund of the excise that some countries pay road hauliers on the litres bought there (France: trucks of 7.5 t or more). Give diesel prices before it.",
+      "description": "DieselRefunds takes off the diesel the partial refund of the excise that some countries pay road hauliers on the litres bought there (FR, IT, ES, HU, HR and SI from 7.5 t, PT from 35 t; fuel.Refunds). Give diesel prices before it.",
       "type": "boolean"
      },
      "dkk_per_eur": {
@@ -581,6 +750,7 @@
       "type": "boolean"
      },
      "electricity_eur_per_kwh": {
+      "description": "An electric truck's (CO2 class 5) energy: ElectricityKWh used on the trip (from rFMS totalElectricEnergyUsed or charging records), or KWhPer100Km over the road km; ElectricityEURPerKWh is what it pays per kWh without VAT (blank: Eurostat's average for businesses where it charges). KWhPer100Km also prices the electricity of a class 5 truck in the comparison.",
       "type": "number"
      },
      "electricity_kwh": {
@@ -591,11 +761,11 @@
       "additionalProperties": {
        "type": "number"
       },
-      "description": "EnvZoneKm is km driven on tolled roads inside environmental zones, by country (Denmark charges a surcharge there).",
+      "description": "EnvZoneKm is km driven on tolled roads inside environmental zones, by country, keyed as country_km (Denmark charges a surcharge there).",
       "type": "object"
      },
      "etc": {
-      "description": "ETC: the truck pays tolls by an electronic toll device or account agreement, for the operators' discounts on it (Croatia's ENC, Storebælt Erhverv, ØresundBUSINESS).",
+      "description": "ETC: the truck pays tolls by an electronic toll device or account agreement, for the operators' discounts and tag or account prices where they publish them (Croatia's ENC, Storebælt's Grøn rabat, ØresundBUSINESS and others).",
       "type": "boolean"
      },
      "ets2_eur_per_t": {
@@ -611,7 +781,7 @@
       "type": "string"
      },
      "ferry_ets_basis": {
-      "description": "FerryETSBasis is how a ferry's EU ETS is priced: by default the surcharge its line publishes per metre of the vehicle, where the crossing has one line that does (DFDS, Scandlines, POLSCA: what the truck is charged), else the cargo's share of the ships' emissions at eua_eur_per_t; \"emissions\" always prices the latter.",
+      "description": "FerryETSBasis is how a ferry's EU ETS is priced: by default the surcharge its line publishes per metre of the vehicle, where the crossing has one line that does (DFDS, Scandlines, Stena Line, POLSCA: what the truck is charged), else the cargo's share of the ships' emissions at eua_eur_per_t; \"emissions\" always prices the latter.",
       "type": "string"
      },
      "ferry_ets_share": {
@@ -645,6 +815,7 @@
       "type": "object"
      },
      "kwh_per_100km": {
+      "description": "An electric truck's (CO2 class 5) energy: ElectricityKWh used on the trip (from rFMS totalElectricEnergyUsed or charging records), or KWhPer100Km over the road km; ElectricityEURPerKWh is what it pays per kWh without VAT (blank: Eurostat's average for businesses where it charges). KWhPer100Km also prices the electricity of a class 5 truck in the comparison.",
       "type": "number"
      },
      "l_per_100km": {
@@ -655,7 +826,7 @@
       "additionalProperties": {
        "type": "number"
       },
-      "description": "MotorwayShare is the share of an area's tolled km on motorways (default 0), where its rates differ by road type (Brussels).",
+      "description": "MotorwayShare is the share of an area's tolled km on motorways, where its rates differ by road type (CZ, PL, BG, SK, HU, RO, Brussels). Default: on a route, OpenStreetMap's road classes along it; else the tariff's motorway_share (1; Brussels 0). Keyed as country_km.",
       "type": "object"
      },
      "night": {
@@ -697,13 +868,18 @@
       "type": "string"
      },
      "to": {
-      "$ref": "#/components/schemas/SootcaseLocation"
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/SootcaseLocation"
+       }
+      ],
+      "description": "From and To are where the trip starts and ends, for a trip with no stops between; give Stops instead for one with."
      },
      "tolled_share": {
       "additionalProperties": {
        "type": "number"
       },
-      "description": "TolledShare is the share of each country's km on tolled roads, default 1 (all of it). Sootcase doesn't yet tell road classes apart, so give it when part of a trip runs on untolled roads.",
+      "description": "TolledShare is the share of each country's km on tolled roads: default the road classes read from OpenStreetMap where the tool has them (roads/data), else 1 (all of it). Give it to override. Keyed as country_km (DE, BE-BRU: upper case); an area the trip has no km in is noted.",
       "type": "object"
      },
      "trips_per_year": {
@@ -711,16 +887,23 @@
       "type": "number"
      },
      "truck": {
-      "$ref": "#/components/schemas/RatesTruck"
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RatesTruck"
+       }
+      ],
+      "description": "Truck is the truck the tolls are priced for."
      },
      "uka_gbp_per_t": {
       "description": "UKAGbpPerT is the UK ETS allowance price (GBP per t CO2e), for crossings between UK ports from 1 July 2026. 0: not priced.",
       "type": "number"
      },
      "vehicle_eur_per_km": {
+      "description": "DriverEURPerH and VehicleEURPerKm are the truck's own running costs: the driver per hour of driving (Trip.Hours; put paid breaks and allowances in the rate) and the vehicle per road km (tyres, maintenance, depreciation). With either, trip_cost_eur adds them to with_fuel_eur, and route \"cheapest\" compares by it.",
       "type": "number"
      },
      "vehicle_type": {
+      "description": "VehicleType is Sootcase's vehicle type for the emissions; default DefaultVehicleType, or ElectricVehicleType for CO2 class 5.",
       "type": "string"
      }
     },
@@ -733,12 +916,24 @@
     "additionalProperties": false,
     "description": "Response is a priced trip.",
     "properties": {
+     "bans": {
+      "description": "Bans are the driving bans the trip runs into (package bans).",
+      "items": {
+       "$ref": "#/components/schemas/BanHit"
+      },
+      "type": "array"
+     },
      "carbon_eur": {
-      "description": "the CO2 parts of tolls, ferry ETS and ETS2",
+      "description": "the CO2 parts of tolls, ferry ETS, national CO2 prices on fuel and ETS2",
       "type": "number"
      },
      "carbon_eur_per_tkm": {
+      "description": "EURPerTkm and CarbonEURPerTkm are the trip's amounts per tonne-km of its shipments: each shipment's rate, as they are shared by tonne-km.",
       "type": "number"
+     },
+     "certification": {
+      "description": "Certification says the tool isn't certified under Regulation (EU) 2026/1030: only certified tools on the Commission's list may say their results are calculated in accordance with it (Art. 10(1), 11), and carbon-cost never does.",
+      "type": "string"
      },
      "compare": {
       "description": "Compare is the trip priced for each of CompareCO2Classes.",
@@ -755,16 +950,19 @@
       "additionalProperties": {
        "type": "number"
       },
+      "description": "CountryKm is the km by country (ISO 3166-1 alpha-2), and RegionKm by region (ISO 3166-2) where tolls are set by region.",
       "type": "object"
      },
      "data_type": {
-      "description": "DataType is \"primary\" (the truck's diesel given) or \"modelled\" (Sootcase's defaults, or the default diesel of the truck's group).",
+      "description": "DataType is \"primary\" (the truck's diesel or electricity given), \"modelled\" (Sootcase's defaults, or the default diesel of the truck's group) or \"none\" (not computed: see EmissionsBasis).",
       "type": "string"
      },
      "date": {
+      "description": "Date is the day priced (YYYY-MM-DD): the request's, or today.",
       "type": "string"
      },
      "distance_km": {
+      "description": "DistanceKm is the trip's km, FerryKm the part on ferries.",
       "type": "number"
      },
      "driver_eur": {
@@ -783,6 +981,10 @@
       "description": "EmissionsBasis says how TTWKg and WTWKg were found.",
       "type": "string"
      },
+     "emissions_standard": {
+      "description": "EmissionsStandard is the method: EmissionsStandard.",
+      "type": "string"
+     },
      "eur_per_tkm": {
       "description": "EURPerTkm and CarbonEURPerTkm are the trip's amounts per tonne-km of its shipments: each shipment's rate, as they are shared by tonne-km.",
       "type": "number"
@@ -792,6 +994,7 @@
       "type": "string"
      },
      "ferry_km": {
+      "description": "DistanceKm is the trip's km, FerryKm the part on ferries.",
       "type": "number"
      },
      "fuel": {
@@ -815,13 +1018,14 @@
       "type": "number"
      },
      "lines": {
+      "description": "Lines are the charges, one per charge, country and part.",
       "items": {
        "$ref": "#/components/schemas/Line"
       },
       "type": "array"
      },
      "missing": {
-      "description": "Missing lists the charges the trip meets that the total leaves out: areas with no table here, and rates that ended with no successor here yet (a new year's tariffs not yet published or added).",
+      "description": "Missing lists the charges the trip meets that the total leaves out, each with its reason (Missing.Reason): an area with no table here, rates that ended with no successor here yet (a new year's tariffs not yet published or added), rates here only from after the trip's day, and others a trip given as country_km, without a truck field, a time or a price the table has can't get.",
       "items": {
        "$ref": "#/components/schemas/Missing"
       },
@@ -835,6 +1039,7 @@
       "type": "array"
      },
      "notes": {
+      "description": "Notes say what the result rests on and what it leaves out.",
       "items": {
        "type": "string"
       },
@@ -852,6 +1057,7 @@
       "additionalProperties": {
        "type": "number"
       },
+      "description": "CountryKm is the km by country (ISO 3166-1 alpha-2), and RegionKm by region (ISO 3166-2) where tolls are set by region.",
       "type": "object"
      },
      "route": {
@@ -869,19 +1075,21 @@
       "type": "array"
      },
      "shipments": {
-      "description": "Shipments are each shipment's share of the trip's charges, by tonne-km (EN ISO 14083:2023). The totals are the truck's.",
+      "description": "Shipments are each shipment's share of the trip's charges, by tonne-km (EN ISO 14083:2023), or by cost_share_by; its emissions are always by tonne-km. The totals are the truck's.",
       "items": {
        "$ref": "#/components/schemas/ShipmentCost"
       },
       "type": "array"
      },
      "sources": {
+      "description": "Sources are the laws and data the result uses, each once.",
       "items": {
        "$ref": "#/components/schemas/RatesSource"
       },
       "type": "array"
      },
      "total_eur": {
+      "description": "TotalEUR is the charges' sum, in euros.",
       "type": "number"
      },
      "trip": {
@@ -893,6 +1101,7 @@
       "description": "Trip is the truck's trip: legs, loads and diesel."
      },
      "trip_cost_eur": {
+      "description": "DriverEUR and VehicleEUR are the running costs at the rates given; TripCostEUR is with_fuel_eur (total_eur without a diesel price) and them.",
       "type": "number"
      },
      "ttw_kg": {
@@ -900,6 +1109,7 @@
       "type": "number"
      },
      "vehicle_eur": {
+      "description": "DriverEUR and VehicleEUR are the running costs at the rates given; TripCostEUR is with_fuel_eur (total_eur without a diesel price) and them.",
       "type": "number"
      },
      "with_fuel_eur": {
@@ -907,18 +1117,21 @@
       "type": "number"
      },
      "wtw_kg": {
+      "description": "TTWKg and WTWKg are the trip's greenhouse gas emissions, kg CO2e, tank-to-wheel and well-to-wheel: from the truck's own diesel when it is given (primary data, which Regulation (EU) 2026/1030 puts first), else Sootcase's (GLEC default intensities x the tonne-km, modelled).",
       "type": "number"
      }
     },
     "required": [
      "carbon_eur",
      "carbon_eur_per_tkm",
+     "certification",
      "complete",
      "country_km",
      "data_type",
      "date",
      "distance_km",
      "emissions_basis",
+     "emissions_standard",
      "eur_per_tkm",
      "intensity_g_co2e_per_tkm",
      "lines",
@@ -935,6 +1148,7 @@
     "description": "RouteOption is one route of the trip, priced: Sootcase's primary or one of its alternatives.",
     "properties": {
      "carbon_eur": {
+      "description": "TotalEUR and CarbonEUR are its charges and their carbon part (Response.TotalEUR, Response.CarbonEUR).",
       "type": "number"
      },
      "chosen": {
@@ -942,19 +1156,22 @@
       "type": "boolean"
      },
      "complete": {
+      "description": "Complete is false when its total leaves out charges it meets (Response.Complete).",
       "type": "boolean"
      },
      "country_km": {
       "additionalProperties": {
        "type": "number"
       },
+      "description": "DistanceKm, FerryKm and CountryKm are the route's km, its km on ferries, and its km by country.",
       "type": "object"
      },
      "diff_eur": {
-      "description": "DiffEUR is its cost less the primary's: trip_cost_eur with running costs given, else with_fuel_eur where all have it, else total_eur.",
+      "description": "DiffEUR is its cost less the primary's: with_fuel_eur where every route's diesel has a price, else total_eur, and the running costs given (driver and vehicle).",
       "type": "number"
      },
      "distance_km": {
+      "description": "DistanceKm, FerryKm and CountryKm are the route's km, its km on ferries, and its km by country.",
       "type": "number"
      },
      "error": {
@@ -962,12 +1179,14 @@
       "type": "string"
      },
      "ferries": {
+      "description": "Roads and Ferries tell it apart: its main roads (OSM refs) and the ferries it takes, as Sootcase names them.",
       "items": {
        "type": "string"
       },
       "type": "array"
      },
      "ferry_km": {
+      "description": "DistanceKm, FerryKm and CountryKm are the route's km, its km on ferries, and its km by country.",
       "type": "number"
      },
      "hours": {
@@ -986,9 +1205,11 @@
       "type": "array"
      },
      "total_eur": {
+      "description": "TotalEUR and CarbonEUR are its charges and their carbon part (Response.TotalEUR, Response.CarbonEUR).",
       "type": "number"
      },
      "trip_cost_eur": {
+      "description": "WithFuelEUR is the charges and the diesel (Response.WithFuelEUR); TripCostEUR adds the running costs given.",
       "type": "number"
      },
      "with_fuel_eur": {
@@ -1012,12 +1233,15 @@
     "description": "Run is a stretch of the route in one country (Kind \"road\"), on a recognised ferry crossing (Kind \"ferry\") or at sea (Kind \"sea\", more than borders.NearestKm from any coast), for a map. Consecutive runs share their end point.",
     "properties": {
      "country": {
+      "description": "Kind is \"road\", \"ferry\" or \"sea\"; Country is the road run's.",
       "type": "string"
      },
      "kind": {
+      "description": "Kind is \"road\", \"ferry\" or \"sea\"; Country is the road run's.",
       "type": "string"
      },
      "km": {
+      "description": "Km is the run's length.",
       "type": "number"
      },
      "points": {
@@ -1052,6 +1276,14 @@
       "description": "ID names it in the result; default its number, from 1.",
       "type": "string"
      },
+     "loading_m": {
+      "description": "LoadingM and Pallets are the loading metres and pallet places it takes, for sharing the costs by them (cost_share_by).",
+      "type": "number"
+     },
+     "pallets": {
+      "description": "LoadingM and Pallets are the loading metres and pallet places it takes, for sharing the costs by them (cost_share_by).",
+      "type": "number"
+     },
      "to": {
       "description": "To is the stop it is unloaded at; 0 means the last.",
       "type": "integer"
@@ -1085,9 +1317,11 @@
       "type": "object"
      },
      "carbon_eur": {
+      "description": "TotalEUR and CarbonEUR are its share of the charges and of their carbon part (by Request.CostShareBy).",
       "type": "number"
      },
      "carbon_eur_per_100kg": {
+      "description": "EURPer100Kg and CarbonEURPer100Kg are its amounts per 100 kg, as surcharges are quoted.",
       "type": "number"
      },
      "distance_km": {
@@ -1099,13 +1333,15 @@
       "type": "number"
      },
      "from": {
+      "description": "From and To are its loading and unloading stops, by index in the trip's stops (0: from).",
       "type": "integer"
      },
      "fuel_eur": {
-      "description": "FuelEUR, WithFuelEUR and TripCostEUR are its tonne-km share of the trip's fuel, with_fuel_eur and trip_cost_eur.",
+      "description": "FuelEUR, WithFuelEUR and TripCostEUR are its Share of the trip's fuel, with_fuel_eur and trip_cost_eur.",
       "type": "number"
      },
      "id": {
+      "description": "ID is the shipment's (Shipment.ID), or its number from 1.",
       "type": "string"
      },
      "intensity_g_co2e_per_tkm": {
@@ -1113,16 +1349,19 @@
       "type": "number"
      },
      "share": {
-      "description": "Share is its tonne-km over all the shipments'.",
+      "description": "Share is its share of the trip's costs: its tonne-km over all the shipments', or its loading metres or pallet places times its DistanceKm over theirs (Request.CostShareBy).",
       "type": "number"
      },
      "tkm": {
+      "description": "TKm is its tonne-km: WeightKg / 1000 x DistanceKm.",
       "type": "number"
      },
      "to": {
+      "description": "From and To are its loading and unloading stops, by index in the trip's stops (0: from).",
       "type": "integer"
      },
      "total_eur": {
+      "description": "TotalEUR and CarbonEUR are its share of the charges and of their carbon part (by Request.CostShareBy).",
       "type": "number"
      },
      "total_in_currency": {
@@ -1130,6 +1369,7 @@
       "type": "number"
      },
      "trip_cost_eur": {
+      "description": "FuelEUR, WithFuelEUR and TripCostEUR are its Share of the trip's fuel, with_fuel_eur and trip_cost_eur.",
       "type": "number"
      },
      "ttw_kg": {
@@ -1137,12 +1377,15 @@
       "type": "number"
      },
      "weight_kg": {
+      "description": "WeightKg is its gross mass (Shipment.WeightKg).",
       "type": "number"
      },
      "with_fuel_eur": {
+      "description": "FuelEUR, WithFuelEUR and TripCostEUR are its Share of the trip's fuel, with_fuel_eur and trip_cost_eur.",
       "type": "number"
      },
      "wtw_kg": {
+      "description": "TTWKg and WTWKg are its emissions, kg CO2e: its tonne-km share of the truck's diesel plus its share by weight of the ferries it is on, when the diesel is given; else Sootcase's (GLEC default intensity x its tonne-km).",
       "type": "number"
      }
     },
@@ -1166,20 +1409,46 @@
     ],
     "type": "object"
    },
+   "SootcaseBasis": {
+    "additionalProperties": false,
+    "description": "Basis is the standard, framework and Sootcase version a result rests on.",
+    "properties": {
+     "framework": {
+      "description": "Standard is the accounting standard (e.g. \"EN ISO 14083:2023\"), Framework the framework of the method and factors (e.g. \"GLEC Framework v3.3\"), and Sootcase Sootcase's version.",
+      "type": "string"
+     },
+     "sootcase": {
+      "description": "Standard is the accounting standard (e.g. \"EN ISO 14083:2023\"), Framework the framework of the method and factors (e.g. \"GLEC Framework v3.3\"), and Sootcase Sootcase's version.",
+      "type": "string"
+     },
+     "standard": {
+      "description": "Standard is the accounting standard (e.g. \"EN ISO 14083:2023\"), Framework the framework of the method and factors (e.g. \"GLEC Framework v3.3\"), and Sootcase Sootcase's version.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "standard"
+    ],
+    "type": "object"
+   },
    "SootcaseLocation": {
     "additionalProperties": false,
     "description": "Location is a place: a UN/LOCODE or IATA code, or coordinates.",
     "properties": {
      "code": {
+      "description": "Code is a UN/LOCODE or IATA code, or Lat and Lon its coordinates (WGS 84, degrees).",
       "type": "string"
      },
      "lat": {
+      "description": "Code is a UN/LOCODE or IATA code, or Lat and Lon its coordinates (WGS 84, degrees).",
       "type": "number"
      },
      "lon": {
+      "description": "Code is a UN/LOCODE or IATA code, or Lat and Lon its coordinates (WGS 84, degrees).",
       "type": "number"
      },
      "name": {
+      "description": "Name is a label for the place.",
       "type": "string"
      }
     },
@@ -1190,36 +1459,46 @@
     "description": "Place is one match from Sootcase's place search (GET /v1/places).",
     "properties": {
      "alt_name": {
+      "description": "Name is its name, and AltName another it goes by.",
       "type": "string"
      },
      "code": {
+      "description": "Code is its UN/LOCODE or IATA code, to give as a Location's Code.",
       "type": "string"
      },
      "country": {
+      "description": "Region, Country and CountryName are where it is: its region, its country's ISO 3166-1 alpha-2 code, and the country's name.",
       "type": "string"
      },
      "country_name": {
+      "description": "Region, Country and CountryName are where it is: its region, its country's ISO 3166-1 alpha-2 code, and the country's name.",
       "type": "string"
      },
      "id": {
+      "description": "ID is Sootcase's id for the place (e.g. \"locode:DEHAM\").",
       "type": "string"
      },
      "kinds": {
+      "description": "Kinds is what it is (e.g. \"port\").",
       "items": {
        "type": "string"
       },
       "type": "array"
      },
      "lat": {
+      "description": "Lat and Lon are its coordinates (WGS 84, degrees).",
       "type": "number"
      },
      "lon": {
+      "description": "Lat and Lon are its coordinates (WGS 84, degrees).",
       "type": "number"
      },
      "name": {
+      "description": "Name is its name, and AltName another it goes by.",
       "type": "string"
      },
      "region": {
+      "description": "Region, Country and CountryName are where it is: its region, its country's ISO 3166-1 alpha-2 code, and the country's name.",
       "type": "string"
      }
     },
@@ -1236,21 +1515,27 @@
     "description": "TableUsed is a rate table a result used.",
     "properties": {
      "area": {
+      "description": "Name is the dataset's name, and Area its country, or region for regional tolls.",
       "type": "string"
      },
      "file": {
+      "description": "File is the dataset, <cc>/<name>.orct.json, served by GET /v1/rates/{cc}/{file}.",
       "type": "string"
      },
      "name": {
+      "description": "Name is the dataset's name, and Area its country, or region for regional tolls.",
       "type": "string"
      },
      "osm_extract": {
+      "description": "OSMExtract is the day of the OpenStreetMap extract its stations' and sections' positions come from.",
       "type": "string"
      },
      "valid_from": {
+      "description": "ValidFrom and ValidTo are the days the dataset is in force (no ValidTo: until replaced).",
       "type": "string"
      },
      "valid_to": {
+      "description": "ValidFrom and ValidTo are the days the dataset is in force (no ValidTo: until replaced).",
       "type": "string"
      }
     },
@@ -1266,9 +1551,11 @@
     "description": "Source is a source document.",
     "properties": {
      "title": {
+      "description": "Title names the document (a law, a table, a dataset), and URL is where it is published.",
       "type": "string"
      },
      "url": {
+      "description": "Title names the document (a law, a table, a dataset), and URL is where it is published.",
       "type": "string"
      }
     },
@@ -1283,39 +1570,50 @@
     "description": "Summary is what a dataset is, for a list of them.",
     "properties": {
      "country": {
+      "description": "Country (ISO 3166-1 alpha-2) and Region (ISO 3166-2, for regional tolls) are where it charges.",
       "type": "string"
      },
      "file": {
+      "description": "File is the dataset, <cc>/<name>.orct.json: GET /v1/rates/{cc}/{file}.",
       "type": "string"
      },
      "id": {
+      "description": "ID is the dataset's ORCT id, Scheme its toll scheme's id (each version of a scheme is a dataset) and Name the scheme's name.",
       "type": "string"
      },
      "kind": {
+      "description": "Kind is toll, crossings, zone or fuel_co2.",
       "type": "string"
      },
      "method": {
+      "description": "Method is the law and how the dataset was made from it.",
       "type": "string"
      },
      "name": {
+      "description": "ID is the dataset's ORCT id, Scheme its toll scheme's id (each version of a scheme is a dataset) and Name the scheme's name.",
       "type": "string"
      },
      "region": {
+      "description": "Country (ISO 3166-1 alpha-2) and Region (ISO 3166-2, for regional tolls) are where it charges.",
       "type": "string"
      },
      "scheme": {
+      "description": "ID is the dataset's ORCT id, Scheme its toll scheme's id (each version of a scheme is a dataset) and Name the scheme's name.",
       "type": "string"
      },
      "sources": {
+      "description": "Sources are the documents it comes from.",
       "items": {
        "$ref": "#/components/schemas/TariffsSource"
       },
       "type": "array"
      },
      "valid_from": {
+      "description": "ValidFrom and ValidTo are the days it is in force (no ValidTo: until replaced).",
       "type": "string"
      },
      "valid_to": {
+      "description": "ValidFrom and ValidTo are the days it is in force (no ValidTo: until replaced).",
       "type": "string"
      }
     },
@@ -1334,7 +1632,12 @@
     "additionalProperties": false,
     "description": "Trip is the truck's trip: its legs between stops, what was on board, and the diesel it burned, on which the CO2 prices on fuel and ETS2 are charged.",
     "properties": {
+     "ban_wait_h": {
+      "description": "BanWaitH is the hours the truck waits for driving bans to end, by its passage times (Response.Bans).",
+      "type": "number"
+     },
      "elapsed_h": {
+      "description": "Hours is the trip's driving time: Sootcase's at truck speeds (ferries included) where it gives it, else the road km at avg_speed_kmh; HoursBasis says which. ElapsedH, with driver_rest, adds a single driver's breaks and daily rests (Regulation (EC) No 561/2006, Arts. 6-8).",
       "type": "number"
      },
      "empty_km": {
@@ -1354,9 +1657,11 @@
       "type": "number"
      },
      "hours_basis": {
+      "description": "Hours is the trip's driving time: Sootcase's at truck speeds (ferries included) where it gives it, else the road km at avg_speed_kmh; HoursBasis says which. ElapsedH, with driver_rest, adds a single driver's breaks and daily rests (Regulation (EC) No 561/2006, Arts. 6-8).",
       "type": "string"
      },
      "legs": {
+      "description": "Legs are the trip between each two consecutive stops.",
       "items": {
        "$ref": "#/components/schemas/TripLeg"
       },
@@ -1365,6 +1670,11 @@
      "road_km": {
       "description": "RoadKm is the km on the road (not on ferries).",
       "type": "number"
+     },
+     "routed_for": {
+      "additionalProperties": {},
+      "description": "RoutedFor is the limits Sootcase's routing kept to for the truck's size, weight and dangerous goods (its first leg's; the smallest of its truck profiles that covers the truck), with height_m, width_m, axle_load_kg, hazmat or adr_tunnel_code given.",
+      "type": "object"
      }
     },
     "required": [
@@ -1382,21 +1692,27 @@
     "description": "TripLeg is the trip between two consecutive stops.",
     "properties": {
      "from": {
+      "description": "From and To are its stops, by index in the trip's stops (0: from).",
       "type": "integer"
      },
      "fuel_l": {
+      "description": "LoadKg is the cargo on board, and FuelL its litres of diesel.",
       "type": "number"
      },
      "km": {
+      "description": "Km is its distance, RoadKm the part on the road (not on ferries).",
       "type": "number"
      },
      "load_kg": {
+      "description": "LoadKg is the cargo on board, and FuelL its litres of diesel.",
       "type": "number"
      },
      "road_km": {
+      "description": "Km is its distance, RoadKm the part on the road (not on ferries).",
       "type": "number"
      },
      "to": {
+      "description": "From and To are its stops, by index in the trip's stops (0: from).",
       "type": "integer"
      }
     },
@@ -1457,6 +1773,16 @@
       },
       "description": "The request is wrong: its JSON, a field, or a place Sootcase doesn't know."
      },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The body is over 8 MiB."
+     },
      "502": {
       "content": {
        "application/json": {
@@ -1476,6 +1802,16 @@
        }
       },
       "description": "Sootcase is busy (it limits requests); try again later."
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The trip took longer to price than its time (half a minute a shipment, at least a minute): with many shipments, give fewer; else try again later."
      }
     },
     "summary": "Price one trip"
@@ -1513,9 +1849,9 @@
         }
        }
       },
-      "description": "The request is wrong: its JSON, a field, or a place Sootcase doesn't know."
+      "description": "The request is wrong: its JSON, or not 1 to 100 trips."
      },
-     "502": {
+     "413": {
       "content": {
        "application/json": {
         "schema": {
@@ -1523,17 +1859,7 @@
         }
        }
       },
-      "description": "Sootcase (routes and emissions) failed or refused this server."
-     },
-     "503": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      },
-      "description": "Sootcase is busy (it limits requests); try again later."
+      "description": "The body is over 8 MiB."
      }
     },
     "summary": "Price up to 100 trips"
@@ -1541,7 +1867,7 @@
   },
   "/v1/carbon-cost/csv": {
    "post": {
-    "description": "The CSV calc -csv takes: a header naming calc's flags without the dash (from, to, via, date, cargo-kg, mass-kg, axles, euro, co2-class, shipments, l-per-100km, fuel-bought, country-km, ...), a trip a row. Other columns are kept as labels (listed in the X-CSV-Labels header); path, rfms, vin, csv, json and sootcase can't be set here. The rows come back with the results' columns added (trip_date, distance_km, total_eur, carbon_eur, ..., eur_by_country, ..., tkm, wtw_kg, ttw_kg, g_co2e_per_tkm, data_type, complete, missing, error). With rows=shipments a trip with shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts, tonne-km and CO2e).",
+    "description": "The CSV calc -csv takes: a header naming calc's flags without the dash (from, to, via, date, cargo-kg, mass-kg, axles, euro, co2-class, shipments, l-per-100km, fuel-bought, country-km, ...), a trip a row, separated by commas, or by semicolons with decimal commas and dates such as 03.11.2026 (Excel's where the decimal symbol is a comma; written back so). Other columns are kept as labels (listed in the X-CSV-Labels header); path, rfms, vin, csv, json and sootcase can't be set here. The rows come back with the results' columns added (trip_date, distance_km, total_eur, carbon_eur, ..., eur_by_country, ..., tkm, wtw_kg, ttw_kg, g_co2e_per_tkm, data_type, complete, fuel_complete, missing, error). With rows=shipments a trip with shipments gives a row per shipment (shipment_id, shipment_kg, and the shipment's share of the amounts by cost_share_by, and of the litres, kWh, hours and empty km by tonne-km, else by cost). A file priced before (with one of the tool's own result columns: trip_date, carbon_eur, eur_by_country, ...) is refused with 400: send the trips' own file again.",
     "operationId": "priceCSV",
     "parameters": [
      {
@@ -1587,6 +1913,16 @@
        }
       },
       "description": "The CSV can't be read, or has more than 100 rows."
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The body is over 2 MiB."
      }
     },
     "summary": "Price a CSV of up to 100 trips"
@@ -1594,7 +1930,7 @@
   },
   "/v1/carbon-cost/report": {
    "post": {
-    "description": "Takes a CSV priced by POST /v1/carbon-cost/csv (or calc -csv) and adds its rows up by the columns in by: any column of the file (a label such as customer, or shipment_id) and month or year (of trip_date). Each group: rows, shipments, km, empty km, litres, tonne-km, CO2e well-to-wheel and tank-to-wheel, the charges, g CO2e per tonne-km, EUR per tonne-km, EUR per 100 kg carried (in all, of tolls, of carbon), the share of tonne-km priced on primary data, and the rows that are incomplete or failed.",
+    "description": "Takes a CSV priced by POST /v1/carbon-cost/csv (or calc -csv; separated by semicolons with decimal commas, and then written so) and adds its rows up by the columns in by: any column of the file (a label such as customer, or shipment_id: the file's own column of that name if it has one, else the last pricing's) and month or year (of trip_date). Each group: rows, shipments, km, empty km, litres, tonne-km, CO2e well-to-wheel and tank-to-wheel, the charges, g CO2e per tonne-km, EUR per tonne-km, EUR per 100 kg carried (in all, of tolls, of carbon), the share of tonne-km priced on primary data, and the rows that are incomplete or failed.",
     "operationId": "reportCSV",
     "parameters": [
      {
@@ -1636,6 +1972,16 @@
        }
       },
       "description": "The CSV isn't one carbon-cost priced, or has no column to group by."
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The body is over 8 MiB."
      }
     },
     "summary": "Add up priced CSVs by customer, month or any column"
@@ -1725,7 +2071,7 @@
       }
      },
      {
-      "description": "The dataset's file (e.g. dk-2026-01-01.orct.json), as /v1/rates lists it.",
+      "description": "The dataset's file name (e.g. dk-2026-01-01.orct.json): /v1/rates lists it after its country's folder (dk/dk-2026-01-01.orct.json).",
       "in": "path",
       "name": "file",
       "required": true,

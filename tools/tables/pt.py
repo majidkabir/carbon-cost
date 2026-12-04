@@ -208,6 +208,10 @@ def classes(cl, vat):
 
 
 def main(fetched, out):
+    m = re.search(r"Taxas de Portagem de (\d{4})", open(os.path.join(fetched, "pt-imt-taxas.html"), encoding="utf-8").read())
+    if not m:
+        sys.exit("Portugal: IMT's page has no \"Taxas de Portagem de <year>\" (a bot check's page instead?)")
+    year = m.group(1)
     ls = lancos(os.path.join(fetched, "pt-imt-taxas.html"))
     ways, other, junc = defaultdict(list), defaultdict(list), []
     named = defaultdict(list)
@@ -227,7 +231,6 @@ def main(fetched, out):
         elif p.get("highway") == "motorway_junction" and g["type"] == "Point":
             junc.append(tuple(g["coordinates"]))
     points, kept, dropped = [], 0, []
-    year = re.search(r"Taxas de Portagem de (\d{4})", open(os.path.join(fetched, "pt-imt-taxas.html"), encoding="utf-8").read()).group(1)
     for road in sorted({l["road"] for l in ls if l["road"]}, key=lambda r: int(r[1:])):
         ws = ways[road] + other[road]
         line = chain(ways[road])

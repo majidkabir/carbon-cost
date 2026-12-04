@@ -1,5 +1,5 @@
 """Tests plnet on a small synthetic OpenStreetMap file: python3 test_plnet.py"""
-import os, sys, tempfile
+import json, os, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plnet
@@ -68,6 +68,19 @@ def main():
         path = os.path.join(d, "t.osm")
         write(path)
         lines, report = plnet.build(path, sections)
+        # A section of the law not found stops the build (the gate had no
+        # test, 29 November 2026).
+        import build
+        net = os.path.join(d, "pl-network.json")
+        json.dump({"source": "test: x", "sections": sections}, open(net, "w"))
+        keep, build.NETWORK["PL"], stopped = build.NETWORK["PL"], net, ""
+        try:
+            build.main_network("PL", path, os.path.join(d, "pl.json.gz"))
+        except SystemExit as e:
+            stopped = str(e)
+        finally:
+            build.NETWORK["PL"] = keep
+        print("with Delta not found:", stopped)
     got = {text: km for text, km, why in report}
     fails = 0
     for text, want in (("S7 węzeł Alfa – węzeł Beta", 4.13), ("92 granica m. Miasto – Wieś", 2.74), ("A4 Granica – węzeł Gamma", 3.5)):
@@ -84,6 +97,9 @@ def main():
         fails += 1
     if len(lines["nat"]) != 1 or abs(lines["nat"][0][0][0] - 20.11) > 1e-6 or abs(lines["nat"][0][-1][0] - 20.15) > 1e-6:
         print("FAIL 92 line", lines["nat"])
+        fails += 1
+    if "1 of 4 sections not found" not in stopped:
+        print("FAIL: the build went on without Delta:", stopped)
         fails += 1
     print("ok" if not fails else f"{fails} failed")
     sys.exit(1 if fails else 0)

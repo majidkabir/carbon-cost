@@ -92,7 +92,8 @@ def main(fetched, out):
                     {"title": "OpenStreetMap (Overpass API): toll booths", "url": "https://www.openstreetmap.org/"}],
         "vehicles": "Category 4 (here trucks over 3.5 t)", "min_kg": 3501,
         "tolled_roads": "C-16 Túnel del Cadí, Túnels de Vallvidrera, and the barriers of les Fonts (Sant Cugat-Terrassa) and Sant Vicenç de Castellet (Terrassa-Manresa).",
-        "point_match_km": 0.2, "toll_points": points, "rows": []}, "es-catalonia-c16")
+        "point_match_km": 0.2, "toll_points": points, "rows": [],
+        "not_priced": ["the C-16 Manresa barrier and the C-32 barriers have no named booths in OpenStreetMap and aren't priced"]}, "es-catalonia-c16")
 
     # Navarra AP-15 (Audenasa).
     p = os.path.join(fetched, "es-audenasa-2026.txt")

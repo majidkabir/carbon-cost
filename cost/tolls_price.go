@@ -1,6 +1,7 @@
 package cost
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -59,12 +60,32 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		p.addSources(ds)
 		return nil
 	}
+	if p.only == nil {
+		// Where the trip is there on days of more than one version of the
+		// table (a new one from midnight: its own stations, its own rates,
+		// or another kind of charge, the Netherlands' Eurovignette then its
+		// km charge from 1 July 2026), each prices the trip's own days.
+		if vs := p.laterVersions(ds, kmDayList(p.kmDays(ds, a.country, a.region))); len(vs) > 1 {
+			return p.byVersion(vs, func(d *tariffs.Dataset) error { return p.priceArea(d, a, route) })
+		}
+	}
 	share, shareGiven := 1.0, false
 	for _, k := range []string{a.code, a.country} {
 		if v, ok := req.TolledShare[k]; ok {
 			share, shareGiven = v, true
 			break
 		}
+	}
+	// Where a version prices only the trip's own days (byVersion), its km
+	// are those driven on them.
+	if p.only != nil {
+		kept := 0.0
+		for _, d := range p.kmDays(ds, a.country, a.region) {
+			if p.only(d.at.Format(time.DateOnly)) {
+				kept += d.share
+			}
+		}
+		km *= kept
 	}
 	tolledKm := km * share
 	nw := networkOf(ds)
@@ -98,9 +119,13 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		if n := req.roadNetwork[a.country]; n != "" {
 			p.out.Provenance.RoadClasses[a.country] += "; tolled sections: " + n
 		}
-		if rk.Uncertain >= 0.5 {
-			p.note("%s: %.1f km counted as untolled local roads pass within %d m of a tolled road in OpenStreetMap, so may be on it; give tolled_share.%s if they are.",
-				cc, rk.Uncertain, roads.NearM, cc)
+		if rk.Uncertain >= 0.5 && !shareGiven {
+			untolled := "untolled local roads"
+			if req.roadNetwork[a.country] != "" {
+				untolled = "roads the toll doesn't charge"
+			}
+			p.note("%s: %.1f km counted as %s pass within %d m of a tolled road in OpenStreetMap, so may be on it; give tolled_share.%s if they are.",
+				cc, rk.Uncertain, untolled, roads.NearM, cc)
 		}
 	}
 	liable, err := ds.Liable(p.vehicle)
@@ -116,9 +141,12 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 	p.addSources(ds)
 	b := &batch{ds: ds}
 	secs, secKm := p.sectionsOn(ds, route)
+	var dayM *lineMeta
 	if nw.perDay != nil {
-		if tolledKm >= 0.5 {
-			p.perDay(b, ds, nw, a, tolledKm)
+		// A day of use, however few of the area's km are on it (byVersion
+		// gives a version its days' km): the area's km decide.
+		if a.km*share >= 0.5 && (tolledKm > 0 || p.only == nil) {
+			dayM = p.perDay(b, ds, nw, a, tolledKm)
 		}
 	} else if nw.hasRows {
 		p.perKm(b, ds, nw, a, km, tolledKm, byRoute, shareGiven, rk, secKm, route)
@@ -139,16 +167,42 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		zkm = req.EnvZoneKm[a.country]
 	}
 	if zkm > 0 {
-		if nw.env == "" {
+		// On one of the days this version prices, where it prices only
+		// some (byVersion; the other version says if it has none).
+		at, kept := p.noon(ds), false
+		if p.only != nil {
+			for _, d := range p.kmDays(ds, a.country, a.region) {
+				if p.only(d.at.Format(time.DateOnly)) {
+					at, kept = d.at, true
+					break
+				}
+			}
+		}
+		switch {
+		case nw.env != "" && p.only != nil && (p.envDone || !kept):
+			// Another version's days (byVersion): the km once, by the
+			// first version with a zone surcharge on the trip's days.
+		case nw.env != "":
+			b.km(nw.env, at, zkm, nil, &lineMeta{charge: RoadToll, country: a.country, region: a.region, km: zkm, hasKm: true})
+			p.envDone = p.only != nil
+		case p.only == nil:
 			p.note("%s: env_zone_km given, but %s has no environmental zone surcharge.", cc, ds.Name)
-		} else {
-			b.km(nw.env, p.noon(ds), zkm, nil, &lineMeta{charge: RoadToll, country: a.country, region: a.region, km: zkm, hasKm: true})
 		}
 	}
 	systems, points := p.matchSystems(b, ds, a.country, a.region, route), p.matchPoints(b, ds, a.country, route)
+	if p.only != nil {
+		b.keepDays(p.only)
+	}
 	st, err := p.price(b, "", nil)
 	if err != nil {
 		return err
+	}
+	// Days that can't be counted (perDay) matter where a day costs
+	// something: not at a zero-emission truck's rate of 0 (GB's levy, 29
+	// November 2026: "days_unknown" for nothing).
+	if dayM != nil && dayM.daysUnknown && slices.ContainsFunc(st.Lines, func(l *orct.Line) bool { return l.Event != nil && l.Event.Ref == dayM && l.Amount.Sign() > 0 }) &&
+		!slices.ContainsFunc(p.out.Missing, func(m Missing) bool { return m.Area == cc && m.Reason == "days_unknown" }) {
+		p.out.Missing = append(p.out.Missing, Missing{Area: cc, Charge: RoadToll, Name: ds.Name, Reason: "days_unknown"})
 	}
 	p.afterPoints(ds, a.country, st, points)
 	p.afterSystems(ds, a.country, st, systems)
@@ -158,6 +212,9 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		if (points.listed || systems.listed || hasSections(ds)) && km >= 0.5 {
 			p.out.Missing = append(p.out.Missing, Missing{Area: cc, Charge: RoadToll, Name: ds.Name, Reason: "no_route"})
 		}
+	case p.only != nil:
+		// One version of several (byVersion): whether the route meets
+		// none of the area's is the trip's, not this version's days'.
 	default:
 		if points.listed && !points.any && km >= 1 {
 			p.note("%s: the route passes none of the toll stations.", cc)
@@ -171,9 +228,9 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 	}
 	if !shareGiven && !byRoute && nw.hasRows && nw.perDay == nil {
 		p.note("%s: all %.1f km are counted as on tolled roads; give tolled_share.%s if part of the trip isn't. Tolled roads: %s",
-			cc, km, cc, tolledRoads(ds))
+			cc, a.km, cc, tolledRoads(ds))
 	}
-	p.unpriced(ds, cc, st)
+	p.unpriced(ds, cc, st, RoadToll)
 	return nil
 }
 
@@ -191,7 +248,7 @@ func classesTest(ds *tariffs.Dataset, param string) bool {
 	return false
 }
 
-func (p *pricer) unpriced(ds *tariffs.Dataset, cc string, st *orct.Statement) {
+func (p *pricer) unpriced(ds *tariffs.Dataset, cc string, st *orct.Statement, charge string) {
 	for _, i := range st.Issues {
 		switch i.Code {
 		case "partial_coverage", "outside_validity":
@@ -201,7 +258,11 @@ func (p *pricer) unpriced(ds *tariffs.Dataset, cc string, st *orct.Statement) {
 		if i.Code == "missing_parameter" {
 			for param, field := range map[string]string{"vehicle parameter mass_kg ": "truck.motor_mass_kg", "vehicle parameter trailer_mass_kg ": "truck.trailer_mass_kg"} {
 				if strings.Contains(i.Message, param) {
-					hint = fmt.Sprintf(" Give %s (and truck.motor_axles): the charge goes by each vehicle's own permissible mass.", field)
+					and := " (and truck.motor_axles)"
+					if p.req.Truck.MotorAxles > 0 {
+						and = ""
+					}
+					hint = fmt.Sprintf(" Give %s%s: the charge goes by each vehicle's own permissible mass.", field, and)
 				}
 			}
 			if strings.Contains(i.Message, "vehicle parameter load_capacity_kg ") {
@@ -209,7 +270,29 @@ func (p *pricer) unpriced(ds *tariffs.Dataset, cc string, st *orct.Statement) {
 			}
 		}
 		p.note("%s: %s not fully priced (%s: %s).%s", cc, ds.Name, i.Code, i.Message, hint)
+		// The total leaves out a charge the trip pays.
+		reason := "unpriced"
+		if i.Code == "missing_parameter" {
+			reason = "needs_truck_field"
+		}
+		p.missing(Missing{Area: ds.Area(), Charge: charge, Name: ds.Name, Reason: reason})
 	}
+}
+
+// missing adds m to the charges the result leaves out, once.
+func (p *pricer) missing(m Missing) {
+	if !slices.Contains(p.out.Missing, m) {
+		p.out.Missing = append(p.out.Missing, m)
+	}
+}
+
+// leftOutOf names the motorways a country's toll leaves to their
+// operators, as the road-class note adds them, or "".
+func leftOutOf(req Request, country string) string {
+	if l := req.roadLeftOut[country]; len(l) > 0 {
+		return fmt.Sprintf(" (including the motorways this toll leaves to their operators: %s)", strings.Join(l, ", "))
+	}
+	return ""
 }
 
 // perKm adds the area's km by road type, operator and area as events on
@@ -221,7 +304,15 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 		km   float64
 	}
 	parts := []part{{"", tolledKm}}
-	if len(nw.roadTypes) > 0 {
+	if len(nw.roadTypes) == 1 {
+		// One road type (Belarus's tolled roads, Italy's tolled
+		// motorways): every tolled km is priced at it.
+		parts = []part{{nw.roadTypes[0], tolledKm}}
+		if byRoute && !shareGiven {
+			p.note("%s: by OpenStreetMap along the route, %.0f%% of the %.1f km are on tolled roads and %.0f%% on roads not tolled. Give tolled_share.%s to override.",
+				cc, 100*(rk.Motorway+rk.National)/rk.Total(), km, 100*rk.Local/rk.Total(), cc)
+		}
+	} else if len(nw.roadTypes) > 0 {
 		mw, given := 0.0, false
 		for _, k := range []string{a.code, a.country} {
 			if v, ok := req.MotorwayShare[k]; ok {
@@ -230,6 +321,8 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 			}
 		}
 		switch {
+		case given && byRoute && !shareGiven && req.roadNetwork[a.country] != "":
+			p.note("%s: by OpenStreetMap along the route and the tolled roads the toll's law lists, %.0f%% of the %.1f km are on roads the toll doesn't charge%s.", cc, 100*rk.Local/rk.Total(), km, leftOutOf(req, a.country))
 		case given && byRoute && !shareGiven:
 			p.note("%s: %.0f%% of the %.1f km are on local roads by OpenStreetMap along the route, which aren't tolled.", cc, 100*rk.Local/rk.Total(), km)
 		case given:
@@ -237,18 +330,21 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 			if t := rk.Motorway + rk.National; t > 0 {
 				mw = rk.Motorway / t
 			}
-			local := map[bool]string{true: "", false: ", which aren't tolled"}[shareGiven]
-			if l := req.roadLeftOut[a.country]; len(l) > 0 {
-				// The motorway stretches the toll leaves to their operators count here.
-				local = fmt.Sprintf(" (including the motorways this toll leaves to their operators: %s)%s", strings.Join(l, ", "), map[bool]string{true: "", false: ", which it doesn't charge"}[shareGiven])
-			}
-			if req.roadNetwork[a.country] != "" {
-				// The road classes are the law's list of tolled sections.
-				p.note("%s: by OpenStreetMap along the route and the tolled sections the law lists, %.0f%% of the %.1f km are on tolled motorways and expressways, %.0f%% on other tolled national roads and %.0f%% on roads the toll doesn't charge%s. Give motorway_share.%s or tolled_share.%s to override.",
-					cc, 100*rk.Motorway/rk.Total(), km, 100*rk.National/rk.Total(), 100*rk.Local/rk.Total(), local, cc, cc)
+			if req.roadNetwork[a.country] != "" && shareGiven {
+				p.note("%s: by OpenStreetMap along the route and the tolled roads the toll's law lists, %.0f%% of the tolled km are tolled at the motorway rate and %.0f%% at the other tolled roads' rate (tolled_share.%s gives the share tolled). Give motorway_share.%s to override.",
+					cc, 100*mw, 100*(1-mw), cc, cc)
+			} else if req.roadNetwork[a.country] != "" {
+				// The road classes are the law's list of tolled roads, by
+				// the rate each is tolled at (provenance road_classes names
+				// the list).
+				p.note("%s: by OpenStreetMap along the route and the tolled roads the toll's law lists, %.0f%% of the %.1f km are tolled at the motorway rate, %.0f%% at the other tolled roads' rate and %.0f%% are on roads the toll doesn't charge%s. Give motorway_share.%s or tolled_share.%s to override.",
+					cc, 100*rk.Motorway/rk.Total(), km, 100*rk.National/rk.Total(), 100*rk.Local/rk.Total(), leftOutOf(req, a.country), cc, cc)
+			} else if shareGiven {
+				p.note("%s: by OpenStreetMap along the route, %.0f%% of the tolled km are on motorways and %.0f%% on other national roads (tolled_share.%s gives the share tolled). Give motorway_share.%s to override.",
+					cc, 100*mw, 100*(1-mw), cc, cc)
 			} else {
-				p.note("%s: by OpenStreetMap along the route, %.0f%% of the %.1f km are on motorways, %.0f%% on other national roads and %.0f%% on local roads%s. Give motorway_share.%s or tolled_share.%s to override.",
-					cc, 100*rk.Motorway/rk.Total(), km, 100*rk.National/rk.Total(), 100*rk.Local/rk.Total(), local, cc, cc)
+				p.note("%s: by OpenStreetMap along the route, %.0f%% of the %.1f km are on motorways, %.0f%% on other national roads and %.0f%% on local roads, which aren't tolled. Give motorway_share.%s or tolled_share.%s to override.",
+					cc, 100*rk.Motorway/rk.Total(), km, 100*rk.National/rk.Total(), 100*rk.Local/rk.Total(), cc, cc)
 			}
 		default:
 			ds.Ext("motorway_share", &mw)
@@ -281,7 +377,8 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 		}
 		ops = append(ops, opPart{pt.road, "", pt.km})
 	}
-	// Surcharged stretches the route drives: their km, as overlays.
+	// Surcharged stretches the route drives: their km, as overlays, on
+	// each leg (a stretch driven out and back is driven twice).
 	overlays := map[string]float64{}
 	for _, o := range ds.Objects() {
 		if o.Type != "network" || o.Location == nil || o.Location.Geometry == nil || o.Location.Geometry.Type != "LineString" {
@@ -289,21 +386,54 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 		}
 		pts := pointsOf(o)
 		var skm float64
-		for i := 0; i+1 < len(pts); i++ {
-			if k, ok := along(route, pts[i], pts[i+1]); ok {
-				skm += k
+		for _, leg := range route.parts() {
+			for i := 0; i+1 < len(pts); i++ {
+				if k, ok := along(leg, pts[i], pts[i+1]); ok {
+					skm += k
+				}
 			}
 		}
 		if skm > 0 {
 			overlays[o.ID] = skm
 		}
 	}
-	at := p.noon(ds)
+	days := p.kmDays(ds, a.country, a.region)
+	if p.only != nil {
+		// Only the trip's days here (byVersion): km and overlays are
+		// those days' already (priceArea), so their shares are of them.
+		kept := 0.0
+		for _, d := range days {
+			if p.only(d.at.Format(time.DateOnly)) {
+				kept += d.share
+			}
+		}
+		var in []kmDay
+		for _, d := range days {
+			if p.only(d.at.Format(time.DateOnly)) && kept > 0 {
+				d.share /= kept
+				in = append(in, d)
+			}
+		}
+		days = in
+		for id := range overlays {
+			overlays[id] *= kept
+		}
+		secKm *= kept
+	}
+	// The sections' km (priced on their own) come off the parts in
+	// proportion, once in all.
+	total := 0.0
+	for _, pt := range ops {
+		total += math.Max(0, pt.km)
+	}
 	for _, pt := range ops {
 		if pt.km <= 0 && pt.road != "" {
 			continue
 		}
 		k := math.Max(0, pt.km-secKm)
+		if total > 0 {
+			k = math.Max(0, pt.km*(1-secKm/total))
+		}
 		section := ""
 		if pt.op != "" {
 			section = opName(pt.op)
@@ -338,14 +468,82 @@ func (p *pricer) perKm(b *batch, ds *tariffs.Dataset, nw *network, a area, km, t
 			if sp.km <= 0 && len(splits) > 1 {
 				continue
 			}
-			m := &lineMeta{charge: RoadToll, country: a.country, region: a.region, road: pt.road, section: section, km: sp.km, hasKm: true, key: key}
-			// The cells' km merge into one line where a row prices both
-			// alike (the same row): only where the rates differ by area
-			// is it a line of its own.
-			m.area = sp.area
-			b.km(obj, at, sp.km, ov, m)
+			// Each day's km at the time it starts, so a day after the
+			// table's last prices at the next table's rates.
+			for _, d := range days {
+				dov := map[string]float64{}
+				for id, v := range ov {
+					dov[id] = v * d.share
+				}
+				m := &lineMeta{charge: RoadToll, country: a.country, region: a.region, road: pt.road, section: section, km: sp.km * d.share, hasKm: true, key: key}
+				// The cells' km merge into one line where a row prices both
+				// alike (the same row): only where the rates differ by area
+				// is it a line of its own.
+				m.area = sp.area
+				b.km(obj, d.at, sp.km*d.share, dov, m)
+			}
 		}
 	}
+}
+
+// kmDay is when a share of a country's km is driven: the time it starts.
+type kmDay struct {
+	at    time.Time
+	share float64
+}
+
+// kmDays are a country's (or its region's) km by local day: with a
+// departure time and the route's stretches there, each day's share from
+// when it starts there (the passage into it, or midnight); else all at
+// noon of the trip's day.
+func (p *pricer) kmDays(ds *tariffs.Dataset, country, region string) []kmDay {
+	sp := p.req.spans[country]
+	if rs := p.req.regionSpans[region]; region != "" && len(rs) > 0 {
+		sp = rs
+	}
+	total := 0.0
+	for _, s := range sp {
+		total += s[1] - s[0]
+	}
+	// With no time, all at noon of the trip's day: a 00:00 departure's days
+	// would put the first hour of a trip from a zone ahead on the day
+	// before, and lapsed() prices a table's last day at noon.
+	if p.req.Time == "" || total <= 0 {
+		return []kmDay{{p.noon(ds), 1}}
+	}
+	at := func(pos float64) time.Time { t, _ := passage(p.req, p.date, pos, country); return t }
+	day := func(t time.Time) string { return t.Format(time.DateOnly) }
+	var out []kmDay
+	add := func(t time.Time, km float64) {
+		for i := range out {
+			if day(out[i].at) == day(t) {
+				out[i].share += km / total
+				return
+			}
+		}
+		out = append(out, kmDay{t, km / total})
+	}
+	for _, s := range sp {
+		for from := s[0]; from < s[1]; {
+			a := at(from)
+			if day(at(s[1])) == day(a) {
+				add(a, s[1]-from)
+				break
+			}
+			// Where the next day begins: the passage time only grows.
+			lo, hi := from, s[1]
+			for i := 0; i < 50; i++ {
+				if mid := (lo + hi) / 2; day(at(mid)) == day(a) {
+					lo = mid
+				} else {
+					hi = mid
+				}
+			}
+			add(a, hi-from)
+			from = hi
+		}
+	}
+	return out
 }
 
 // suburbanShareORCT is the share of km on suburban roads of a road type:
@@ -372,19 +570,155 @@ func suburbanShareORCT(ds *tariffs.Dataset, rk roads.Km, byRoute bool, road stri
 }
 
 // perDay adds a period event for each day (or 24 hours) the trip spends
-// in the area, from its passage times there.
-func (p *pricer) perDay(b *batch, ds *tariffs.Dataset, nw *network, a area, tolledKm float64) {
+// in the area, from its passage times there; their lines' meta, which
+// says whether those days could be counted.
+func (p *pricer) perDay(b *batch, ds *tariffs.Dataset, nw *network, a area, tolledKm float64) *lineMeta {
 	req, cc := p.req, a.code
-	days, note := p.tripDaysORCT(ds, nw.perDay, a.country)
-	m := &lineMeta{charge: RoadToll, country: a.country, region: a.region, km: tolledKm, hasKm: true, key: "day"}
+	days, note, unknown := p.tripDaysORCT(ds, nw.perDay, a.country)
+	if group := ""; ds.Ext("shared_vignette", &group) && group != "" {
+		days = p.claimDays(group, cc, days)
+	}
+	m := &lineMeta{charge: RoadToll, country: a.country, region: a.region, km: tolledKm, hasKm: true, key: "day", daysUnknown: len(days) > 0 && unknown}
 	obj := nw.root
 	for _, d := range days {
 		b.event(obj, d, m)
 	}
-	p.note("%s", cc+": "+note)
+	if len(days) > 0 {
+		p.note("%s", cc+": "+note)
+	}
 	if hasMotorAxles(ds) && req.Truck.MotorAxles == 0 {
 		p.note("%s: the charge counts the motor vehicle's own axles; priced with the truck's %d axles. Give truck.motor_axles (e.g. 2 for a two-axle tractor).", cc, req.Truck.Axles)
 	}
+	return m
+}
+
+// ticketSpan is a ticket's time on the route (matchSystems), and whether
+// the version priced now keeps it (byVersion).
+type ticketSpan struct {
+	from, to time.Time
+	kept     bool
+}
+
+// keepPass says whether the version priced now keeps a point passed at t:
+// on its own days, or, one a ticket includes (ORCT included_in), with the
+// ticket it lies in.
+func (p *pricer) keepPass(ds *tariffs.Dataset, obj string, t time.Time) bool {
+	for _, r := range ds.Doc.Rules {
+		if r.Kind != "included_in" {
+			continue
+		}
+		objs, _ := r.Params["objects"].([]any)
+		if !slices.Contains(objs, any(obj)) {
+			continue
+		}
+		for _, s := range p.tickets {
+			if !t.Before(s.from) && !t.After(s.to) {
+				return s.kept
+			}
+		}
+	}
+	return p.only(t.Format(time.DateOnly))
+}
+
+// laterVersions are ds and the versions of its scheme in force on the
+// later of the days (local, in order) the trip uses it, in order.
+func (p *pricer) laterVersions(ds *tariffs.Dataset, days []string) []*tariffs.Dataset {
+	out := []*tariffs.Dataset{ds}
+	if p.set == nil {
+		return out
+	}
+	for _, day := range days {
+		last := out[len(out)-1]
+		if last.ValidTo == "" || day <= last.ValidTo {
+			continue
+		}
+		if v, ok := p.set.Version(ds, day); ok && v != last && v.ValidFrom > last.ValidFrom {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// byVersion prices each of the versions vs (in order) on its own days of
+// the trip (p.only): from its first day to the next's.
+func (p *pricer) byVersion(vs []*tariffs.Dataset, price func(*tariffs.Dataset) error) error {
+	p.envDone = false
+	for i, d := range vs {
+		lo, hi := "", ""
+		if i > 0 {
+			lo = d.ValidFrom
+		}
+		if i+1 < len(vs) {
+			hi = vs[i+1].ValidFrom
+		}
+		p.only = func(day string) bool { return day >= lo && (hi == "" || day < hi) }
+		err := price(d)
+		p.only = nil
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// kmDayList are the local days of kmDays.
+func kmDayList(ds []kmDay) []string {
+	var out []string
+	for _, d := range ds {
+		out = append(out, d.at.Format(time.DateOnly))
+	}
+	return out
+}
+
+// tripDays are the local days (in ds's zone) from the trip's start to its
+// end along the route: one, the trip's date, untimed.
+func (p *pricer) tripDays(ds *tariffs.Dataset, route *track) []string {
+	end := 0.0
+	if n := len(route.cum); n > 0 {
+		end = route.cum[n-1]
+	}
+	a, okA := passage(p.req, p.date, 0, ds.Country)
+	b, okB := passage(p.req, p.date, end, ds.Country)
+	if !okA || !okB {
+		return []string{p.date.Format(time.DateOnly)}
+	}
+	var out []string
+	last := b.Format(time.DateOnly)
+	for d := time.Date(a.Year(), a.Month(), a.Day(), 12, 0, 0, 0, a.Location()); d.Format(time.DateOnly) <= last; d = d.AddDate(0, 0, 1) {
+		out = append(out, d.Format(time.DateOnly))
+	}
+	return out
+}
+
+// claimDays are the days of a vignette shared by several schemes (the
+// Eurovignette: one day's charge, bought in any of its states, is valid in
+// all of them) that no other area of the trip has paid for yet; it notes
+// the days another area's covers.
+func (p *pricer) claimDays(group, cc string, days []time.Time) []time.Time {
+	if p.shared == nil {
+		p.shared = map[string]map[string]string{}
+	}
+	paid := p.shared[group]
+	if paid == nil {
+		paid = map[string]string{}
+		p.shared[group] = paid
+	}
+	var keep []time.Time
+	by := map[string]bool{}
+	for _, d := range days {
+		k := d.Format(time.DateOnly)
+		if o, ok := paid[k]; ok {
+			by[o] = true
+			continue
+		}
+		paid[k] = cc
+		keep = append(keep, d)
+	}
+	if len(by) > 0 {
+		p.note("%s: the %s counted for %s is valid here too (one for all its states), so a day it covers isn't charged again.",
+			cc, strings.ToUpper(group[:1])+group[1:], strings.Join(sortedKeys(by), ", "))
+	}
+	return keep
 }
 
 // hasMotorAxles says whether the dataset's classes count the motor
@@ -401,9 +735,12 @@ func hasMotorAxles(ds *tariffs.Dataset) bool {
 }
 
 // tripDaysORCT are the times a time-based charge is used at, one in each
-// day (or 24 hours) the trip spends in the country, and a note saying how
-// they were counted.
-func (p *pricer) tripDaysORCT(ds *tariffs.Dataset, ch *orct.Charge, country string) ([]time.Time, string) {
+// day (or 24 hours) the trip spends in the country, a note saying how
+// they were counted, and whether the trip may spend more days there than
+// those (its times aren't known: country_km, no route positions, no time
+// given, or a table that doesn't say whether its day is a calendar day or
+// 24 hours).
+func (p *pricer) tripDaysORCT(ds *tariffs.Dataset, ch *orct.Charge, country string) ([]time.Time, string, bool) {
 	req := p.req
 	sp := req.spans[country]
 	day := ""
@@ -414,11 +751,88 @@ func (p *pricer) tripDaysORCT(ds *tariffs.Dataset, ch *orct.Charge, country stri
 		day = "24h"
 	}
 	switch {
-	case day == "":
-		return []time.Time{p.noon(ds)}, "a time-based charge, priced at one day's rate; a trip over more days pays for each day or a longer period."
-	case req.Time == "" || len(sp) == 0:
-		return []time.Time{p.noon(ds)}, "a time-based charge, priced at one day's rate; give time (the departure) to count the days the trip spends there."
+	case len(req.CountryKm) > 0:
+		give := "the route, with time"
+		if req.Time != "" {
+			give = "the route"
+		}
+		return []time.Time{p.noon(ds)}, "a time-based charge, priced at one day's rate: km by country have no passage times to count the trip's days by (give " + give + "); the other days are missing.", true
+	case len(sp) == 0:
+		return []time.Time{p.noon(ds)}, "a time-based charge, priced at one day's rate: the route's positions in the country aren't known, to count the trip's days by; the other days are missing.", true
 	}
+	// A table that doesn't say its day: by 24 hours, the fewest (calendar
+	// days are never fewer), unknown when calendar days are more.
+	basis, other := day, ""
+	if day == "" {
+		basis, other = "24h", "calendar"
+	}
+	// Without a time, the trip leaves at 00:00, in every country alike (a
+	// Eurovignette shared by two counts one trip's days); its days are
+	// unknown when another departure makes another count: each minute's
+	// is counted, so a day of 23 or 25 hours is too.
+	at, how := req, " by its passage times"
+	if req.Time == "" {
+		at.Time = "00:00"
+		how = " by its passage times leaving at 00:00 (no time given)"
+	}
+	out := p.useDays(at, sp, country, basis)
+	n := len(out)
+	unknown, varies, calendarMore := false, false, other != "" && len(p.useDays(at, sp, country, other)) > n
+	if req.Time == "" {
+		// (A count by 24 hours is the same for every departure: only the
+		// calendar days of a table that doesn't say its day are counted.)
+		for m := 1; m < 1440 && (basis == "calendar" || other != "") && !(varies && (other == "" || calendarMore)) && !(basis == "24h" && calendarMore); m++ {
+			r := req
+			r.Time = fmt.Sprintf("%02d:%02d", m/60, m%60)
+			varies = varies || len(p.useDays(r, sp, country, basis)) != n
+			calendarMore = calendarMore || other != "" && len(p.useDays(r, sp, country, other)) > n
+		}
+		// A wait for a driving ban (not timed without a time) in the
+		// country may make its stretch longer; one in a country driven
+		// between two of its stretches, the time between them (Vilnius -
+		// Warsaw - Vilnius on a Polish holiday). One before or after all
+		// its stretches moves its passages alike.
+		between := func(cc string) bool {
+			if len(sp) < 2 {
+				return false
+			}
+			lo, hi := sp[0][1], sp[len(sp)-1][0]
+			return slices.ContainsFunc(req.spans[cc], func(s [2]float64) bool { return s[0] < hi && s[1] > lo })
+		}
+		if slices.ContainsFunc(p.out.Bans, func(b BanHit) bool { return b.Country == country || between(b.Country) }) {
+			varies = true
+			how += "; with driving bans on its way, their waits may make more"
+		}
+		if varies {
+			how += ": another departure makes another count (give time)"
+		}
+	}
+	unknown = varies || calendarMore
+	// The days the trip is there in all, and (byVersion) this version's.
+	of := ""
+	if p.only != nil {
+		out = slices.DeleteFunc(out, func(d time.Time) bool { return !p.only(d.Format(time.DateOnly)) })
+		of = fmt.Sprintf(" (%d in the table from %s)", len(out), ds.ValidFrom)
+	}
+	unit := map[string]string{"calendar": "calendar day", "24h": "24-hour period"}[basis]
+	if n != 1 {
+		unit += "s"
+	}
+	rest := ""
+	if !req.DriverRest {
+		rest = " without driver rests (give driver_rest for them)"
+	}
+	if day == "" {
+		return out, fmt.Sprintf("a time-based charge whose table doesn't say if its day is a calendar day or 24 hours: the trip is there on %d %s%s%s%s%s; a longer period may cost less.",
+			n, unit, how, of, rest, map[bool]string{true: ", the fewest (calendar days may be more)", false: ""}[calendarMore]), unknown
+	}
+	return out, fmt.Sprintf("a time-based charge for each %s of use: the trip is there on %d %s%s%s%s; a longer period may cost less.",
+		map[string]string{"calendar": "calendar day", "24h": "24 hours"}[day], n, unit, how, of, rest), unknown
+}
+
+// useDays are the times a charge by the day (calendar) or 24 hours (24h)
+// is used at on the trip's spans in the country, leaving at req.Time.
+func (p *pricer) useDays(req Request, sp [][2]float64, country, day string) []time.Time {
 	var out []time.Time
 	if day == "calendar" {
 		seen := map[string]bool{}
@@ -437,31 +851,21 @@ func (p *pricer) tripDaysORCT(ds *tariffs.Dataset, ch *orct.Charge, country stri
 				}
 			}
 		}
-	} else {
-		var until time.Time
-		for _, s := range sp {
-			a, _ := passage(req, p.date, s[0], country)
-			b, _ := passage(req, p.date, s[1], country)
-			if len(out) == 0 || !a.Before(until) {
-				out, until = append(out, a), a.Add(24*time.Hour)
-			}
-			for b.After(until) {
-				out = append(out, until)
-				until = until.Add(24 * time.Hour)
-			}
+		return out
+	}
+	var until time.Time
+	for _, s := range sp {
+		a, _ := passage(req, p.date, s[0], country)
+		b, _ := passage(req, p.date, s[1], country)
+		if len(out) == 0 || !a.Before(until) {
+			out, until = append(out, a), a.Add(24*time.Hour)
+		}
+		for b.After(until) {
+			out = append(out, until)
+			until = until.Add(24 * time.Hour)
 		}
 	}
-	n := len(out)
-	unit := map[string]string{"calendar": "calendar day", "24h": "24-hour period"}[day]
-	if n != 1 {
-		unit += "s"
-	}
-	rest := ""
-	if !req.DriverRest {
-		rest = " without driver rests (give driver_rest for them)"
-	}
-	return out, fmt.Sprintf("a time-based charge for each %s of use: the trip is there on %d %s by its passage times%s; a longer period may cost less.",
-		map[string]string{"calendar": "calendar day", "24h": "24 hours"}[day], n, unit, rest)
+	return out
 }
 
 // ---------------------------------------------------------------- sections
@@ -488,16 +892,18 @@ func (p *pricer) sectionsOn(ds *tariffs.Dataset, route *track) ([]sectionPass, f
 	}
 	var out []sectionPass
 	var total float64
-	for _, o := range ds.Objects() {
-		if o.Type != "section" || o.From == nil || o.To == nil {
-			continue
-		}
-		a, b := endOf(o.From), endOf(o.To)
-		if km, ok := along(route, a, b); ok {
-			pa, _, _ := route.project(a)
-			pb, _, _ := route.project(b)
-			out = append(out, sectionPass{o, km, math.Min(pa, pb)})
-			total += km
+	for _, leg := range route.parts() {
+		for _, o := range ds.Objects() {
+			if o.Type != "section" || o.From == nil || o.To == nil {
+				continue
+			}
+			a, b := endOf(o.From), endOf(o.To)
+			if km, ok := along(leg, a, b); ok {
+				pa, _, _ := leg.project(a)
+				pb, _, _ := leg.project(b)
+				out = append(out, sectionPass{o, km, math.Min(pa, pb)})
+				total += km
+			}
 		}
 	}
 	return out, total
@@ -550,24 +956,88 @@ func systemsOf(ds *tariffs.Dataset) []*system {
 	return out
 }
 
-func (s *system) pass(st *orct.Object, route *track) (float64, float64) {
-	best, bestPos := math.Inf(1), 0.0
-	for _, pt := range pointsOf(st) {
-		pos, d, h := route.project(pt)
-		if pt.Heading != nil && math.Abs(math.Mod(h-*pt.Heading+540, 360)-180) > 60 {
-			continue
-		}
-		if d < best {
-			best, bestPos = d, pos
-		}
-	}
-	return best, bestPos
+// visit is a pass of a station: its km along the route (where the
+// route reaches it) and the route's distance from it (its nearest point).
+type visit struct {
+	st        *orct.Object
+	pos, dist float64
+	dir       float64 // the route's heading there
 }
 
-// sysUse is a ticket: the stations a route enters and leaves a system at.
+// visits are each time the route passes the station, in its direction,
+// in route order. Its points passed one after another are one visit
+// (its plazas either side of a junction, a port's points on two ferry
+// lines) where the route goes from one to the next about directly; a
+// point passed again, or after a detour (the route turned back), starts
+// another.
+func (s *system) visits(st *orct.Object, route *track) []visit {
+	type pp struct {
+		pt int
+		trackPass
+	}
+	pts := pointsOf(st)
+	var all []pp
+	for i, pt := range pts {
+		for _, x := range route.passes(pt, s.matchKm) {
+			if pt.Heading != nil && math.Abs(math.Mod(x.heading-*pt.Heading+540, 360)-180) > 60 {
+				continue
+			}
+			all = append(all, pp{i, x})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b pp) int { return cmp.Compare(a.pos, b.pos) })
+	var out []visit
+	seen, last := map[int]bool{}, pp{}
+	for k, x := range all {
+		if k > 0 && !seen[x.pt] {
+			a, b := pts[last.pt], pts[x.pt]
+			if x.pos-last.pos <= 1.5*haversine(a.Lat, a.Lon, b.Lat, b.Lon)+1 {
+				seen[x.pt], last = true, x
+				if v := &out[len(out)-1]; x.dist < v.dist {
+					v.dist = x.dist
+				}
+				continue
+			}
+		}
+		out = append(out, visit{st, x.pos, x.dist, x.heading})
+		seen, last = map[int]bool{x.pt: true}, x
+	}
+	return out
+}
+
+// allVisits are the system's stations' visits in route order.
+func (s *system) allVisits(route *track) []visit {
+	var vs []visit
+	for _, st := range s.stations {
+		vs = append(vs, s.visits(st, route)...)
+	}
+	slices.SortStableFunc(vs, func(a, b visit) int { return cmp.Compare(a.pos, b.pos) })
+	return vs
+}
+
+// laps split visits where the route passes a station of the lap again:
+// it left the system and came back (a day's driven path, out and back),
+// so a ticket can't run from one lap into the next.
+func laps(vs []visit) [][]visit {
+	var out [][]visit
+	var cur []visit
+	for _, v := range vs {
+		if slices.ContainsFunc(cur, func(c visit) bool { return c.st == v.st }) {
+			out, cur = append(out, cur), nil
+		}
+		cur = append(cur, v)
+	}
+	if len(cur) > 0 {
+		out = append(out, cur)
+	}
+	return out
+}
+
+// sysUse is a ticket: the stations a route enters and leaves a system at,
+// and the route's heading at the entry.
 type sysUse struct {
-	entry, exit *orct.Object
-	km, from    float64
+	entry, exit   *orct.Object
+	km, from, dir float64
 }
 
 func (s *system) uses(ds *tariffs.Dataset, route *track, p *pricer) []sysUse {
@@ -577,43 +1047,28 @@ func (s *system) uses(ds *tariffs.Dataset, route *track, p *pricer) []sysUse {
 	if s.chain {
 		return s.chainUses(ds, route, p)
 	}
-	first, last := math.Inf(1), math.Inf(-1)
-	var u sysUse
-	for _, st := range s.stations {
-		best, pos := s.pass(st, route)
-		if best > s.matchKm {
-			continue
-		}
-		if pos < first {
-			first, u.entry = pos, st
-		}
-		if pos > last {
-			last, u.exit = pos, st
+	// A ticket from the first station of each lap to its last.
+	var out []sysUse
+	for _, lap := range laps(s.allVisits(route)) {
+		a, z := lap[0], lap[len(lap)-1]
+		if a.st != z.st || ds.HasPair(s.ch.ID, a.st.ID, a.st.ID) {
+			out = append(out, sysUse{entry: a.st, exit: z.st, km: z.pos - a.pos, from: a.pos, dir: a.dir})
 		}
 	}
-	if u.entry == nil {
-		return nil
-	}
-	u.km, u.from = last-first, first
-	if u.entry == u.exit && !ds.HasPair(s.ch.ID, u.entry.ID, u.entry.ID) {
-		return nil
-	}
-	return []sysUse{u}
+	return out
 }
 
 func (s *system) chainUses(ds *tariffs.Dataset, route *track, p *pricer) []sysUse {
-	type pass struct {
-		st       *orct.Object
-		pos, off float64
+	var out []sysUse
+	for _, lap := range laps(s.allVisits(route)) {
+		out = append(out, s.chainLap(ds, lap, p)...)
 	}
-	var passes []pass
-	for _, st := range s.stations {
-		best, pos := s.pass(st, route)
-		if best <= s.matchKm {
-			passes = append(passes, pass{st, pos, best})
-		}
-	}
-	sort.Slice(passes, func(i, j int) bool { return passes[i].pos < passes[j].pos })
+	return out
+}
+
+// chainLap is a lap's tickets on a chained system: the fewest that cover
+// the most of its km.
+func (s *system) chainLap(ds *tariffs.Dataset, passes []visit, p *pricer) []sysUse {
 	n := len(passes)
 	at := p.noon(ds)
 	rater := ds.Rater(p.vehicle, p.payment)
@@ -675,7 +1130,7 @@ func (s *system) chainUses(ds *tariffs.Dataset, route *track, p *pricer) []sysUs
 					continue
 				}
 				r := from(cont(k, j), j)
-				if c := (best{passes[j].pos - passes[k].pos + r.cover, r.tickets + 1, passes[k].off + passes[j].off + r.off, j}); better(c, b) {
+				if c := (best{passes[j].pos - passes[k].pos + r.cover, r.tickets + 1, passes[k].dist + passes[j].dist + r.off, j}); better(c, b) {
 					b = c
 				}
 			}
@@ -694,7 +1149,7 @@ func (s *system) chainUses(ds *tariffs.Dataset, route *track, p *pricer) []sysUs
 			continue
 		}
 		j := b.exit
-		out = append(out, sysUse{entry: passes[i].st, exit: passes[j].st, km: passes[j].pos - passes[i].pos, from: passes[i].pos})
+		out = append(out, sysUse{entry: passes[i].st, exit: passes[j].st, km: passes[j].pos - passes[i].pos, from: passes[i].pos, dir: passes[i].dir})
 		i, skip = cont(i, j), j
 	}
 	var spans [][2]float64
@@ -710,7 +1165,7 @@ func (s *system) chainUses(ds *tariffs.Dataset, route *track, p *pricer) []sysUs
 			inside = inside || (ps.pos > sp[0]+sameKm && ps.pos < sp[1]-sameKm)
 		}
 		if !inside {
-			out = append(out, sysUse{entry: ps.st, exit: ps.st, from: ps.pos})
+			out = append(out, sysUse{entry: ps.st, exit: ps.st, from: ps.pos, dir: ps.dir})
 		}
 	}
 	sort.SliceStable(out, func(a, b int) bool { return out[a].from < out[b].from })
@@ -735,25 +1190,50 @@ type sysMatch struct {
 // matchSystems adds an entry and an exit event for each ticket.
 func (p *pricer) matchSystems(b *batch, ds *tariffs.Dataset, country, region string, route *track) *systemsMatched {
 	sm := &systemsMatched{untimedNight: map[string]bool{}}
+	p.tickets = nil
 	for _, s := range systemsOf(ds) {
 		sm.listed = true
-		for _, u := range s.uses(ds, route, p) {
-			sm.any = true
-			at, timed := p.at(ds, u.from, country)
-			end, _ := p.at(ds, u.from+u.km, country)
-			if !timed {
-				end = at
+		var prev *sysUse
+		for _, leg := range route.parts() {
+			for i, u := range s.uses(ds, leg, p) {
+				// A barrier (a station priced to itself) by a stop: the leg
+				// to the stop and the next, going on the same way, pass it
+				// once.
+				if i == 0 && prev != nil && u.entry == u.exit && prev.entry == prev.exit && u.entry == prev.entry &&
+					math.Abs(u.from-prev.from) < 1 && math.Abs(math.Mod(u.dir-prev.dir+540, 360)-180) < 90 {
+					continue
+				}
+				u := u
+				prev = &u
+				at, timed := p.at(ds, u.from, country)
+				end, _ := p.at(ds, u.from+u.km, country)
+				if !timed {
+					end = at
+				}
+				// Only a version's own days (byVersion): by the ticket's
+				// time basis; the uses it includes go with it.
+				if basis := at; p.only != nil {
+					if odBasisExit(ds) {
+						basis = end
+					}
+					kept := p.only(basis.Format(time.DateOnly))
+					p.tickets = append(p.tickets, ticketSpan{at, end, kept})
+					if !kept {
+						continue
+					}
+				}
+				sm.any = true
+				name := s.ch.Name + ": " + u.entry.Name
+				if u.exit != u.entry {
+					name += " – " + u.exit.Name
+				}
+				m := &lineMeta{charge: RoadToll, country: country, region: region, section: name, km: u.km, hasKm: true}
+				e := b.event(u.entry.ID, at, m)
+				e.Role = "entry"
+				x := b.event(u.exit.ID, end, m)
+				x.Role = "exit"
+				sm.uses = append(sm.uses, sysMatch{s, u, at, timed, m})
 			}
-			name := s.ch.Name + ": " + u.entry.Name
-			if u.exit != u.entry {
-				name += " – " + u.exit.Name
-			}
-			m := &lineMeta{charge: RoadToll, country: country, region: region, section: name, km: u.km, hasKm: true}
-			e := b.event(u.entry.ID, at, m)
-			e.Role = "entry"
-			x := b.event(u.exit.ID, end, m)
-			x.Role = "exit"
-			sm.uses = append(sm.uses, sysMatch{s, u, at, timed, m})
 		}
 	}
 	return sm
@@ -813,9 +1293,16 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 	priced := map[*lineMeta]*orct.Line{}
 	for _, l := range st.Lines {
 		if l.Event != nil {
-			if m, ok := l.Event.Ref.(*lineMeta); ok && ds.Charge(l.Charge).Type == "od" {
+			if m, ok := l.Event.Ref.(*lineMeta); ok && p.chargeOf(ds, l) != nil && p.chargeOf(ds, l).Type == "od" {
 				priced[m] = l
 			}
+		}
+	}
+	ferry := false
+	ds.Ext("ferry", &ferry)
+	span := func(u sysMatch) {
+		if ferry {
+			p.fareSpans = append(p.fareSpans, [2]float64{u.use.from, u.use.from + u.use.km})
 		}
 	}
 	for _, u := range sm.uses {
@@ -847,12 +1334,27 @@ func (p *pricer) afterSystems(ds *tariffs.Dataset, country string, st *orct.Stat
 			if _, given := p.vehicle["load_capacity_kg"]; !given && classesTest(ds, "load_capacity_kg") {
 				p.note("%s: %s from %s to %s not priced. Give truck.capacity_kg (the load capacity: the semi-trailer's for a tractor with semi-trailer): the fare goes by it.",
 					country, ch.Name, u.use.entry.Name, u.use.exit.Name)
+				p.missing(Missing{Area: ds.Area(), Charge: u.meta.charge, Name: ds.Name, Reason: "needs_truck_field"})
+				span(u)
 				continue
 			}
+			if day := u.at.Format(time.DateOnly); !u.at.IsZero() && (day < ds.ValidFrom || ds.ValidTo != "" && day > ds.ValidTo) {
+				span(u)
+				continue // reached after the table's last day: missing, "ended"
+			}
+			// Not priced here: said missing (unpriced) where the statement
+			// has an issue, so the ferry's part has its missing entry.
+			if slices.ContainsFunc(st.Issues, func(i orct.Issue) bool { return i.Code != "partial_coverage" && i.Code != "outside_validity" }) {
+				span(u)
+			}
 			group := p.groupOf(ds, ch)
+			if group == "" {
+				continue // the charge isn't for the truck's group: another is
+			}
 			p.note("%s: %s has no price from %s to %s for group %s.", country, ch.Name, u.use.entry.Name, u.use.exit.Name, group)
 			continue
 		}
+		span(u)
 		var names []string
 		for _, n := range l.Notes {
 			if strings.HasPrefix(n, "discount ") {
@@ -917,7 +1419,10 @@ func lengthClasses(ds *tariffs.Dataset, ch *orct.Charge) bool {
 type pointPass struct {
 	obj   *orct.Object
 	ch    *orct.Charge
+	leg   int
 	pos   float64
+	dist  float64 // the route's distance from it
+	dir   float64 // the route's heading there
 	at    time.Time
 	timed bool
 	meta  *lineMeta
@@ -929,16 +1434,12 @@ type pointsMatched struct {
 	noTime      int
 }
 
-// pointCharges maps each point object to the charge in force on the date
-// that prices it.
+// pointCharges maps each point object to the charge that prices it, of
+// whatever days (chargeOn says if on the day it is passed).
 func (p *pricer) pointCharges(ds *tariffs.Dataset) map[string]*orct.Charge {
-	day := p.date.Format(time.DateOnly)
 	out := map[string]*orct.Charge{}
 	for _, ch := range ds.Charges() {
 		if ch.Type != "point" {
-			continue
-		}
-		if (ch.ValidFrom != "" && day < ch.ValidFrom) || (ch.ValidTo != "" && day > ch.ValidTo) {
 			continue
 		}
 		for o := range ch.RowObjects() {
@@ -946,6 +1447,20 @@ func (p *pricer) pointCharges(ds *tariffs.Dataset) map[string]*orct.Charge {
 		}
 	}
 	return out
+}
+
+// chargeOn says whether a charge is in force on the day of t, within its
+// dataset's days (a day past them goes to the next version: its last
+// day's charges stand for it).
+func chargeOn(ds *tariffs.Dataset, ch *orct.Charge, t time.Time) bool {
+	day := t.Format(time.DateOnly)
+	if ds.ValidTo != "" && day > ds.ValidTo {
+		day = ds.ValidTo
+	}
+	if day < ds.ValidFrom {
+		day = ds.ValidFrom
+	}
+	return (ch.ValidFrom == "" || day >= ch.ValidFrom) && (ch.ValidTo == "" || day <= ch.ValidTo)
 }
 
 // matchPoints adds an event for each toll point the route passes in a
@@ -971,25 +1486,58 @@ func (p *pricer) matchPoints(b *batch, ds *tariffs.Dataset, country string, rout
 		if o.Location.MatchM != nil {
 			match = *o.Location.MatchM / 1000
 		}
-		pos, d, h := route.project(pts[0])
-		if d > match {
-			continue
+		// Each time the route passes it: on each leg, and again on one
+		// where the route comes back (a day's driven path).
+		for li, leg := range route.parts() {
+			for _, ps := range leg.passes(pts[0], match) {
+				if pts[0].Heading != nil && math.Abs(math.Mod(ps.heading-*pts[0].Heading+540, 360)-180) > 90 {
+					continue
+				}
+				// A station's record of the day it is passed (Norway's
+				// NVDB versions of a station, each under its own dated
+				// charge).
+				pp := pointPass{obj: o, ch: ch, leg: li, pos: ps.pos, dist: ps.dist, dir: ps.heading}
+				pp.at, pp.timed = p.at(ds, ps.pos, country)
+				if !chargeOn(ds, ch, pp.at) || p.only != nil && !p.keepPass(ds, o.ID, pp.at) {
+					continue
+				}
+				passes = append(passes, pp)
+			}
 		}
-		if pts[0].Heading != nil && math.Abs(math.Mod(h-*pts[0].Heading+540, 360)-180) > 90 {
-			continue
-		}
-		passes = append(passes, pointPass{obj: o, ch: ch, pos: pos})
 	}
 	sort.SliceStable(passes, func(i, j int) bool { return passes[i].pos < passes[j].pos })
-	last := map[string]float64{}
+	same := func(a, b float64) bool { return math.Abs(math.Mod(a-b+540, 360)-180) < 90 }
+	// Points at the same spot of the route, passed the same way (two
+	// records of one station, of one name or not, the gantry of a road
+	// beside it), are one passage: the nearest, or on a near tie the one
+	// that names its direction.
+	var kept []pointPass
 	for _, ps := range passes {
-		if at, ok := last[ps.obj.Name]; ok && ps.pos-at < 1 {
+		if n := len(kept); n > 0 {
+			k := &kept[n-1]
+			if ps.obj != k.obj && ps.pos-k.pos < 0.05 && same(ps.dir, k.dir) {
+				named := func(x pointPass) bool { return pointsOf(x.obj)[0].Heading != nil }
+				if ps.dist < k.dist-0.005 || math.Abs(ps.dist-k.dist) <= 0.005 && named(ps) && !named(*k) {
+					*k = ps
+				}
+				continue
+			}
+		}
+		kept = append(kept, ps)
+	}
+	// Points of one name passed within a km the same way are one passage
+	// (a toll point's objects either way, a leg ending by it and the next
+	// going on); the other way (there and back), another.
+	last := map[string]pointPass{}
+	for _, ps := range kept {
+		if l, ok := last[ps.obj.Name]; ok && ps.pos-l.pos < 1 && same(ps.dir, l.dir) {
 			continue
 		}
-		last[ps.obj.Name] = ps.pos
-		ps.at, ps.timed = p.at(ds, ps.pos, country)
+		last[ps.obj.Name] = ps
 		if ps.ch.Component == "congestion" && !ps.timed {
-			pm.noTime++
+			if p.chargedOn(ds, ps.obj.ID) {
+				pm.noTime++
+			}
 			continue
 		}
 		name := ps.obj.Name
@@ -1017,7 +1565,7 @@ func (p *pricer) afterPoints(ds *tariffs.Dataset, country string, st *orct.State
 		if l.Event == nil {
 			continue
 		}
-		if m, ok := l.Event.Ref.(*lineMeta); ok && ds.Charge(l.Charge).Type == "point" {
+		if m, ok := l.Event.Ref.(*lineMeta); ok && p.chargeOf(ds, l) != nil && p.chargeOf(ds, l).Type == "point" {
 			paid[m] = l
 		}
 	}
@@ -1081,9 +1629,7 @@ func (p *pricer) afterPoints(ds *tariffs.Dataset, country string, st *orct.State
 	if peakUntimed > 0 {
 		p.note("%s: %d station passage(s) charge more in rush hours; priced at the off-peak rate. Give a departure time.", country, peakUntimed)
 	}
-	if pm.noTime > 0 {
-		p.note("%s: %s not priced: give time (HH:MM, local departure) to price its %d station passage(s).", country, ds.Name, pm.noTime)
-	}
+	p.untimed(ds, country, pm)
 	if congName != "" && cong.offHours > 0 {
 		p.note("%s: %d passage(s) outside the tax's hours or days.", country, cong.offHours)
 	}
@@ -1118,34 +1664,111 @@ func sortedKeys[V any](m map[string]V) []string {
 
 // ---------------------------------------------------------------- crossings, zones, fuel
 
+// chargedOn says whether a passage of obj costs anything at some time
+// of the trip's day (a congestion tax isn't charged on Sundays, holidays
+// or in July): the passage priced every 15 minutes of the day.
+func (p *pricer) chargedOn(ds *tariffs.Dataset, obj string) bool {
+	b := &batch{ds: ds}
+	day := time.Date(p.date.Year(), p.date.Month(), p.date.Day(), 0, 0, 0, 0, ds.TZ())
+	for t := day; t.Before(day.AddDate(0, 0, 1)); t = t.Add(15 * time.Minute) {
+		b.event(obj, t, nil)
+	}
+	st := orct.Calculate([]*orct.Dataset{ds.Dataset}, &orct.Usage{ORCTUsage: "0.3", Vehicle: p.vehicle, Payment: p.payment, Events: b.events})
+	for _, l := range st.Lines {
+		if l.Amount.Sign() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// untimed lists a charge by the time of day (a congestion tax) whose
+// passages had no time to price them at as missing.
+func (p *pricer) untimed(ds *tariffs.Dataset, country string, pm *pointsMatched) {
+	if pm.noTime > 0 {
+		p.note("%s: %s not priced: give time (HH:MM, local departure) to price its %d station passage(s).", country, ds.Name, pm.noTime)
+		p.missing(Missing{Area: ds.Area(), Charge: RoadToll, Name: ds.Name, Reason: "needs_time"})
+	}
+}
+
 // priceCrossings prices the bridges and tunnels the route passes.
 func (p *pricer) priceCrossings(set *tariffs.Set, route *track) error {
-	for _, ds := range set.OfKind(tariffs.Crossings, p.date) {
+	// Those in force on the trip's date, and the first tables of schemes
+	// that start later (passed on a later day of the trip, they're in
+	// force; before, versions says so).
+	for _, ds := range append(set.OfKind(tariffs.Crossings, p.date), set.Starting(tariffs.Crossings, p.date)...) {
 		if ok, err := ds.Liable(p.vehicle); err != nil || !ok {
 			continue
 		}
-		b := &batch{ds: ds}
-		sm, pm := p.matchSystems(b, ds, ds.Country, "", route), p.matchPoints(b, ds, ds.Country, route)
-		if !sm.any && !pm.any {
-			continue
-		}
-		if ferry := false; ds.Ext("ferry", &ferry) && ferry {
-			for i := range b.events {
-				if m, ok := b.events[i].Ref.(*lineMeta); ok && m.charge == RoadToll {
-					m.charge = FerryFare
+		// A fare by the load on board (the Elbe ferry's): each leg at its
+		// own load (none on an empty one).
+		if loads := p.req.legLoadKg; len(route.legs) > 1 && len(loads) == len(route.legs) && byLoad(ds) {
+			all, had := p.vehicle["load_kg"]
+			var err error
+			for i, leg := range route.legs {
+				if p.vehicle["load_kg"] = loads[i]; err == nil {
+					err = p.priceCrossing(ds, leg)
 				}
 			}
+			if delete(p.vehicle, "load_kg"); had {
+				p.vehicle["load_kg"] = all
+			}
+			if err != nil {
+				return err
+			}
+			continue
 		}
-		st, err := p.price(b, "", nil)
-		if err != nil {
+		if vs := p.laterVersions(ds, p.tripDays(ds, route)); len(vs) > 1 && p.only == nil {
+			if err := p.byVersion(vs, func(d *tariffs.Dataset) error { return p.priceCrossing(d, route) }); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := p.priceCrossing(ds, route); err != nil {
 			return err
 		}
-		pm.listed = len(pm.passes) > 0
-		p.afterPoints(ds, ds.Country, st, pm)
-		p.afterSystems(ds, ds.Country, st, sm)
-		p.addSources(ds)
-		p.useTable(ds)
 	}
+	return nil
+}
+
+// byLoad says whether a charge of the dataset goes by the load on board.
+func byLoad(ds *tariffs.Dataset) bool {
+	return slices.ContainsFunc(ds.Charges(), func(ch *orct.Charge) bool { return ch.MassBasis == "load_kg" })
+}
+
+// priceCrossing prices one dataset's bridges, tunnels or ferries on the
+// route.
+func (p *pricer) priceCrossing(ds *tariffs.Dataset, route *track) error {
+	b := &batch{ds: ds}
+	sm, pm := p.matchSystems(b, ds, ds.Country, "", route), p.matchPoints(b, ds, ds.Country, route)
+	if !sm.any && !pm.any {
+		p.untimed(ds, ds.Country, pm)
+		return nil
+	}
+	if ferry := false; ds.Ext("ferry", &ferry) && ferry {
+		for i := range b.events {
+			if m, ok := b.events[i].Ref.(*lineMeta); ok && m.charge == RoadToll {
+				m.charge = FerryFare
+			}
+		}
+	}
+	if p.only != nil {
+		b.keepDays(p.only)
+	}
+	st, err := p.price(b, "", nil)
+	if err != nil {
+		return err
+	}
+	pm.listed = len(pm.passes) > 0
+	p.afterPoints(ds, ds.Country, st, pm)
+	p.afterSystems(ds, ds.Country, st, sm)
+	charge := RoadToll
+	if ferry := false; ds.Ext("ferry", &ferry) && ferry {
+		charge = FerryFare
+	}
+	p.unpriced(ds, ds.Country, st, charge)
+	p.addSources(ds)
+	p.useTable(ds)
 	return nil
 }
 
@@ -1166,9 +1789,10 @@ func (p *pricer) priceZones(set *tariffs.Set, route *track) error {
 			continue
 		}
 		polys := polygonsOf(zone)
+		box := bboxOf(polys)
 		var in []int
 		for i, pt := range route.pts {
-			if inPolygons(polys, pt) {
+			if pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3] && inPolygons(polys, pt) {
 				in = append(in, i)
 			}
 		}
@@ -1193,14 +1817,47 @@ func (p *pricer) priceZones(set *tariffs.Set, route *track) error {
 		if err != nil {
 			return err
 		}
+		if len(st.Lines) > 0 {
+			p.useTable(ds)
+			p.addSources(ds)
+		}
 		switch {
 		case len(st.Lines) > 0 && amount == 0:
 			p.note("%s: the route enters the %s; a Euro %d truck pays nothing there.", ds.Country, ds.Name, p.req.Truck.Euro)
 		case len(st.Lines) == 0 && timed:
 			p.note("%s: the route is in the %s outside its charging hours.", ds.Country, ds.Name)
+		case len(st.Lines) == 0:
+			// Nothing at noon: a day it charges at no hour (London's on
+			// Christmas Day), or one whose hours leave noon out.
+			// Each hour, and the minute each of its time windows starts (a
+			// window 07:00-07:20 charges at no h:30).
+			noon := p.noon(ds)
+			hb := &batch{ds: ds}
+			at := func(hh, mm int) {
+				hb.event(zone.ID, time.Date(noon.Year(), noon.Month(), noon.Day(), hh, mm, 0, 0, noon.Location()), m)
+			}
+			for h := 0; h < 24; h++ {
+				at(h, 30)
+			}
+			for _, tc := range ds.Doc.Times {
+				for _, w := range tc.Times {
+					var hh, mm int
+					if _, err := fmt.Sscanf(w[0], "%d:%d", &hh, &mm); err == nil && hh >= 0 && hh < 24 && mm >= 0 && mm < 60 {
+						at(hh, mm)
+					}
+				}
+			}
+			hs, err := newPricer(p.req, p.date, &Response{}, func(Line) error { return nil }).price(hb, "", nil)
+			if err == nil && len(hs.Lines) > 0 {
+				p.note("%s: the %s charges at some hours of %s, not at noon: give a departure time.", ds.Country, ds.Name, noon.Format(time.DateOnly))
+				p.missing(Missing{Area: ds.Area(), Charge: AreaCharge, Name: ds.Name, Reason: "needs_time"})
+			} else {
+				p.note("%s: the route enters the %s, which charges at no hour of %s.", ds.Country, ds.Name, noon.Format(time.DateOnly))
+			}
 		case !timed && len(ch.Columns) > 0 && len(timeClasses(ch)) > 0 && ch.Unmatched == "free":
 			p.note("%s: the %s charges only at certain hours; taken to be in them. Give a departure time.", ds.Country, ds.Name)
 		}
+		p.unpriced(ds, ds.Country, st, AreaCharge)
 	}
 	return nil
 }
@@ -1246,9 +1903,24 @@ func (p *pricer) priceFuel(set *tariffs.Set, fuelL float64) error {
 			unit, v = "litre", litres
 		}
 		b := &batch{ds: ds}
-		b.quants = append(b.quants, orct.Quantity{Dataset: ds.ID, Object: obj, Time: stamp(p.noon(ds)), Unit: unit, Value: orct.FloatStr(v), Ref: m})
-		if _, err := p.price(b, ds.Name+" ("+ds.File+")", nil); err != nil {
+		if byRoute {
+			// Along the route: each day's share at its day's price (a
+			// table of the next day for the km driven after midnight).
+			for _, d := range p.kmDays(ds, cc, "") {
+				dm := *m
+				dm.km *= d.share // the day's km
+				b.quants = append(b.quants, orct.Quantity{Dataset: ds.ID, Object: obj, Time: stamp(d.at), Unit: unit, Value: orct.FloatStr(v * d.share), Ref: &dm})
+			}
+		} else {
+			b.quants = append(b.quants, orct.Quantity{Dataset: ds.ID, Object: obj, Time: stamp(p.noon(ds)), Unit: unit, Value: orct.FloatStr(v), Ref: m})
+		}
+		st, err := p.price(b, ds.Name+" ("+ds.File+")", nil)
+		if err != nil {
 			return err
+		}
+		if len(st.Lines) > 0 {
+			p.useTable(ds)
+			p.addSources(ds)
 		}
 		priced = true
 	}

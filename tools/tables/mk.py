@@ -89,6 +89,7 @@ def main(transcribed, fetched, out):
         tb["sources"] = [{"title": "Службен весник 118/2019: Одлука за патарина (PESR)", "url": tr["source"]["url"]}, tb["sources"][2]]
     if unplaced:
         tb["law"] += " Stations with no toll booth in OpenStreetMap aren't priced: " + "; ".join(unplaced) + "."
+        tb["not_priced"] = ["stations with no toll booth in OpenStreetMap aren't priced: " + "; ".join(unplaced)]
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"mk-{tr['valid_from']}.json")
     json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)

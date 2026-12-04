@@ -85,24 +85,36 @@ def germany(fetched, out, srcs):
                     "name": "Brennstoffemissionshandel (nEHS) certificate price", "rate_per_t": float(m.group(1)),
                     "law": f"BEHG § 10 (2): fixed price of {m.group(1)} euro per certificate (one tonne of CO2) in {y}. Fuel suppliers buy a certificate for each tonne of CO2 their fuel emits and pass the cost on in the fuel price.",
                     "sources": [src(srcs, "de-behg-10")]})
-    m = re.search(r"Für das Jahr 2026 wird ein Preiskorridor mit einem Mindestpreis von (\d+) Euro pro Emissionszertifikat und einem Höchstpreis von (\d+) Euro", t)
+    # § 10 (2) sentence 4: "Für das Jahr 2026 wird ein Preiskorridor ..."; the
+    # Dritte Gesetz zur Änderung des BEHG (Bundestag 15 October 2026)
+    # makes it "Für die Jahre 2026 und 2027 ...".
+    m = re.search(r"Für (?:das Jahr (\d{4})|die Jahre (\d{4}) und (\d{4})) wird ein Preiskorridor mit einem Mindestpreis von (\d+) Euro pro Emissionszertifikat und einem Höchstpreis von (\d+) Euro", t)
     if not m:
-        sys.exit("BEHG § 10: no 2026 price corridor")
-    lo, hi = float(m.group(1)), float(m.group(2))
-    rows = []
+        sys.exit("BEHG § 10: no price corridor")
+    years = [y for y in m.group(1, 2, 3) if y]
+    lo, hi = float(m.group(4)), float(m.group(5))
+    auctions = []
     for line in open(os.path.join(fetched, "de-eex-nehs-auctions.csv"), encoding="utf-8-sig").read().splitlines()[1:]:
         f = line.split(";")
-        if len(f) > 5 and f[3] == "2026":
-            rows.append((f[0], float(f[4]), int(f[5])))
-    if not rows or any(not lo <= p <= hi for _, p, _ in rows):
-        sys.exit(f"EEX: no 2026 auctions in the corridor ({rows[:3]})")
-    vol = sum(v for _, _, v in rows)
-    avg = round(sum(p * v for _, p, v in rows) / vol, 2)
-    prices = sorted({p for _, p, _ in rows})
-    write(out, {"country": "DE", "currency": "EUR", "valid_from": "2026-01-01", "valid_to": "2026-12-31",
-                "name": "Brennstoffemissionshandel (nEHS) certificate price", "rate_per_t": avg,
-                "law": f"BEHG § 10 (2): 2026 certificates are auctioned in a corridor of {m.group(1)} to {m.group(2)} euro. This is the volume-weighted clearing price of the {len(rows)} auctions EEX held ({rows[-1][0]} to {rows[0][0]}; clearing prices {', '.join(f'{p:g}' for p in prices)} euro). Certificates bought after the auctions cost 68 euro (the excess quantity price), so a supplier's average may be a little higher.",
-                "sources": [src(srcs, "de-behg-10"), src(srcs, "de-eex-nehs-auctions")]})
+        if len(f) > 5:
+            auctions.append((f[0], f[3], float(f[4]), int(f[5])))
+    if not auctions:
+        sys.exit("EEX: no auctions read")
+    for y in years:
+        rows = [(d, p, v) for d, yr, p, v in auctions if yr == y]
+        if not rows:
+            # (EEX's 2026 auctions began in July: no month to expect them by.)
+            print(f"BEHG § 10: the {y} corridor is in the law, but EEX has held no {y} auction yet")
+            continue
+        if any(not lo <= p <= hi for _, p, _ in rows):
+            sys.exit(f"EEX: {y} auctions outside the corridor ({rows[:3]})")
+        vol = sum(v for _, _, v in rows)
+        avg = round(sum(p * v for _, p, v in rows) / vol, 2)
+        prices = sorted({p for _, p, _ in rows})
+        write(out, {"country": "DE", "currency": "EUR", "valid_from": f"{y}-01-01", "valid_to": f"{y}-12-31",
+                    "name": "Brennstoffemissionshandel (nEHS) certificate price", "rate_per_t": avg,
+                    "law": f"BEHG § 10 (2): {y} certificates are auctioned in a corridor of {m.group(4)} to {m.group(5)} euro. This is the volume-weighted clearing price of the {len(rows)} auctions EEX held ({rows[-1][0]} to {rows[0][0]}; clearing prices {', '.join(f'{p:g}' for p in prices)} euro).",
+                    "sources": [src(srcs, "de-behg-10"), src(srcs, "de-eex-nehs-auctions")]})
 
 
 def austria(fetched, out, srcs):
@@ -137,15 +149,19 @@ def austria(fetched, out, srcs):
     if not law_src and not bmf:
         print("NEHG 2022: neither RIS nor the ministry's page was fetched; Austria not built")
         return
-    for y in ("2024", "2025", "2026", "2027"):
+    # The years either gives, from 2024 (the oldest priced), one after another.
+    years = sorted(y for y in set(vals) | set(bmf) if y >= "2024")
+    if not years or years[0] != "2024" or years != [str(y) for y in range(2024, int(years[-1]) + 1)]:
+        sys.exit(f"NEHG 2022: the years read aren't 2024 on, one after another: {years}")
+    for y in years:
         if law_src and y in vals:
             v, sid = vals[y], law_src
             law = f"NEHG 2022 § 10 (1): certificate value of {v} euro per tonne of CO2 in {y}."
         elif y in bmf:
             v, sid = bmf[y], "at-bmf-nehg"
-            law = f"NEHG 2022 § 10: certificate value of {float(v.replace(',', '.')):g} euro per tonne of CO2 in {y}, as the Federal Ministry of Finance gives it for the fixed-price phase" + (" (the law's table ends at 2025)." if y > "2025" else ".")
+            law = f"NEHG 2022 § 10: certificate value of {float(v.replace(',', '.')):g} euro per tonne of CO2 in {y}, as the Federal Ministry of Finance gives it for the fixed-price phase" + (f" (the law's table ends at {max(vals)})." if vals and y > max(vals) else ".")
         else:
-            sys.exit(f"NEHG 2022: no value for {y}")
+            continue  # the law's, not read from the law (vals without law_src)
         write(out, {"country": "AT", "currency": "EUR", "valid_from": f"{y}-01-01", "valid_to": f"{y}-12-31",
                     "name": "Nationaler Emissionszertifikatehandel certificate value", "rate_per_t": float(v.replace(",", ".")),
                     "law": law + " Fuel suppliers pay it for the CO2 their fuel emits and pass it on in the fuel price.",
@@ -193,10 +209,18 @@ def ireland(fetched, out, srcs):
             merged[-1][1] = vt
         else:
             merged.append([vf, vt, rate])
+    # A legislated increase postponed to a day: the last rate ends before it
+    # (the new amount is in the law, not the manual).
+    flat = re.sub(r"\s+", " ", t)
+    m = re.search(r"postpone carbon tax increases, which had been legislated to come into effect in (\d{4}), until (\d+ \w+ \d{4})", flat)
+    ends = ""
+    if m and merged and not merged[-1][1] and irish_date(m.group(2)) > merged[-1][0]:
+        merged[-1][1] = (datetime.date.fromisoformat(irish_date(m.group(2))) - datetime.timedelta(days=1)).isoformat()
+        ends = f" The manual says the increase legislated for {m.group(1)} is postponed to {m.group(2)}, so this rate ends the day before."
     for vf, vt, rate in merged:
         f = {"country": "IE", "currency": "EUR", "valid_from": vf,
              "name": "Carbon tax (carbon component of Mineral Oil Tax) on auto-diesel", "rate_per_t": rate,
-             "law": f"Finance Act 1999 Schedule 2A, as Revenue's Excise Duty Rates manual gives it: the carbon component of Mineral Oil Tax on heavy oil used as a propellant (auto-diesel) charges {rate:.2f} euro per tonne of CO2 its burning emits. Fuel suppliers pay it with the Mineral Oil Tax and pass it on in the fuel price.",
+             "law": f"Finance Act 1999 Schedule 2A, as Revenue's Excise Duty Rates manual gives it: the carbon component of Mineral Oil Tax on heavy oil used as a propellant (auto-diesel) charges {rate:.2f} euro per tonne of CO2 its burning emits. Fuel suppliers pay it with the Mineral Oil Tax and pass it on in the fuel price." + (ends if vt == merged[-1][1] and ends else ""),
              "sources": [src(srcs, "ie-revenue-energy-rates")]}
         if vt:
             f["valid_to"] = vt
@@ -281,6 +305,10 @@ def portugal(fetched, out, srcs):
             f["sources"].append(src(srcs, ks))
         if i + 1 < len(merged):
             f["valid_to"] = (datetime.date.fromisoformat(merged[i + 1][0]) - datetime.timedelta(days=1)).isoformat()
+        else:
+            # The rate is published for a year (art. 92.º-A n.º 2 and 3):
+            # the last is known to the end of the last year a source gives.
+            f["valid_to"] = max([s[0][:4] for s in steps] + list(kept)) + "-12-31"
         write(out, f)
 
 
@@ -405,9 +433,14 @@ def denmark(fetched, out, srcs):
         for y, r in dk_rates(os.path.join(fetched, sid + ".html")).items():
             rates.setdefault(y, (r, sid))
     for y, ((day, c15, base), sid) in sorted(rates.items()):
+        # The table's 2015 base is the law's as it stands for its later
+        # year; the earlier year's rate may rest on the law before (2024's
+        # 51.9 øre on the base before the 2025 reform): the base is named
+        # only where the rate is it indexed (about 1.2 since 2015).
+        based = f"{base:.1f} øre per litre at day temperature in 2015 prices, indexed with the net price index (stk. 7)" if 1 <= day / base <= 1.6 else "indexed with the net price index (stk. 7)"
         write(out, {"country": "DK", "currency": "DKK", "valid_from": f"{y}-01-01", "valid_to": f"{y}-12-31",
                     "name": "CO2-afgift on gas and diesel oil", "rate_per_l": round(day / 100, 4),
-                    "law": f"CO2-afgiftsloven (lov om kuldioxidafgift af visse energiprodukter) § 2, stk. 1: the CO2 tax on gas and diesel oil, {base:.1f} øre per litre at day temperature in 2015 prices, indexed with the net price index (stk. 7): {day:.1f} øre per litre in {y} ({c15:.1f} øre at 15 °C), as Skatteministeriet's rate table gives it. "
+                    "law": f"CO2-afgiftsloven (lov om kuldioxidafgift af visse energiprodukter) § 2, stk. 1: the CO2 tax on gas and diesel oil, {based}: {day:.1f} øre per litre in {y} ({c15:.1f} øre at 15 °C), as Skatteministeriet's rate table gives it. "
                            "The supplier pays it on the fuel it sells and passes it on in the pump price, so a trip pays it where its fuel is bought. This is the rate for fossil diesel; diesel blended with 6.8 or 7.6% biofuel pays a little less per litre of blend. "
                            "Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
                     "sources": [src(srcs, sid)]})
@@ -448,8 +481,9 @@ def sweden(fetched, out, srcs):
                     "The supplier pays it on the fuel it sells and passes it on in the pump price, so a trip pays it where its fuel is bought. "
                     "Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
              "sources": [src(srcs, "se-skv-bransle")]}
-        if e:
-            f["valid_to"] = e
+        # The last has no end on the page: the law's amounts are recalculated
+        # each year, so it is known to the end of its calendar year.
+        f["valid_to"] = e or f"{s[:4]}-12-31"
         write(out, f)
 
 
@@ -549,7 +583,8 @@ def lithuania(fetched, out, srcs):
         sys.exit("Lithuanian customs notice: no CO2 component for gas oils")
     v = float(m.group(3).replace(",", "."))
     for y in (m.group(2), m.group(1)):
-        write(out, {"country": "LT", "currency": "EUR", "valid_from": f"{y}-01-01", "valid_to": f"{y}-12-31",
+        # Introduced in the first year: none before.
+        write(out, {"country": "LT", "currency": "EUR", "valid_from": f"{y}-01-01", "valid_to": f"{y}-12-31", "charged_from": f"{m.group(2)}-01-01",
                     "name": "CO2 dedamoji of the excise duty on gas oils", "rate_per_l": round(v / 1000, 5),
                     "law": f"Akcizų įstatymas Nr. IX-569, 37 straipsnio 1 dalis and 3 priedas: the excise duty on gas oils (diesel) has a fixed part and a variable CO2 part (CO2 dedamoji), EUR {v:.1f} per 1,000 litres in {y}"
                            + (f" (introduced on 1 January {y})" if y == m.group(2) else f" (kept at the {m.group(2)} amount by law XV-679 instead of rising)")

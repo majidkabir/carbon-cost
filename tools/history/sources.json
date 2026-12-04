@@ -1155,12 +1155,6 @@
    "what": "Olympia Odos: Τιμές διοδίων (Internet Archive copy of 20251217)"
   },
   {
-   "id": "gr-neaodos-20240302",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240302075109id_/https://www.neaodos.gr/highways/tolls/",
-   "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20240302)"
-  },
-  {
    "id": "gr-neaodos-20241208",
    "table": "archived",
    "url": "https://web.archive.org/web/20241208194044id_/https://www.neaodos.gr/highways/tolls/",
@@ -1177,12 +1171,6 @@
    "table": "archived",
    "url": "https://web.archive.org/web/20251123021248id_/https://www.neaodos.gr/highways/tolls/",
    "what": "Nea Odos: Διόδια Τέλη (Internet Archive copy of 20251123)"
-  },
-  {
-   "id": "gr-kentriki-20240526",
-   "table": "archived",
-   "url": "https://web.archive.org/web/20240526150208id_/https://www.kentrikiodos.gr/highways/toll-fees/",
-   "what": "Kentriki Odos: Διόδια Τέλη (Internet Archive copy of 20240526)"
   },
   {
    "id": "gr-kentriki-20241110",
@@ -1500,6 +1488,13 @@
    "what": "Schwerverkehrsabgabeverordnung (SVAV, SR 641.811), consolidated as of 1 October 2025"
   },
   {
+   "id": "ch-svag-2026-10-02",
+   "table": "ch-2025-01-01",
+   "url": "https://www.parlament.ch/centers/eparl/curia/2025/20250058/Schlussabstimmungstext%201%20NS%20D.pdf",
+   "what": "Schwerverkehrsabgabegesetz (SVAG), Änderung vom 2. Oktober 2026: the text of the final vote (Art. 8b: the reduced tariff of battery-electric and hydrogen trucks from 2029 to 2035, 100 percent in 2029 and 2030)",
+   "expect": ["%PDF"]
+  },
+  {
    "id": "li-svav-2024-452",
    "table": "li-2025-01-01",
    "url": "https://www.gesetze.li/konso/pdf/2024452000",
@@ -1516,6 +1511,13 @@
    "table": "dk-2026-01-01",
    "url": "https://www.retsinformation.dk/eli/lta/2025/647/pdf",
    "what": "Lov om vejafgift, LBK nr. 647 af 28. maj 2025"
+  },
+  {
+   "id": "dk-l40-2026",
+   "table": "dk-2027-01-05",
+   "url": "https://www.retsinformation.dk/eli/ft/202612L00040/dan/pdf",
+   "what": "Lovforslag L 40 (2026-27) som fremsat 7 October 2026: vejafgift for goods vehicles of 3.501 kg and over from 5 January 2027",
+   "expect": ["%PDF"]
   },
   {
    "id": "nl-stcrt-2026-3872",

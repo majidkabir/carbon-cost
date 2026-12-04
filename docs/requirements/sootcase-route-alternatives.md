@@ -3,7 +3,19 @@
 **For:** the agent working on Sootcase (github.com/majidkabir/sootcase, sootcase.org).
 **From:** carbon-cost (github.com/majidkabir/carbon-cost), which prices a truck trip's tolls,
 ferry fares and carbon charges on the route Sootcase returns.
-**Status:** requested 2026-11-22. carbon-cost changes nothing until Sootcase ships this.
+**Status:** requested 2026-11-22; shipped in Sootcase v0.14.0 (`alternatives=N`, `avoid=ferries`).
+carbon-cost prices the alternatives since v0.106.0 (`alternatives`, `route`, `ferry: "avoid"`).
+Section 2 is how carbon-cost called Sootcase before.
+
+**Gap found 2026-11-24 (v0.17.0), closed in v0.18.0 (2026-11-25):** without `alternatives`, the
+primary leg had no `summary` (check S1 in `tools/livecheck/sections.py`: Kolding–Hamburg gave
+`roads None`). carbon-cost needs it on every call: the driving restrictions of Spain, Greece,
+Romania and Croatia hold only on the roads they list, and carbon-cost keeps only those on the
+route's main roads (`summary.roads`); without it, each is reported as one the trip may run into.
+Sootcase v0.18.0 gives every routed road leg `summary` and `duration_h`, with or without
+`alternatives`. Checked on v0.18.0 by the Sootcase country sections workflow on 2026-11-25: S1
+passes (Kolding–Hamburg, no `alternatives`: `roads ['E 45', 'A 7']`), and S2, `duration_h` 2.577,
+which carbon-cost now takes for `trip.hours` on such trips too.
 
 ## 1. Why
 

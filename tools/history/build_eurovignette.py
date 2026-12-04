@@ -32,6 +32,10 @@ Usage: python3 build_eurovignette.py fetched/ out-dir
 import html, json, os, re, sys
 
 EURO = {"0": [0], "I": [1], "II": [2], "III": [3], "IV": [4], "V": [5], "VI": [6]}
+# One Eurovignette day covers every state of the Eurovignette Agreement
+# (Guichet.lu: the same e-vignette is valid on all the partner states'
+# territories): the tool charges it once a day for all of them.
+EUROVIGNETTE = "eurovignette"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
@@ -78,7 +82,7 @@ def se_rows(txt):
 def sweden(fetched, out):
     base = {
         "country": "SE", "currency": "SEK",
-        "name": "Swedish road charge for heavy goods vehicles (vägavgift, Eurovignette)",
+        "name": "Swedish road charge for heavy goods vehicles (vägavgift, Eurovignette)", "shared_vignette": EUROVIGNETTE,
         "vehicles": "Trucks and articulated combinations of 12 t or more total weight, for goods transport",
         "min_kg": 12000,
         "tolled_roads": "Motorways and the roads in annex 1 of the law (for foreign vehicles; Swedish vehicles pay for all roads, yearly).",
@@ -120,7 +124,7 @@ def luxembourg(fetched, out):
     assert m, s
     save(out, {
         "_file": "lu-2019-07-01.json", "country": "LU", "currency": "EUR", "valid_from": "2019-07-01", "valid_to": "2025-03-24",
-        "name": "Luxembourg road user charge (Eurovignette, droit d'usage)",
+        "name": "Luxembourg road user charge (Eurovignette, droit d'usage)", "shared_vignette": EUROVIGNETTE,
         "law": f"Loi modifiée du 24 février 1995 (Eurovignette Agreement of 9 February 1994); Règlement grand-ducal du 21 mai 2019, art. 1er, 4° as published: the daily charge, administrative costs included, is {m.group(1)} euros for every category of vehicle from 1 July 2019, for goods vehicles of 12 t or more. Replaced on 25 March 2025 by the amounts by CO2 class (RGD of 18 December 2024).",
         "sources": [{"title": "RGD du 21 mai 2019, as published (Legilux, Mémorial A 353)", "url": "https://legilux.public.lu/eli/etat/leg/rgd/2019/05/21/a353/jo"},
                     {"title": "Guichet.lu: Eurovignette, droit d'usage routier pour poids-lourds (a day's charge is a calendar day, 00:00 to 24:00)", "url": "https://guichet.public.lu/fr/entreprises/import-export/transit/transit-ue/e-vignette-poids-lourds.html"}],
@@ -169,7 +173,7 @@ def nl_day_table(L, start):
 def netherlands(fetched, out):
     src_law = lambda d: {"title": f"Wet belasting zware motorrijtuigen, in force on {d} (wetten.overheid.nl)", "url": f"https://wetten.overheid.nl/jci1.3:c:BWBR0007678&g={d}&z={d}"}
     portal = {"title": "Eurovignetten portal, user description: validity from 0:00 on the first day to 24:00 on the last", "url": "https://www.eurovignettes.eu/download/Nutzerbeschreibung_20260701_EN.pdf"}
-    base = {"country": "NL", "currency": "EUR", "name": "Dutch heavy vehicle tax (belasting zware motorrijtuigen, Eurovignette)",
+    base = {"country": "NL", "currency": "EUR", "name": "Dutch heavy vehicle tax (belasting zware motorrijtuigen, Eurovignette)", "shared_vignette": EUROVIGNETTE,
             "vehicles": "Goods motor vehicles whose maximum mass, alone or with the trailer, is 12,000 kg or more",
             "min_kg": 12000, "tolled_roads": "Motorways (autosnelwegen).", "per_day": True, "day": "calendar"}
     old = os.path.join(fetched, "nl-bzm-2024.html")
@@ -243,7 +247,7 @@ def denmark_2026(fetched, out):
                 sys.exit(f"class {c}: infrastructure {infra}, not in the law's {infra_law.get(c)}")
             for comp, v in (("infrastructure", infra), ("co2", co2[c][i]), ("air_noise", air[c][i]), ("env_zone_surcharge", zone[c][i])):
                 rows[comp].append({"component": comp, **band, "co2_class": [c], "rate": int(v) if v == 0 else v})
-    tb = {"country": "DK", "currency": "DKK", "valid_from": "2026-01-01", "valid_to": "2027-12-31",
+    tb = {"country": "DK", "currency": "DKK", "valid_from": "2026-01-01", "valid_to": "2027-01-04",
           "name": "Danish km-based road toll (vejafgift)", "law": "Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 5 stk. 1-3",
           "sources": [{"title": "Skatteministeriet: Vejafgiftsloven, afgiftssatser (Tabel 1: almindelig sats, 2026 og 2027; Tabel 2: tillæg i miljøzoner)", "url": "https://svmn.dk/tal-og-metode/satser/satser-og-beloebsgraenser-i-lovgivningen/vejafgiftsloven"},
                       {"title": "Vejafgiftsloven, LBK nr. 647 af 28/05/2025, § 4-5 (split of the rate into infrastructure charge and external costs, § 5 stk. 3)", "url": "https://lovkompas.dk/lovgivning/vejafgiftsloven"}],
@@ -255,6 +259,76 @@ def denmark_2026(fetched, out):
     return tb
 
 
+DK_BANDS_2027 = [{"min_kg": 3501, "max_kg": 11999}] + DK_BANDS
+
+
+def dk_table4(text, heading):
+    """{CO2 class: [four rates]} of the first table of five classes after a
+    heading, in a table with the 3.501-11.999 kg column first."""
+    seg = text[text.index(heading):]
+    vals = re.findall(r"CO2-emissionsklasse (\d) (\d,\d\d) (\d,\d\d) (\d,\d\d) (\d,\d\d)", seg)[:5]
+    out = {int(c): [float(x.replace(",", ".")) for x in v] for c, *v in vals}
+    if sorted(out) != [1, 2, 3, 4, 5]:
+        sys.exit(f"{heading}: {out}")
+    return out
+
+
+def denmark_2027(fetched, out):
+    """From 5 January 2027: lovforslag L 40 (2026-27) extends the vejafgift to
+    goods vehicles of 3.501 kg and over (§ 1 nr. 1), exempts zero-emission
+    vehicles of 3.501-4.250 kg (§ 1 nr. 2) and gives § 5 stk. 1-3 a column
+    for 3.501-11.999 kg (§ 1 nr. 3, 5, 6); the columns of 12 t and over
+    must equal LBK 647's."""
+    import subprocess
+    pdf = os.path.join(fetched, "dk-l40-2026.pdf")
+    txt = None
+    for args in (["-layout"], []):
+        t = subprocess.run(["pdftotext", *args, pdf, "-"], capture_output=True, text=True, check=True).stdout
+        t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
+        if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25:
+            txt = t
+            break
+    if txt is None:
+        sys.exit("dk-l40-2026: no five tables of four columns")
+    if "3.501-11.999 kg" not in txt or "4.250 kg er ikke omfattet" not in txt or "træder i kraft den 5. januar 2027" not in txt:
+        sys.exit("dk-l40-2026: not lovforslag L 40's § 1 and § 3")
+    start = re.search(r"§ ?1 I lov om vejafgift", txt)
+    if not start:
+        sys.exit("dk-l40-2026: no § 1 amending lov om vejafgift")
+    law = txt[start.start():]
+    total = dk_table4(law, "A. Afgiftssatser")
+    zone = dk_table4(law, "B. Tillæg i miljøzoner")
+    infra = dk_table4(law, "Infrastrukturafgift")
+    co2 = dk_table4(law, "Eksterne omkostninger (CO2-udledning)")
+    air = dk_table4(law, "Eksterne omkostninger (luftforurening og støj)")
+    cur = json.load(open(os.path.join(out, "dk-2026-01-01.json"), encoding="utf-8"))
+    by = {(r["component"], r["co2_class"][0], r["min_kg"]): r["rate"] for r in cur["rows"]}
+    rows = []
+    for c in range(1, 6):
+        for i, band in enumerate(DK_BANDS_2027):
+            if abs(infra[c][i] + co2[c][i] + air[c][i] - total[c][i]) > 1e-9:
+                sys.exit(f"class {c}, {band}: components {infra[c][i]}+{co2[c][i]}+{air[c][i]} != {total[c][i]}")
+            for comp, v in (("infrastructure", infra[c][i]), ("co2", co2[c][i]), ("air_noise", air[c][i]), ("env_zone_surcharge", zone[c][i])):
+                if i > 0 and abs(by[(comp, c, band["min_kg"])] - v) > 1e-9:
+                    sys.exit(f"{comp} class {c} from {band['min_kg']} kg: {v}, LBK 647 {by[(comp, c, band['min_kg'])]}")
+                if c == 5 and i == 0:
+                    # § 1, stk. 5: zero-emission vehicles of 3.501-4.250 kg are outside the law (they pay nothing).
+                    rows.append({"component": comp, "min_kg": 3501, "max_kg": 4250, "co2_class": [5], "rate": 0})
+                    rows.append({"component": comp, "min_kg": 4251, "max_kg": 11999, "co2_class": [5], "rate": int(v) if v == 0 else v})
+                    continue
+                rows.append({"component": comp, **band, "co2_class": [c], "rate": int(v) if v == 0 else v})
+    tb = dict(cur, _file="dk-2027-01-05.json", valid_from="2027-01-05", valid_to="2027-12-31",
+              law="Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 1 and § 5 stk. 1-3 as lovforslag L 40 (2026-27) would word them from 5 January 2027 "
+                  "(§ 3, stk. 2): goods vehicles of 3.501 kg and over, zero-emission vehicles of 3.501-4.250 kg exempt, and a rate column for 3.501-11.999 kg; "
+                  "the rates for 12 t and over are unchanged. The bill was tabled on 7 October 2026 and set for its third reading on 18 December 2026: "
+                  "these are the tabled rates until the adopted law is published.",
+              sources=[{"title": "Lovforslag L 40 (2026-27) som fremsat, § 1 nr. 1-6 and § 3 (Retsinformation)", "url": "https://www.retsinformation.dk/eli/ft/202612L00040"},
+                       {"title": "Folketinget: L 40 (2026-27), the bill's progress", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/index.htm"}] + cur["sources"],
+              vehicles="Goods vehicles of technically permissible maximum mass of 3.501 kg or more (zero-emission vehicles of 3.501-4.250 kg exempt)",
+              min_kg=3501, rows=rows)
+    save(out, tb)
+
+
 def denmark(fetched, out):
     import subprocess
     pdf = os.path.join(fetched, "dk-vejal-2020.pdf")
@@ -264,7 +338,7 @@ def denmark(fetched, out):
     assert "på under 5 pct." in txt
     save(out, {
         "_file": "dk-2020-01-01.json", "country": "DK", "currency": "DKK", "valid_from": "2020-01-01", "valid_to": "2024-12-31",
-        "name": "Danish road user charge (vejbenyttelsesafgift, Eurovignette)",
+        "name": "Danish road user charge (vejbenyttelsesafgift, Eurovignette)", "shared_vignette": EUROVIGNETTE,
         "law": f"Lov om afgift af vejbenyttelse, LBK nr. 174 af 24/02/2020, § 3, stk. 4, nr. 5: {m[1]} kroner a day for trucks registered abroad of 12 t or more, whatever their emission norm and axles; § 4 adjusts the amounts each 1 January only if the euro's value in kroner has changed by 5% or more. The period starts at the start of a day (§ 2, stk. 5). The law ended on 1 January 2025 (lov nr. 763 af 13/06/2023), replaced by the km-based vejafgift.",
         "sources": [{"title": "Lov om afgift af vejbenyttelse, LBK nr. 174 af 24/02/2020 (Retsinformation)", "url": "https://www.retsinformation.dk/eli/lta/2020/174"}],
         "vehicles": "Trucks and combinations registered abroad of 12 t or more total weight",
@@ -300,7 +374,7 @@ def denmark(fetched, out):
 
 def main(fetched, out):
     failed = []
-    for f in (sweden, luxembourg, netherlands, denmark):
+    for f in (sweden, luxembourg, netherlands, denmark, denmark_2027):
         try:
             f(fetched, out)
         except Exception as e:  # a source that didn't come (e.g. 403): say so, build the rest

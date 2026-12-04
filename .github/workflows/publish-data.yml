@@ -2,10 +2,13 @@ name: Publish data
 # After a data workflow succeeds, publishes to tariffs/data (on main) its
 # datasets that differ only in what OpenStreetMap gives: positions, booth
 # names and headings, and the extract's date (tools/orct/publish.py), its
-# ferry crossings files that differ only in the terminals' positions, and
-# its exchange rate files (fx/data) that only add days after the last.
-# A dataset with any other change, or a new one, is listed in the run's
-# summary for review and not published. Run it by hand to go over all four
+# ferry crossings files that differ only in the terminals' positions, the
+# ferry lines' ETS surcharges when only editions are added, and its
+# exchange rate (fx/data) and fuel price (fuel/data) files that only add
+# days after the last. A dataset with any other change, or a new one, is
+# listed in the run's summary for review and not published; the summary
+# also lists the schemes whose rates run out within 45 days with nothing
+# after them (tools/orct/expiring.py). Run it by hand to go over all four
 # workflows' last output.
 on:
   workflow_run:
@@ -34,6 +37,9 @@ jobs:
         env:
           WORKFLOW: ${{ github.event.workflow_run.name }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
+        # -eo pipefail: publish.py failing into "| tee" fails the step, and
+        # nothing it left half done is committed.
+        shell: bash
         run: |
           case "$WORKFLOW" in
             "Tables data") branches=tables-out;;
@@ -87,8 +93,24 @@ jobs:
         # next version here: trips after that day are priced without it
         # (their results say incomplete). Usually a new year's tariffs,
         # published in December.
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           git fetch -q origin main && git reset -q --hard FETCH_HEAD
           python3 tools/orct/expiring.py tariffs/data 45 | tee expiring.txt
           r=$(grep '^::warning' expiring.txt | sed 's/^::warning title=Rates run out: \([^:]*\)::/- \1: /' || true)
           printf '## Rates that run out within 45 days, with no next version here\n%s\n' "${r:-none}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Datasets no workflow built
+        # In force today, but no data workflow built them in its last run:
+        # a builder skipped them, quietly (a source not fetched, a bot
+        # check's page in its place); their rates go unchecked.
+        shell: bash
+        run: |
+          git fetch -q origin main && git reset -q --hard FETCH_HEAD
+          for b in tables-out history-out hr-out fr-out; do
+            git fetch -q --depth 1 origin "$b" && git ls-tree -r --name-only FETCH_HEAD orct | { grep '\.orct\.json$' || true; } | sed 's|^orct/||'
+          done > built.txt
+          python3 tools/orct/unbuilt.py tariffs/data built.txt | tee unbuilt.txt || {
+            printf '## In force, but no workflow built them\n%s\n' "$(sed 's/^::error title=Not built: \([^:]*\)::.*/- \1/' unbuilt.txt)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }

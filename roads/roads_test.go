@@ -122,3 +122,80 @@ func TestPolandLeftOutNamed(t *testing.T) {
 		t.Errorf("CZ left out %v", l)
 	}
 }
+
+// Budapest's main roads aren't in annex 1 of 25/2013 NFM: Kerepesi út
+// (road 3) from Baross tér to Örs vezér tere is local, untolled road.
+func TestBudapestNotTolled(t *testing.T) {
+	ix, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pts [][2]float64
+	for i := 0; i <= 44; i++ {
+		f := float64(i) / 44
+		pts = append(pts, [2]float64{19.07916 + f*(19.14071-19.07916), 47.49948 + f*(47.50366-47.49948)})
+	}
+	k, _ := ix.Classify("HU", pts)
+	if k.Motorway+k.National > 0.1 {
+		t.Errorf("Kerepesi út: %+v", k)
+	}
+}
+
+// Road 21 Hatvan–Salgótarján, 2x2, where OSM's toll-section relations
+// lack 21u7k310m–21u11k1015m (7+310–14+263) and annex 1 runs on between
+// 21u6k640m and 21u14k263m: tolled main road, not local.
+func TestHungaryDualCarriagewayGap(t *testing.T) {
+	ix, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, _ := ix.Classify("HU", [][2]float64{{19.66316, 47.73772}, {19.66294, 47.74044}, {19.66304, 47.74258}, {19.66424, 47.75065}, {19.66544, 47.75871}})
+	if k.National < 2 || k.Local > 0.2 {
+		t.Errorf("road 21 at 47.74-47.76 N: %+v", k)
+	}
+}
+
+// Czechia tolls the class I roads of annex 2 of vyhláška č. 470/2012 Sb.,
+// where the toll operator's map draws them: I/3 Mirošovice–Mezno is
+// tolled; I/2 and I/9, which the annex doesn't list, aren't; the old I/55
+// Přerov–Hulín, class II road 655 in OpenStreetMap, the map still tolls
+// as a class I road.
+func TestCzechTolledClassI(t *testing.T) {
+	ix, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name   string
+		path   [][2]float64
+		tolled bool
+	}{
+		{"I/3 Mirošovice-Mezno", [][2]float64{{14.66406, 49.74099}, {14.66273, 49.73988}, {14.66214, 49.73892}, {14.66185, 49.73801}}, true},
+		{"II/655 Přerov-Hulín", [][2]float64{{17.45113, 49.33785}, {17.4487, 49.34039}, {17.44785, 49.34162}, {17.44703, 49.34382}, {17.44633, 49.3469}}, true},
+		{"I/2 Kostelec", [][2]float64{{14.83848, 49.98847}, {14.83999, 49.98737}, {14.84194, 49.98636}, {14.84406, 49.98562}}, false},
+		{"I/9 Mělník", [][2]float64{{14.48426, 50.19186}, {14.48473, 50.19292}, {14.48539, 50.19394}, {14.4865, 50.19512}}, false},
+	} {
+		k, _ := ix.Classify("CZ", c.path)
+		if (k.National > 0 && k.Motorway == 0 && k.Local < 0.05) != c.tolled || (!c.tolled && k.Local < k.Total()-0.01) {
+			t.Errorf("%s: %+v, want tolled class I %v", c.name, k, c.tolled)
+		}
+	}
+}
+
+// Bulgaria tolls its class I and II roads where the toll segments of the
+// list run: I-1 through Kresna, between two segments, isn't tolled;
+// II-99 Atia–Burgas, one of the listed class II roads, is.
+func TestBulgariaTollSegments(t *testing.T) {
+	ix, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kresna, _ := ix.Classify("BG", [][2]float64{{23.15085, 41.72757}, {23.15061, 41.72648}, {23.15152, 41.72529}, {23.15291, 41.72392}})
+	if kresna.Motorway+kresna.National > 0.05 {
+		t.Errorf("I-1 in Kresna: %+v, want local", kresna)
+	}
+	road99, _ := ix.Classify("BG", [][2]float64{{27.56068, 42.43549}, {27.56245, 42.4377}, {27.56439, 42.44142}, {27.56578, 42.44275}, {27.56688, 42.44338}})
+	if road99.National < 0.8 || road99.Local > 0.05 {
+		t.Errorf("II-99 Atia-Burgas: %+v, want class I and II", road99)
+	}
+}

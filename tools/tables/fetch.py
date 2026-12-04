@@ -67,6 +67,9 @@ texts, one of the script chunks its runtime script names
 """
 import datetime, gzip, hashlib, html, json, os, re, sys, threading, time, urllib.parse, urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "history"))
+from reuse import bot_page  # noqa: E402
+
 UA = {"User-Agent": "carbon-cost tables fetch (github.com/majidkabir/carbon-cost)", "Accept-Language": "en,da,ro,hu"}
 
 
@@ -418,10 +421,11 @@ def store(out, manifest, s, status, body, asked):
 
 def checked(s, status, body, again):
     """A source's answer once it holds what the source expects ("expect"; Overpass at
-    times answers a query without the toll booths near the road): asked again,
-    then an error, so the last run's copy is kept."""
-    missing = lambda b: [x for x in s.get("expect", []) if x.encode() not in b]
-    for wait in (60, 120, 240):
+    times answers a query without the toll booths near the road) and isn't a
+    bot check's page (reuse.bot_page): asked again, then an error, so the last
+    run's copy is kept (not a bot check's)."""
+    missing = lambda b: [x for x in s.get("expect", []) if x.encode() not in b] + (["the source, not a bot check's page"] if bot_page(b) else [])
+    for wait in ((15,) if bot_page(body) else (60, 120, 240)):
         if status != 200 or not missing(body):
             break
         time.sleep(wait)

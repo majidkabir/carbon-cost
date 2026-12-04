@@ -248,7 +248,7 @@ func parseCalcWith(args []string, errs flag.ErrorHandling, inspect func(*flag.Fl
 	asJSON := fs.Bool("json", false, "print the result as JSON")
 	// Read by calc before the flags (withoutFlag): here for -h.
 	fs.Bool("shipment-rows", false, "with -csv: a row per shipment of a trip whose shipments are given, with its shipment_id, its share of the amounts (by -cost-share-by) and of the litres, kWh, hours and empty km (by tonne-km, else by cost); a file of shipment rows isn't priced again")
-	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's; a CSV separated by ; (Excel's where the decimal symbol is a comma) has decimal commas and dates such as 03.11.2026, and is written back so; a file priced before keeps its result columns (each pricing's from its trip_date on: keep that one), and its shipment rows are refused")
+	csvIn := fs.String("csv", "", "price each row of this CSV file (\"-\": standard input) and print a CSV of the results: its header names the flags above (from, to, date, cargo-kg, mass-kg, ...), each row's values override the command line's; a CSV separated by ; (Excel's where the decimal symbol is a comma) has decimal commas and dates such as 03.11.2026, and is written back so; a file priced before (with one of its own result columns: trip_date, carbon_eur, ...) is refused: price the trips' own file again")
 	if inspect != nil {
 		inspect(fs)
 	}
@@ -948,6 +948,9 @@ var openAPI []byte
 //go:embed web/index.html
 var indexHTML string
 
+//go:embed web/vejafgift.html
+var vejafgiftHTML string
+
 //go:embed web/leaflet
 var leafletFS embed.FS
 
@@ -1008,6 +1011,14 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", csp)
 		w.Write([]byte(page))
+	})
+	// The Danish page for the vejafgift of 3.5-12 t trucks per delivery.
+	vej := strings.Replace(vejafgiftHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
+	vej = strings.Replace(vej, "<!--meta-->", `<link rel="canonical" href="`+pub+`/vejafgift">`, 1)
+	mux.HandleFunc("GET /vejafgift", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", csp)
+		w.Write([]byte(vej))
 	})
 	static, _ := fs.Sub(leafletFS, "web")
 	files := http.FileServerFS(static)

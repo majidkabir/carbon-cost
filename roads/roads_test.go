@@ -3,6 +3,7 @@ package roads
 import (
 	"bytes"
 	"compress/gzip"
+	"math"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -197,5 +198,55 @@ func TestBulgariaTollSegments(t *testing.T) {
 	road99, _ := ix.Classify("BG", [][2]float64{{27.56068, 42.43549}, {27.56245, 42.4377}, {27.56439, 42.44142}, {27.56578, 42.44275}, {27.56688, 42.44338}})
 	if road99.National < 0.8 || road99.Local > 0.05 {
 		t.Errorf("II-99 Atia-Burgas: %+v, want class I and II", road99)
+	}
+}
+
+// Denmark's toll segments along latitude 55.7: A from lon 12.00 to 12.01
+// (listed 630 m), B from 12.01 to 12.02 (listed 640 m, in an
+// environmental zone), C north-south across A at 12.005 (listed 500 m),
+// D a short one of 40 m north of B's end.
+func TestSegments(t *testing.T) {
+	fsys := fstest.MapFS{"data/dk.json.gz": {Data: gz(t, `{"country":"DK","mw":[],"nat":[],
+		"segs":[[1200000,5570000,1201000,5570000],[1201000,5570000,1202000,5570000],[1200500,5569800,1200500,5570200],[1202000,5570000,1202000,5570036]],
+		"seg_of":[0,1,2,3],"seg_m":[630,640,500,40],"seg_zone":[0,1,0,0]}`)}}
+	ix, err := load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ix.Segmented("dk") || ix.Segmented("DE") {
+		t.Fatal("Segmented")
+	}
+	for _, c := range []struct {
+		name         string
+		parts        [][][2]float64
+		tolled, zone float64
+		entered      int
+	}{
+		// Along A and B, 10 m off their line: both, each by its listed length.
+		{"along", [][][2]float64{{{11.999, 55.70009}, {12.02, 55.70009}}}, 1.27, 0.64, 2},
+		// Across A (along C): only C.
+		{"across", [][][2]float64{{{12.005, 55.6995}, {12.005, 55.7005}}}, 0.5, 0, 1},
+		// 20 m of A from its end, then off it: not entered.
+		{"short", [][][2]float64{{{12.0097, 55.7}, {12.01, 55.7}, {12.01, 55.69}}}, 0, 0, 0},
+		// Out along A and back with no other in between, over two legs: once.
+		{"back", [][][2]float64{{{12.001, 55.7}, {12.008, 55.7}}, {{12.008, 55.7}, {12.001, 55.7}}}, 0.63, 0, 1},
+		// A, then B, then A again: A twice.
+		{"again", [][][2]float64{{{12.002, 55.7}, {12.015, 55.7}, {12.002, 55.7}}}, 1.9, 0.64, 3},
+		// The 40 m segment D driven whole (half of it is enough).
+		{"tiny", [][][2]float64{{{12.02, 55.7}, {12.02, 55.70036}}}, 0.04, 0, 1},
+		// Up to A's start along the street before it (lon 11.998-12.0),
+		// turning there and back, twice: never on A (§ 4 stk. 4).
+		{"approach", [][][2]float64{{{11.998, 55.7}, {11.99995, 55.7}, {11.99995, 55.699}}, {{11.99995, 55.699}, {11.99995, 55.7}, {11.998, 55.7}}}, 0, 0, 0},
+		// Up to D's start from the south (along lat 55.6995-55.7 at lon
+		// 12.02), turning east there: not on D, 40 m ahead.
+		{"short ahead", [][][2]float64{{{12.02, 55.6995}, {12.02, 55.69999}, {12.021, 55.69999}}}, 0, 0, 0},
+	} {
+		k, ok := ix.Segments("DK", c.parts)
+		if !ok || math.Abs(k.Tolled-c.tolled) > 1e-9 || math.Abs(k.Zone-c.zone) > 1e-9 || k.Entered != c.entered {
+			t.Errorf("%s: %+v, want tolled %v zone %v entered %d", c.name, k, c.tolled, c.zone, c.entered)
+		}
+	}
+	if _, ok := ix.Segments("CZ", nil); ok {
+		t.Error("CZ has no segments")
 	}
 }

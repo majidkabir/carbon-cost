@@ -149,3 +149,20 @@ func TestRatesAsDocumented(t *testing.T) {
 		}
 	}
 }
+
+// The Danish vejafgift page is served at /vejafgift, with the map's tiles
+// and the page's CSP, and calls the API it is served beside.
+func TestVejafgiftPage(t *testing.T) {
+	c, err := calculator(&sootcase.Client{BaseURL: "http://127.0.0.1:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	Handler(c, DefaultTiles).ServeHTTP(rec, httptest.NewRequest("GET", "/vejafgift", nil))
+	b := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(b, `const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";`) ||
+		!strings.Contains(b, `fetch("v1/carbon-cost"`) || !strings.Contains(b, `rel="canonical"`) ||
+		!strings.Contains(rec.Header().Get("Content-Security-Policy"), "connect-src 'self'") {
+		t.Errorf("GET /vejafgift: %d, CSP %q", rec.Code, rec.Header().Get("Content-Security-Policy"))
+	}
+}

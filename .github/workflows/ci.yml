@@ -24,7 +24,7 @@ jobs:
       - run: python3 tools/orct/test_expiring.py
       - run: python3 tools/orct/test_lossless.py
       - run: python3 tools/test_next_year.py
-      - run: pip install -q osmium shapely && python3 tools/roads/test_plnet.py && python3 tools/roads/test_hu.py && python3 tools/roads/test_cz.py && python3 tools/roads/test_bg.py
+      - run: pip install -q osmium shapely && python3 tools/roads/test_plnet.py && python3 tools/roads/test_hu.py && python3 tools/roads/test_cz.py && python3 tools/roads/test_bg.py && python3 tools/roads/test_dk.py
       - run: |
           for d in cost/testdata/synthetic/tables/*/; do
             v=$(basename "$d")
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: npm install --prefix /tmp/web --no-save -q jsdom@24 && NODE_PATH=/tmp/web/node_modules node tools/web/test_page.cjs
+      - run: npm install --prefix /tmp/web --no-save -q jsdom@24 && NODE_PATH=/tmp/web/node_modules node tools/web/test_page.cjs && NODE_PATH=/tmp/web/node_modules node tools/web/test_vejafgift.cjs
   docker:
     runs-on: ubuntu-latest
     steps:

@@ -193,8 +193,15 @@ func Spans(runs []Run) map[string][][2]float64 {
 // rx has ways for.
 func RoadKm(rx *roads.Index, runs []Run) map[string]roads.Km {
 	out := map[string]roads.Km{}
+	// Countries whose toll charges its law's segments (Denmark): all
+	// their stretches at once, in order (an entry counts once across them).
+	segs := map[string][][][2]float64{}
 	for _, r := range runs {
 		if r.Kind != "road" || !rx.Has(r.Country) {
+			continue
+		}
+		if rx.Segmented(r.Country) {
+			segs[r.Country] = append(segs[r.Country], r.Points)
 			continue
 		}
 		if k, ok := rx.Classify(r.Country, r.Points); ok {
@@ -214,6 +221,11 @@ func RoadKm(rx *roads.Index, runs []Run) map[string]roads.Km {
 			t.MotorwaySub += k.MotorwaySub
 			t.NationalSub += k.NationalSub
 			out[r.Country] = t
+		}
+	}
+	for cc, parts := range segs {
+		if s, ok := rx.Segments(cc, parts); ok && s.Route > 0 {
+			out[cc] = roads.Km{National: s.Tolled, Local: math.Max(0, s.Route-s.Tolled), Segments: true, Zone: s.Zone, Entered: s.Entered}
 		}
 	}
 	return out

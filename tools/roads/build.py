@@ -42,6 +42,10 @@ In Bulgaria the class I and II roads are tolled where the toll segments
 of the list run (bg_network.py, bg-network.json), found along the roads
 by bgseg.py; the settlements between them aren't; the motorways all are.
 
+In Denmark the toll charges each segment of annex 1 of the vejafgift law
+a truck enters, by its listed length: dkseg.py finds each segment's ways
+(dk-network.json.gz, from dk_network.py) and writes them apart ("segs").
+
 For Hungary, a fourth argument gives an extract of the administrative
 boundaries, for Budapest's. For Romania, a fourth argument gives an extract of the administrative
 boundaries and built-up land use: national roads inside the built-up
@@ -1042,6 +1046,9 @@ def main_network(cc, src, dst):
 
 
 def main(cc, src, dst, areas=None):
+    if cc == "DK":
+        import dkseg
+        return dkseg.build(src, dst, os.path.join(os.path.dirname(os.path.abspath(__file__)), "dk-network.json.gz"))
     if cc in NETWORK:
         return main_network(cc, src, dst)
     rule = RULES[cc]

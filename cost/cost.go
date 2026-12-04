@@ -1758,9 +1758,10 @@ func ferryParts(res sootcase.Result, fd *ferries.Data, req Request) []ferryPart 
 // faresUnknown are the ferry parts of the trip with no fare: no ticket of
 // a fare table priced over them nor said missing (spans: the km along the
 // trip of those tickets, entry to exit). A part is a ticket's when they
-// overlap by half the shorter: a port out on the ferry line (Faaborg's,
-// 4.3 km), not two objects of one port (0 km) nor a ticket of another
-// ferry on the leg.
+// overlap by half the shorter and the ticket is at least 30% of the part:
+// a port out on the ferry line (Faaborg's, 4.3 km of 16.8), a crossing of
+// 0.2 km (Colintraive–Rhubodach), not two objects of one port (0 km) nor
+// a ticket of another ferry on the leg.
 func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tariffs.Set, route *track, spans [][2]float64) []Missing {
 	// A fare table's ports may be out on the ferry line, a few km from the
 	// terminal (Samsø Rederi's Hou, 5.8 km; Bornholmslinjen's Rønne, 3.9).
@@ -1790,10 +1791,10 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 		}
 		at += len(l.Path)
 	}
-	tickets := slices.DeleteFunc(slices.Clone(spans), func(s [2]float64) bool { return s[1]-s[0] < 0.3 })
+	tickets := slices.DeleteFunc(slices.Clone(spans), func(s [2]float64) bool { return s[1]-s[0] < 0.01 })
 	overlaps := func(a, z float64, s [2]float64) bool {
-		o := math.Min(z, s[1]) - math.Max(a, s[0])
-		return o > 0 && o >= 0.5*math.Min(z-a, s[1]-s[0])
+		o, n := math.Min(z, s[1])-math.Max(a, s[0]), s[1]-s[0]
+		return o > 0 && o >= 0.5*math.Min(z-a, n) && n >= 0.3*(z-a)
 	}
 	// What to check: Sootcase's ferry sections of a leg (its country
 	// sections mark each crossing), each placed where it is: a ferry part
@@ -1801,9 +1802,11 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 	// Sootcase gives the leg's ferry km as one part; a crossing of
 	// ferries/data keeps its part only where it lies on that section (its
 	// terminals' km along the route may fit another ferry's part better).
-	// With no sections: a part is placed by its crossing, or by the km of
-	// the parts before it where they hold road too (Sootcase's parts may be
-	// its ferries alone, the road not among them); else not placed.
+	// Sootcase gives the sections (docs/requirements/sootcase-country-
+	// sections.md R1: a ferry crossing is a section of its own), and so does
+	// a path given (ownroute.go). A leg without them is placed by a
+	// crossing's terminals only; a part not placed is a fare missing,
+	// nothing guessed.
 	type entry struct {
 		leg, k   int // the leg, and the crossing's place among its ferries
 		crossing *ferries.Crossing
@@ -1822,41 +1825,49 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 				lp = append(lp, p)
 			}
 		}
+		// (one crossing in two sections back to back, by flag or country:
+		// one)
 		var secs []sootcase.CountrySection
 		for _, cs := range l.CountrySections {
 			if cs.Ferry && cs.ToKm > cs.FromKm {
+				if n := len(secs); n > 0 && math.Abs(secs[n-1].ToKm-cs.FromKm) < 0.05 {
+					secs[n-1].ToKm = cs.ToKm
+					continue
+				}
 				secs = append(secs, cs)
 			}
 		}
 		pathed := len(l.Path) >= 2
 		switch {
 		case pathed && len(secs) > 0 && len(lp) > 0:
+			taken := map[*ferries.Crossing]bool{}
 			for k, cs := range secs {
 				e := entry{leg: li, k: k, km: cs.ToKm - cs.FromKm, at: cs.FromKm, placed: true,
 					from: starts[li] + cs.FromKm*scale[li], long: (cs.ToKm - cs.FromKm) * scale[li]}
-				if len(secs) == len(lp) {
-					if c := lp[k].crossing; c != nil && math.Abs(starts[li]+lp[k].pos-e.from) <= math.Max(3, 0.5*e.long) {
-						e.crossing = c
+				// A crossing found by its terminals whose place is this
+				// section's (within its half, 3 km, and 5% of the km before
+				// it: Sootcase's km and the path's drift apart along a long
+				// leg): placed there, by its terminals.
+				tol, best := math.Max(3, 0.5*e.long)+0.05*(e.from-starts[li]), -1
+				for j, p := range lp {
+					if c := p.crossing; c != nil && !taken[c] {
+						if d := math.Abs(starts[li] + p.pos - e.from); d <= tol && (best < 0 || d < math.Abs(starts[li]+lp[best].pos-e.from)) {
+							best = j
+						}
 					}
+				}
+				if best >= 0 {
+					e.crossing, e.from = lp[best].crossing, starts[li]+lp[best].pos
+					taken[e.crossing] = true
 				}
 				es = append(es, e)
 			}
 		default:
-			var sum float64
-			road := false
-			for _, q := range l.Parts {
-				sum += q.DistanceKm
-				road = road || q.Kind != "ferry"
-			}
 			for k, p := range lp {
 				e := entry{leg: li, k: k, crossing: p.crossing, km: p.km, at: p.pos, long: p.km * scale[li]}
-				switch {
-				case !pathed:
-				case p.crossing != nil:
+				if pathed && p.crossing != nil {
 					e.placed, e.from = true, starts[li]+p.pos
 					e.at = -1 // a path km, not Sootcase's
-				case road && l.DistanceKm > 0 && math.Abs(sum-l.DistanceKm) <= 0.1*l.DistanceKm:
-					e.placed, e.from = true, starts[li]+p.pos*scale[li]
 				}
 				es = append(es, e)
 			}
@@ -1868,57 +1879,28 @@ func (pr *pricer) faresUnknown(res sootcase.Result, fd *ferries.Data, set *tarif
 			ticketed[i] = slices.ContainsFunc(tickets, func(s [2]float64) bool { return overlaps(e.from, e.from+e.long, s) })
 		}
 	}
-	// Entries not placed (no sections, no crossing, no road parts): each
-	// leg's tickets over none of its placed entries, one each: first to
-	// those a ticket fits in (its ports may be out on the line, so it is
-	// shorter than its part, not longer), nearest lengths first; a ticket
-	// longer than its parts may take another it holds too. A leg has as
-	// many fares missing as it has parts more than tickets; in doubt (a
-	// ticket over two parts, shorter than both together) a fare is said
-	// missing, never taken as priced.
-	for li := range res.Legs {
-		var free [][2]float64
-		for _, s := range tickets {
-			if mid := (s[0] + s[1]) / 2; mid < starts[li] || mid > ends[li] {
+	// A section whose km drift from the path's along a long leg (Sootcase's
+	// km 2% over for 300 km, then under): the ticket of its own length
+	// nearest it on the leg, within the drift a crossing is allowed (half
+	// the section, 3 km and 5% of the km before it), over no other ferry.
+	for i, e := range es {
+		if ticketed[i] || !e.placed || e.crossing != nil {
+			continue
+		}
+		mid, tol, best := e.from+e.long/2, math.Max(3, 0.5*e.long)+0.05*(e.from-starts[e.leg]), -1
+		for t, s := range tickets {
+			n := s[1] - s[0]
+			if math.Abs((s[0]+s[1])/2-mid) > tol || n < 0.3*e.long || n > 1.5*e.long+1 || (s[0]+s[1])/2 < starts[e.leg] || (s[0]+s[1])/2 > ends[e.leg] {
 				continue
 			}
-			if !slices.ContainsFunc(es, func(e entry) bool { return e.leg == li && e.placed && overlaps(e.from, e.from+e.long, s) }) {
-				free = append(free, s)
-			}
-		}
-		type pair struct {
-			e, t int
-			out  bool // the ticket is longer than the part (by over a km)
-			d    float64
-		}
-		var pairs []pair
-		for i, e := range es {
-			if e.leg == li && !e.placed {
-				for t, s := range free {
-					n := s[1] - s[0]
-					pairs = append(pairs, pair{i, t, e.long < n-1, math.Abs(n - e.long)})
-				}
-			}
-		}
-		slices.SortStableFunc(pairs, func(x, y pair) int {
-			if x.out != y.out {
-				if x.out {
-					return 1
-				}
-				return -1
-			}
-			return cmp.Compare(x.d, y.d)
-		})
-		used := make([]float64, len(free))
-		for _, q := range pairs {
-			k, n := es[q.e].long, free[q.t][1]-free[q.t][0]
-			if ticketed[q.e] {
+			if slices.ContainsFunc(es, func(o entry) bool { return o.placed && o != e && overlaps(o.from, o.from+o.long, s) }) {
 				continue
 			}
-			if used[q.t] == 0 || used[q.t]+k <= n {
-				ticketed[q.e], used[q.t] = true, used[q.t]+k
+			if best < 0 || math.Abs((s[0]+s[1])/2-mid) < math.Abs((tickets[best][0]+tickets[best][1])/2-mid) {
+				best = t
 			}
 		}
+		ticketed[i] = best >= 0
 	}
 	var out []Missing
 	for i, e := range es {

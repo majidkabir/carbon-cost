@@ -99,12 +99,19 @@ func priceAll(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	return out
 }
 
+// ownColumns are the result columns only this tool writes (not plain
+// names a user's own file may have: distance_km, total_eur, tkm, error):
+// a file with one was priced before.
+var ownColumns = map[string]bool{"trip_date": true, "carbon_eur": true, "road_toll_eur": true, "fuel_co2_eur": true, "ets_eur": true, "area_charge_eur": true,
+	"ferry_fare_eur": true, "eur_by_country": true, "with_fuel_eur": true, "trip_cost_eur": true, "eur_per_tkm": true, "g_co2e_per_tkm": true,
+	"total_in_currency": true, "fuel_complete": true}
+
 // minOld is the fewest result columns a pricing's block has (its
 // trip_date and three more): a user's own trip_date beside one or two
 // result names is no pricing.
 const minOld = 4
 
-// resultBlocks are the result columns of a file priced before, one block
+// resultBlocks (for report) are the result columns of a priced file, one block
 // per pricing, each its columns' places: every version's results start
 // with trip_date, so a block runs from a trip_date to the next (or the
 // end), and holds the result names in it, each once (a name again, or one
@@ -153,7 +160,10 @@ func resultBlocks(head []string) [][]int {
 			d := order[name(k)] - order[name(j)]
 			return !flags[name(j)] && d >= -3 && d <= 3
 		}
-		cols = slices.DeleteFunc(cols, func(k int) bool { return flags[name(k)] && !near(k, k-1) && !near(k, k+1) })
+		// (route stays the pricing's wherever it is in the block: its
+		// value, alt1 (a ferry), isn't a -route; a user's currency after
+		// the results is the one flag people add there)
+		cols = slices.DeleteFunc(cols, func(k int) bool { return name(k) == "currency" && !near(k, k-1) && !near(k, k+1) })
 		if len(cols) >= minOld {
 			out = append(out, cols)
 		}
@@ -161,26 +171,28 @@ func resultBlocks(head []string) [][]int {
 	return out
 }
 
-// resultShipments says whether a shipments cell is a result's (A1=23.68;
-// A2=15.79: id=EUR), not shipments given (id:kg:from-to): a priced
-// file's, wherever its column is, isn't read as -shipments.
-func resultShipments(v string) bool {
-	return strings.Contains(v, "=") && !strings.Contains(v, ":")
-}
-
 // shipmentRow says whether a row is a shipment's of a file priced a row
-// per shipment: its shipment_id and its shipment_kg given (a trip's row
-// has neither; a user's own shipment_id, an order number, has no kg).
-func shipmentRow(head, row []string) bool {
-	has := func(n string) bool {
+// per shipment (blocks: the file's resultBlocks; none in a fresh file,
+// whose own shipment_id and shipment_kg are labels): its pricing's
+// shipment_id given (its shipment_kg may be deleted), or a shipment_id
+// moved out of the results with the pricing's shipment_kg given (a trip's
+// row has neither; a user's own shipment_id, an order number, no kg).
+func shipmentRow(head, row []string, blocks [][]int) bool {
+	in := map[int]bool{}
+	for _, bl := range blocks {
+		for _, k := range bl {
+			in[k] = true
+		}
+	}
+	has := func(n string, inside bool) bool {
 		for k, h := range head {
-			if strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")) == n && k < len(row) && strings.TrimSpace(row[k]) != "" {
+			if strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")) == n && (!inside || in[k]) && k < len(row) && strings.TrimSpace(row[k]) != "" {
 				return true
 			}
 		}
 		return false
 	}
-	return has("shipment_id") && has("shipment_kg")
+	return len(blocks) > 0 && (has("shipment_id", true) || has("shipment_id", false) && has("shipment_kg", true))
 }
 
 // csvColumns are the result columns calc -csv adds after the input's.
@@ -473,20 +485,21 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	if len(head) > 0 {
 		head[0] = strings.TrimPrefix(head[0], "\ufeff") // a BOM from Excel
 	}
-	// A file priced before: its result columns (resultBlocks) are kept as
-	// they are, not read as flags (its shipments column, "A=4.82", isn't
-	// -shipments).
-	old := map[int]bool{}
-	for _, bl := range resultBlocks(head) {
-		for _, j := range bl {
-			old[j] = true
+	// A file priced before: refused, not read again. Its result columns
+	// can't be told from the user's once moved, deleted or added to in a
+	// spreadsheet; the trips' own file is priced again instead. Known by
+	// any of the tool's own result columns (trip_date, or one deleted, the
+	// rest: no file of the user's has them).
+	for _, h := range head {
+		if h = strings.TrimSpace(h); ownColumns[h] {
+			return nil, fmt.Errorf("csv: a file priced before (it has the result column %s): price the trips' own file again (if %s is a column of yours, rename it)", h, h)
 		}
 	}
 	// Columns that name no flag (a truck, an order number) are kept as
 	// they are; a typo in a flag's name shows in this list.
 	var labels []string
-	for k, name := range head {
-		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] && !old[k] {
+	for _, name := range head {
+		if n := strings.TrimPrefix(strings.TrimSpace(name), "-"); n != "" && !allowed[n] {
 			labels = append(labels, n)
 		}
 	}
@@ -494,12 +507,6 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	for i, row := range rows[1:] {
 		// More cells than the header names: a cell with the separator in
 		// it, unquoted (DE=320,PL=410 in a comma CSV), not to be cut.
-		// A shipment's row of a file priced a row per shipment: its trip
-		// would be priced again for each (rows and km multiplied).
-		if shipmentRow(head, row) {
-			bad[i] = "a shipment's row of a file priced a row per shipment: price the trips' file again, not its shipment rows"
-			continue
-		}
 		if len(row) > len(head) && slices.ContainsFunc(row[len(head):], func(c string) bool { return strings.TrimSpace(c) != "" }) {
 			bad[i] = fmt.Sprintf("%d cells, the header names %d: quote a cell with %q in it (\"DE=320%sPL=410\")", len(row), len(head), rune(comma), string(rune(comma)))
 			continue
@@ -511,9 +518,7 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 			if k < len(row) {
 				cell = strings.TrimSpace(row[k])
 			}
-			// A shipments cell is read by what it holds: shipments given,
-			// not a pricing's id=EUR (wherever its column is).
-			if name == "shipments" && cell != "" && !resultShipments(cell) || name != "shipments" && cell != "" && allowed[name] && !old[k] {
+			if cell != "" && allowed[name] {
 				v, err := comma.in(name, cell, numeric)
 				if err != nil {
 					bad[i] = err.Error()
@@ -568,8 +573,13 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 		}
 		// A trip with shipments given, one too (its id), or several.
 		if r := items[i].Result; perShipment && r != nil && (len(r.Shipments) > 1 || shipped[i]) {
+			var out [][]string
 			for _, sh := range r.Shipments {
-				w.Write(append(slices.Clone(row[:len(head)]), comma.outRow(csvShipment(r, sh))...))
+				out = append(out, csvShipment(r, sh))
+			}
+			sumToTrip(out, csvResult(items[i], shipped[i]))
+			for _, o := range out {
+				w.Write(append(slices.Clone(row[:len(head)]), comma.outRow(o)...))
 			}
 			continue
 		}
@@ -578,6 +588,45 @@ func priceCSV(ctx context.Context, calc func(context.Context, cost.Request) (cos
 	w.Flush()
 	return labels, w.Error()
 }
+
+// sumToTrip puts each shipment row's rounding off its trip's on the last
+// row, column by column, so a report's sums over shipment rows are the
+// trips' to the cent (each share rounded on its own: 3.88 + 5.43 of 9.30).
+// Only a rounding's worth (half a unit a row) is moved.
+func sumToTrip(rows [][]string, trip []string) {
+	if len(rows) < 2 {
+		return
+	}
+	for j, c := range csvColumns {
+		if !additive[c] {
+			continue
+		}
+		want, err := strconv.ParseFloat(trip[j], 64)
+		if err != nil {
+			continue
+		}
+		dec := 0
+		if k := strings.IndexByte(trip[j], '.'); k >= 0 {
+			dec = len(trip[j]) - k - 1
+		}
+		sum, ok := 0.0, true
+		for _, r := range rows {
+			v, err := strconv.ParseFloat(r[j], 64)
+			ok = ok && err == nil
+			sum += v
+		}
+		unit := math.Pow(10, -float64(dec))
+		if d := want - sum; ok && math.Abs(d) > unit/10 && math.Abs(d) <= unit/2*float64(len(rows))+unit/10 {
+			last, _ := strconv.ParseFloat(rows[len(rows)-1][j], 64)
+			rows[len(rows)-1][j] = strconv.FormatFloat(last+d, 'f', dec, 64)
+		}
+	}
+}
+
+// additive are the result columns a trip's shipment rows share out.
+var additive = map[string]bool{"total_eur": true, "carbon_eur": true, "road_toll_eur": true, "fuel_co2_eur": true, "ets_eur": true, "area_charge_eur": true,
+	"ferry_fare_eur": true, "fuel_eur": true, "with_fuel_eur": true, "trip_cost_eur": true, "fuel_l": true, "kwh": true, "hours": true, "empty_km": true,
+	"total_in_currency": true}
 
 // csvResult is a result's columns (csvColumns); shipped: the trip's
 // shipments were given (one is named in the shipments column too).

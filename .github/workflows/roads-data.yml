@@ -18,7 +18,7 @@ jobs:
           mkdir -p out
           # tools/roads/ONLY lists the countries to rebuild; the others are
           # kept from the roads-out branch.
-          list="CZ:czech-republic PL:poland BG:bulgaria SK:slovakia HU:hungary RO:romania IT:italy DE:germany AT:austria BY:belarus"
+          list="CZ:czech-republic PL:poland BG:bulgaria SK:slovakia HU:hungary RO:romania IT:italy DE:germany AT:austria BY:belarus DK:denmark"
           if [ -f tools/roads/ONLY ]; then
             git fetch -q origin roads-out && git archive FETCH_HEAD | tar -x -C out
             rm -f out/bg-list.html out/bg-network.json
@@ -68,6 +68,14 @@ jobs:
               fi
               rm -f list.html bg-law.json
               osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,trunk,primary,secondary
+            elif [ $cc = DK ]; then
+              # The tolled segments of the vejafgift law's annex 1 (the
+              # parsed list in the repository must be the law's), then the
+              # roads a truck drives on, to find each segment along.
+              curl -fsSL --retry 5 --retry-delay 20 -o law.pdf https://www.retsinformation.dk/eli/lta/2025/647/pdf
+              pdftotext -layout law.pdf law.txt
+              python3 tools/roads/dk_network.py law.txt | diff -u <(gzip -dc tools/roads/dk-network.json.gz) -
+              osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential,living_street,service,road
             else
               osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,trunk,primary r/ref:HU:edid
             fi

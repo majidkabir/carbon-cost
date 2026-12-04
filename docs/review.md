@@ -7,6 +7,24 @@ document the code contradicts, or committed data off its source or the
 law's figures. Each mistake that gets past a review becomes a test and a
 line here, so the next change is checked for it.
 
+A finding is fixed only if all three hold, else it goes to README's
+"Things to know" as a known limit, not into code:
+1. it breaks a rule below, on real input: what Sootcase or this tool
+   produces, or a file as people edit it, not a shape neither makes;
+2. it changes what the user gets: an amount, an emission, or whether
+   something is said missing;
+3. it is written first as a failing test (or a corpus case) the fix makes
+   pass.
+A review round is done when it has no such finding; the next round is
+for the next change, not the same code again.
+Where input can't be read without guessing, it is refused or reported
+missing, never guessed (2 December 2026). Rules over all the data run in
+CI (TestFerryCorpus: every pair of ports a fare table prices and every
+ferries/data crossing both ways, with and without ferries/data, a truck
+and a van, and between long roads whose km drift; a fare or a fare
+missing of any kind, never both nor neither, free crossings neither); a
+change keeps them green.
+
 ## Pricing (cost, rates, fuel, ferries, bans, fx)
 
 - An input can be missing or partial (a diesel price, a day count, a
@@ -26,6 +44,9 @@ line here, so the next change is checked for it.
 - A part of the trip no table matches (a crossing ferries/data doesn't
   know) is missing, not free; a "days unknown" or "needs time" is only
   where another count or hour would cost something else.
+- A ferry part is placed only by Sootcase's ferry sections (or a
+  crossing's terminals where a leg has none), never inferred from km;
+  not placed, its fare is missing.
 - A part counts as priced only by what pricing did on it (a ticket over
   it), never by geometry alone (ports near the route); each ferry part
   has a fare line or a fare missing, never both nor neither, for a van,
@@ -65,14 +86,11 @@ line here, so the next change is checked for it.
 - A row per shipment holds a share of each trip amount (litres, hours),
   so sums over mixed rows are the trips', by a share of the same thing
   (road litres by tonne-km, not by a CO2e that holds a ferry's).
-- A file read back (priced again, a report) is recognised by its own
-  columns (from each pricing's trip_date on), never by a name a user may
-  have too; every place it is read (calc, report, server, page) behaves
-  the same, its tests priced two and three times, with a column deleted
-  and two swapped, and with the user's own columns of result names
-  (shipment_id, error, a flag's) before and after the results; where a
-  cell's value tells (a shipments cell of id=EUR, a shipment row's id
-  and kg), that decides, not the header.
+- A file the tool can't read unambiguously is refused with a clear
+  message, never guessed at: a priced CSV sent to calc again (any of the
+  tool's own result columns, trip_date deleted or not). report reads priced files by the last pricing's
+  columns, tested with columns deleted, moved and the user's own of
+  result names.
 - A row refused keeps every cell the user gave.
 
 ## Data pipelines (tools/tables, history, fr, orct, ...)

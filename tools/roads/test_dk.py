@@ -57,6 +57,10 @@ def osm(path):
     # opposite ways round.
     way(8, line(0, 1, 16.0), highway="tertiary")
     way(9, [pt(0, 16.0), pt(0, 16.5), pt(1, 16.5), pt(1, 16.0)], highway="tertiary")
+    # A dual road at dy=18, carriageways 35 m apart, the eastbound one with
+    # a node every 10 m: the nearest nodes to its ends are all on it.
+    way(10, line(0, 1, 18.0, n=100), highway="trunk", oneway="yes")
+    way(11, line(1, 0, 18.035), highway="trunk", oneway="yes")
     pts = "".join(f'<node id="{i}" version="1" lat="{lat:.7f}" lon="{lon:.7f}"/>' for (lon, lat), i in nodes.items())
     open(path, "w").write('<?xml version="1.0"?><osm version="0.6">' + pts + "".join(ways) + "</osm>")
 
@@ -81,6 +85,7 @@ def main():
         seg("west", pt(1, 14), pt(0, 14), 1000),    # ... and westbound
         seg("roadA", pt(0, 16), pt(1, 16), 1000),   # two roads, listed opposite
         seg("roadB", pt(1, 16), pt(0, 16), 2000),   # ways round: either way counts
+        seg("dual2", pt(0, 18), pt(1, 18), 1000),   # on the eastbound carriageway's ends
     ]
     json.dump({"law": "test", "segments": segs}, open(net, "w"))
     dkseg.LOST = 1
@@ -110,12 +115,14 @@ def main():
     east, west = by.get("east", [[]])[0], by.get("west", [[]])[0]
     if not (dirs.get("east") == dirs.get("west") == 1 and east and west and east[0][0] < east[-1][0] and west[0][0] > west[-1][0]):
         bad.append(f"east/west: each its own direction, got {by.get('east')} {by.get('west')} {dirs}")
+    if len(by.get("dual2", [])) != 2:
+        bad.append(f"dual2: both carriageways, got {by.get('dual2')}")
     if dirs.get("roadA") != 0 or dirs.get("roadB") != 0 or len(by.get("roadA", [])) != 1 or len(by.get("roadB", [])) != 1 \
             or max(p[1] for p in by["roadB"][0]) < LAT + 16.4 / 111.32:
         bad.append(f"roadA/roadB: two roads, undirected, got {by.get('roadA')} {by.get('roadB')} {dirs}")
     if dirs.get("direct") != 0 or dirs.get("detour") != 0 or dirs.get("curve") != 0:
         bad.append(f"undirected: {dirs}")
-    if out["seg_m"] != [s[3] for s in segs] or out["seg_zone"] != [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]:
+    if out["seg_m"] != [s[3] for s in segs] or out["seg_zone"] != [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]:
         bad.append(f"seg_m {out['seg_m']}, seg_zone {out['seg_zone']}")
 
     # dk_network.py: rows as pdftotext -layout gives them, the IDs' segment

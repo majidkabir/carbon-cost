@@ -6,7 +6,8 @@ vejafgift § 4 stk. 2), so the tool needs where each segment runs, to tell
 which ones a route enters. Annex 1 gives only each segment's ends and
 length (dk_network.py, dk-network.json). Each is found here as the
 shortest way through OpenStreetMap's roads from the way nodes nearest its
-start (within SNAP_M; the NEAR nearest) to those nearest its end, in each
+start (within SNAP_M; each way's nearest, the NEAR nearest of those) to those
+nearest its end, in each
 direction the ways allow (oneway): a dual road's two carriageways are
 then both found. A path whose length is off the listed length by more
 than max(OFF_M, OFF × length) is the wrong road; one too short is tried
@@ -29,7 +30,7 @@ Usage: OSM_EXTRACT=... python3 build.py DK roads.osm.pbf out/dk.json.gz
 import gzip, heapq, json, math, os, sys
 from collections import defaultdict
 
-SNAP_M, NEAR = 40, 3
+SNAP_M, NEAR = 40, 6
 OFF_M, OFF = 60, 0.25
 STRAIGHT, LOST = 0.9, 0.02
 TRIES = 2
@@ -50,9 +51,13 @@ class Graph:
         self.xy = {}                  # node id -> (lon, lat)
         self.out = defaultdict(list)  # node id -> [(node id, metres, oneway-respecting)]
         self.grid = defaultdict(set)  # cell -> node ids
+        self.way_of = defaultdict(set)  # node id -> the ways it is on
+        self.nways = 0
 
     def add_way(self, nodes, coords, oneway):
+        self.nways += 1
         for n, c in zip(nodes, coords):
+            self.way_of[n].add(self.nways)
             if n not in self.xy:
                 self.xy[n] = c
                 self.grid[(int(c[0] // CELL), int(c[1] // CELL))].add(n)
@@ -62,10 +67,20 @@ class Graph:
             self.out[b].append((a, m, oneway != 1))
 
     def near(self, lon, lat):
-        """The NEAR nearest nodes within SNAP_M: [(metres, node)]."""
+        """The nearest node within SNAP_M of each way there, the NEAR
+        nearest of those: [(metres, node)]. Each way's own, so that a
+        dual road's other carriageway is among them however dense the
+        nearer one's nodes."""
         cx, cy = int(lon // CELL), int(lat // CELL)
-        c = [(metres(lon, lat, *self.xy[n]), n) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for n in self.grid.get((cx + dx, cy + dy), ())]
-        return sorted(x for x in c if x[0] <= SNAP_M)[:NEAR]
+        c = sorted((metres(lon, lat, *self.xy[n]), n) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for n in self.grid.get((cx + dx, cy + dy), ()))
+        out, seen = [], set()
+        for d, n in c:
+            if d > SNAP_M or len(out) >= NEAR:
+                break
+            if not self.way_of[n] <= seen:
+                out.append((d, n))
+                seen |= self.way_of[n]
+        return out
 
     def path(self, srcs, dsts, limit, strict, ban=frozenset()):
         """Shortest path from any of srcs to any of dsts ((metres off, node)),
@@ -226,6 +241,11 @@ def build(src, dst, network_json):
                 seg_of.append(i)
                 seg_dir.append(1 if d else 0)
     total = sum(s[3] for s in segs) / 1000
+    nlines = defaultdict(int)
+    for i in seg_of:
+        nlines[i] += 1
+    two = sum(s[3] for i, s in enumerate(segs) if nlines[i] >= 2) / 1000
+    print(f"DK segment km on two lines or more (both carriageways or ways of a dual road): {two:.1f}")
     print("DK segment km by how found:", {k: round(v, 1) for k, v in how.items()}, "of", round(total, 1))
     for s in lost[:50]:
         print("  not found:", s)

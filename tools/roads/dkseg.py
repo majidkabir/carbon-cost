@@ -16,6 +16,13 @@ other way whose ends are at least STRAIGHT × its length apart is the
 straight line between them. The rest aren't placed: the build reports
 them and fails if they are more than LOST of the annex's km.
 
+Segments whose ends meet the same way nodes are placed together
+(place_group): listed the same way round, each on a road of its own, the
+one nearest its listed length; listed both ways round on one road (one per
+direction), each counts only when driven from its start to its end
+("seg_dir"). A
+route is so charged the segment it drives, not its twin.
+
 Usage: OSM_EXTRACT=... python3 build.py DK roads.osm.pbf out/dk.json.gz
 (build.py calls build(); roads.osm.pbf: the extract's highway ways).
 """
@@ -122,6 +129,47 @@ def place(g, seg):
     return [], "lost"
 
 
+def place_group(g, group):
+    """Segments whose ends meet the same way nodes: two roads between one
+    pair of junctions, or one road listed once for each direction (a dual
+    road's carriageways, or a street's two ways). Those listed the same way
+    round are each placed on a road of its own, the one nearest its listed
+    length; listed both ways round on the same road, each counts only when
+    driven the way it is listed (from its start to its end), so the
+    direction tells them apart. Returns {index: ([line], directional)} for those placed."""
+    by_dir = defaultdict(list)
+    for i, seg in group:
+        a = g.near(seg[5], seg[4])
+        by_dir[a[0][1]].append((i, seg))
+    out, placed = {}, {}  # index -> lines; index -> (start node, edges)
+    for start, members in by_dir.items():
+        cands = []
+        for i, seg in members:
+            sid, typ, zone, m, slat, slon, elat, elon = seg
+            a, b = g.near(slon, slat), g.near(elon, elat)
+            tol = max(OFF_M, OFF * m)
+            for strict in (True, False):
+                ban = set()
+                for _ in range(len(members) + TRIES):
+                    p = g.path(a, b, m + tol, strict, frozenset(ban))
+                    if not p or len(p[1]) < 2:
+                        break
+                    if abs(p[0] - m) <= tol:
+                        cands.append((abs(p[0] - m), not strict, i, frozenset(frozenset(e) for e in zip(p[1], p[1][1:])), p[1]))
+                    ban |= {(x, y) for x, y in zip(p[1], p[1][1:])} | {(y, x) for x, y in zip(p[1], p[1][1:])}
+        used = []
+        for _, _, i, edges, nodes in sorted(cands, key=lambda c: (c[0], c[1])):
+            if i in out or any(edges & u for u in used):
+                continue
+            out[i] = [[g.xy[n] for n in nodes]]
+            placed[i] = (start, edges)
+            used.append(edges)
+    # Directional only where listed both ways round on the same road (its
+    # ways shared with a twin listed the other way round); two roads
+    # listed opposite ways round each count either way.
+    return {i: (ls, any(st != placed[i][0] and e & placed[i][1] for st, e in placed.values())) for i, ls in out.items()}
+
+
 def simplify(line):
     from shapely.geometry import LineString
     s = LineString(line).simplify(SIMPLIFY_M / 111_320, preserve_topology=False)
@@ -149,10 +197,25 @@ def build(src, dst, network_json):
 
     Ways().apply_file(src, locations=True)
     print("DK ways' nodes:", len(g.xy))
-    lines, seg_of, how = [], [], defaultdict(float)
+    # Segments whose ends meet the same way nodes, each placed on a road
+    # of its own (place_group).
+    groups = defaultdict(list)
+    for i, s in enumerate(segs):
+        a, b = g.near(s[5], s[4]), g.near(s[7], s[6])
+        if a and b and a[0][1] != b[0][1]:
+            groups[frozenset((a[0][1], b[0][1]))].append((i, s))
+    grouped = {}
+    for grp in groups.values():
+        if len(grp) > 1:
+            grouped.update(place_group(g, grp))
+    print("DK segments sharing their ends with another:", sum(len(v) for v in groups.values() if len(v) > 1), "placed each on its own road:", len(grouped))
+    lines, seg_of, seg_dir, how = [], [], [], defaultdict(float)
     lost = []
     for i, s in enumerate(segs):
-        ls, h = place(g, s)
+        if i in grouped:
+            (ls, d), h = grouped[i], "osm"
+        else:
+            (ls, h), d = place(g, s), False
         how[h] += s[3] / 1000
         if h == "lost":
             lost.append(s)
@@ -161,6 +224,7 @@ def build(src, dst, network_json):
             if len(enc) >= 2:
                 lines.append([v for p in enc for v in p])
                 seg_of.append(i)
+                seg_dir.append(1 if d else 0)
     total = sum(s[3] for s in segs) / 1000
     print("DK segment km by how found:", {k: round(v, 1) for k, v in how.items()}, "of", round(total, 1))
     for s in lost[:50]:
@@ -168,7 +232,7 @@ def build(src, dst, network_json):
     if how["lost"] > LOST * total:
         sys.exit(f"DK: {how['lost']:.0f} of {total:.0f} segment km not found in OpenStreetMap")
     out = {"country": "DK", "simplify_m": SIMPLIFY_M, "mw": [], "nat": [], "network": doc["law"],
-           "segs": lines, "seg_of": seg_of, "seg_m": [s[3] for s in segs], "seg_zone": [1 if s[2] else 0 for s in segs]}
+           "segs": lines, "seg_of": seg_of, "seg_dir": seg_dir, "seg_m": [s[3] for s in segs], "seg_zone": [1 if s[2] else 0 for s in segs]}
     if os.environ.get("OSM_EXTRACT"):
         out["osm_extract"] = os.environ["OSM_EXTRACT"][:10]
     with gzip.open(dst, "wt", encoding="utf-8") as fo:

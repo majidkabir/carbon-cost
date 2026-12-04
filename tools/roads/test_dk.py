@@ -3,7 +3,9 @@ roads between their ends: a curved road by its own way (not the straight
 line), both carriageways of a dual road, a one-way street listed against
 its direction, not a parallel road that is shorter or longer than the
 listed length; a segment with no road between nearly straight ends is
-the straight line, a bent one with none isn't placed, and segment km not
+the straight line, a bent one with none isn't placed, two listed between
+the same ends each on its own road (by length), one listed per direction
+each counting its own way, and segment km not
 placed past LOST stop the build. And dk_network.py reads annex 1's rows,
 their IDs wrapped to the next line, and stops on an annex too short.
 
@@ -49,6 +51,12 @@ def osm(path):
     # Two roads from (0, 6) to (1, 6): straight (1 km) and a detour (2 km).
     way(5, line(0, 1, 6.0), highway="tertiary")
     way(6, [pt(0, 6.0), pt(0, 6.5), pt(1, 6.5), pt(1, 6.0)], highway="tertiary")
+    # A two-way street at dy=14.
+    way(7, line(0, 1, 14.0), highway="residential")
+    # Two roads between (0, 16) and (1, 16): straight and a detour, listed
+    # opposite ways round.
+    way(8, line(0, 1, 16.0), highway="tertiary")
+    way(9, [pt(0, 16.0), pt(0, 16.5), pt(1, 16.5), pt(1, 16.0)], highway="tertiary")
     pts = "".join(f'<node id="{i}" version="1" lat="{lat:.7f}" lon="{lon:.7f}"/>' for (lon, lat), i in nodes.items())
     open(path, "w").write('<?xml version="1.0"?><osm version="0.6">' + pts + "".join(ways) + "</osm>")
 
@@ -68,6 +76,11 @@ def main():
         seg("detour", pt(0, 6), pt(1, 6), 2000),     # the listed length is the detour's
         seg("straight", pt(0, 8), pt(1, 8), 1050),  # no road, ends 1 km apart
         seg("bent", pt(0, 10), pt(1, 10), 1600),    # no road, ends 1 km apart: not placed
+        seg("direct", pt(0, 6), pt(1, 6), 1000),    # the detour's twin: the straight road
+        seg("east", pt(0, 14), pt(1, 14), 1000),    # the street eastbound ...
+        seg("west", pt(1, 14), pt(0, 14), 1000),    # ... and westbound
+        seg("roadA", pt(0, 16), pt(1, 16), 1000),   # two roads, listed opposite
+        seg("roadB", pt(1, 16), pt(0, 16), 2000),   # ways round: either way counts
     ]
     json.dump({"law": "test", "segments": segs}, open(net, "w"))
     dkseg.LOST = 1
@@ -91,7 +104,18 @@ def main():
         bad.append(f"straight: {by.get('straight')}")
     if "bent" in by:
         bad.append(f"bent: placed {by['bent']}")
-    if out["seg_m"] != [s[3] for s in segs] or out["seg_zone"] != [1, 0, 0, 0, 0, 0]:
+    if len(by.get("direct", [])) != 1 or max(p[1] for p in by["direct"][0]) > LAT + 6.1 / 111.32:
+        bad.append(f"direct: the 1 km road, got {by.get('direct')}")
+    dirs = {segs[i][0]: d for i, d in zip(out["seg_of"], out["seg_dir"])}
+    east, west = by.get("east", [[]])[0], by.get("west", [[]])[0]
+    if not (dirs.get("east") == dirs.get("west") == 1 and east and west and east[0][0] < east[-1][0] and west[0][0] > west[-1][0]):
+        bad.append(f"east/west: each its own direction, got {by.get('east')} {by.get('west')} {dirs}")
+    if dirs.get("roadA") != 0 or dirs.get("roadB") != 0 or len(by.get("roadA", [])) != 1 or len(by.get("roadB", [])) != 1 \
+            or max(p[1] for p in by["roadB"][0]) < LAT + 16.4 / 111.32:
+        bad.append(f"roadA/roadB: two roads, undirected, got {by.get('roadA')} {by.get('roadB')} {dirs}")
+    if dirs.get("direct") != 0 or dirs.get("detour") != 0 or dirs.get("curve") != 0:
+        bad.append(f"undirected: {dirs}")
+    if out["seg_m"] != [s[3] for s in segs] or out["seg_zone"] != [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]:
         bad.append(f"seg_m {out['seg_m']}, seg_zone {out['seg_zone']}")
 
     # dk_network.py: rows as pdftotext -layout gives them, the IDs' segment

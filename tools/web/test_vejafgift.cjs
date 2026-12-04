@@ -13,10 +13,10 @@ let failed = 0;
 const check = (ok, what) => { if (!ok) { failed++; console.error("FAIL: " + what); } };
 const tick = () => new Promise((r) => setTimeout(r, 30));
 
-function page(answer) {
+function page(answer, url = "http://localhost/vejafgift?lang=da") {
   const sent = [];
   const dom = new JSDOM(html, {
-    url: "http://localhost/vejafgift", runScripts: "dangerously", pretendToBeVisual: true,
+    url, runScripts: "dangerously", pretendToBeVisual: true,
     beforeParse(w) {
       w.fetch = async (url, opt) => {
         sent.push({ url: String(url), body: opt && opt.body ? JSON.parse(opt.body) : null });
@@ -137,6 +137,34 @@ const ANSWER = {
     $("go").click();
     await tick();
     check(sent.length === 1 && !$("go").disabled, "one request, then Beregn again: " + sent.length);
+  }
+  // In English: ?lang=en, the browser's language if not Danish, and the
+  // picker, which turns the result shown too; the request is the same.
+  {
+    const { w, sent } = page(() => ({ json: ANSWER }), "http://localhost/vejafgift?lang=en");
+    const $ = (id) => w.document.getElementById(id);
+    check(w.document.documentElement.lang === "en" && $("go").textContent === "Calculate" && /From 5 January 2027/.test(w.document.querySelector(".sub").textContent), "English page");
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    check($("stops").textContent.includes("Delivery 2"), "English stops: " + $("stops").textContent);
+    $("perYear").value = "200";
+    $("go").click(); await tick();
+    check(sent[0].body.shipments[1].id === "Delivery 2", "English shipment ids: " + JSON.stringify(sent[0].body.shipments));
+    check($("total").textContent === "DKK 8.58" && $("year").textContent === "DKK 1,716.00" && /10 km of tolled road, 2 km of it in an environmental zone/.test($("km").textContent), "English result: " + $("total").textContent + " " + $("year").textContent + " " + $("km").textContent);
+    $("perYear").value = "100"; // edited after pricing: the result keeps 200
+    $("lang").value = "da"; $("lang").dispatchEvent(new w.Event("change"));
+    check($("year").textContent === "1.716,00 kr.", "per year as priced: " + $("year").textContent);
+    check($("total").textContent === "8,58 kr." && $("go").textContent === "Beregn" && /afgiftsbelagt vej/.test($("km").textContent) && $("stops").textContent.includes("Levering 2"), "picker to Danish: " + $("total").textContent + " " + $("km").textContent);
+    const p2 = page(() => ({ json: ANSWER }), "http://localhost/vejafgift");
+    check(p2.w.document.getElementById("go").textContent === "Calculate", "a browser in English gets English");
+    const p3 = page(() => ({ json: ANSWER }), "http://localhost/vejafgift");
+    p3.w.document.getElementById("go").click(); await tick();
+    check(p3.w.document.getElementById("msg").textContent === "Click the depot and at least one delivery on the map.", "English message: " + p3.w.document.getElementById("msg").textContent);
+  }
+  // Every key has both languages.
+  {
+    const { w } = page(() => ({}));
+    const da = Object.keys(w.eval("STR.da")).sort().join(), en = Object.keys(w.eval("STR.en")).sort().join();
+    check(da === en, "keys differ: " + da + " / " + en);
   }
   if (failed) { console.error(failed + " failed"); process.exit(1); }
   console.log("test_vejafgift: ok");

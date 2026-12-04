@@ -216,14 +216,14 @@ func TestDKAddresses(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
 		return rec.Code, rec.Body.String()
 	}
-	if code, b := get("/v1/dk/addresses?q=" + url.QueryEscape("Vestergade 1")); code != 200 || !strings.Contains(b, `"text":"Vestergade 1, 1456 København K"`) {
+	if code, b := get("/v1/dk/addresses?q=" + url.QueryEscape("Vestergade 1")); code != 200 || !strings.Contains(b, `"text": "Vestergade 1, 1456 København K"`) {
 		t.Errorf("search: %d %s", code, b)
 	}
-	if code, b := get("/v1/dk/addresses/0a3f507b-24a4-32b8-e044-0003ba298018"); code != 200 || !strings.Contains(b, `"lat":55.678015`) || !strings.Contains(b, `"lon":12.571357`) {
+	if code, b := get("/v1/dk/addresses/0a3f507b-24a4-32b8-e044-0003ba298018"); code != 200 || !strings.Contains(b, `"lat": 55.678015`) || !strings.Contains(b, `"lon": 12.571357`) {
 		t.Errorf("resolve: %d %s", code, b)
 	}
 	n := asked
-	if code, b := get("/v1/dk/addresses?q=ab"); code != 200 || !strings.Contains(b, `"addresses":[]`) || asked != n {
+	if code, b := get("/v1/dk/addresses?q=ab"); code != 200 || !strings.Contains(b, `"addresses": []`) || asked != n {
 		t.Errorf("short: %d %s", code, b)
 	}
 	if code, _ := get("/v1/dk/addresses/not-an-id"); code != 400 {

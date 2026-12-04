@@ -262,32 +262,17 @@ def denmark_2026(fetched, out):
 DK_BANDS_2027 = [{"min_kg": 3501, "max_kg": 11999}] + DK_BANDS
 
 
-def dk_table4(text, heading):
-    """{CO2 class: [four rates]} of the first table of five classes after a
-    heading, in a table with the 3.501-11.999 kg column first."""
-    seg = text[text.index(heading):]
-    vals = re.findall(r"CO2-emissionsklasse (\d) (\d,\d\d) (\d,\d\d) (\d,\d\d) (\d,\d\d)", seg)[:5]
-    out = {int(c): [float(x.replace(",", ".")) for x in v] for c, *v in vals}
-    if sorted(out) != [1, 2, 3, 4, 5]:
-        sys.exit(f"{heading}: {out}")
-    return out
-
-
 def denmark_2027(fetched, out):
     """From 5 January 2027: lovforslag L 40 (2026-27) extends the vejafgift to
     goods vehicles of 3.501 kg and over (§ 1 nr. 1), exempts zero-emission
     vehicles of 3.501-4.250 kg (§ 1 nr. 2) and gives § 5 stk. 1-3 a column
     for 3.501-11.999 kg (§ 1 nr. 3, 5, 6); the columns of 12 t and over
     must equal LBK 647's."""
-    import subprocess
-    pdf = os.path.join(fetched, "dk-l40-2026.pdf")
-    txt = None
-    for args in (["-layout"], []):
-        t = subprocess.run(["pdftotext", *args, pdf, "-"], capture_output=True, text=True, check=True).stdout
-        t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
-        if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25:
-            txt = t
-            break
+    # The workflow's pdftotext -layout of the bill (the PDF, with annex 1's
+    # 25,000 segments, is too big to keep: only the text is).
+    t = open(os.path.join(fetched, "dk-l40-2026.txt"), encoding="utf-8").read()
+    t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
+    txt = t if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25 else None
     if txt is None:
         sys.exit("dk-l40-2026: no five tables of four columns")
     if "3.501-11.999 kg" not in txt or "4.250 kg er ikke omfattet" not in txt or "træder i kraft den 5. januar 2027" not in txt:
@@ -296,11 +281,21 @@ def denmark_2027(fetched, out):
     if not start:
         sys.exit("dk-l40-2026: no § 1 amending lov om vejafgift")
     law = txt[start.start():]
-    total = dk_table4(law, "A. Afgiftssatser")
-    zone = dk_table4(law, "B. Tillæg i miljøzoner")
-    infra = dk_table4(law, "Infrastrukturafgift")
-    co2 = dk_table4(law, "Eksterne omkostninger (CO2-udledning)")
-    air = dk_table4(law, "Eksterne omkostninger (luftforurening og støj)")
+    # § 1 nr. 3, 5 and 6 give five tables of the five classes, in this
+    # order: the rate (A), the zone surcharge (B), and the rate's parts
+    # (C): infrastructure, CO2, air and noise. Each read in turn (the
+    # headings' place in the text isn't relied on; the sums and LBK 647's
+    # columns check the order).
+    rows = re.findall(r"CO2-emissionsklasse (\d) (\d,\d\d) (\d,\d\d) (\d,\d\d) (\d,\d\d)", law)[:25]
+    tables = []
+    for k in range(5):
+        t = {int(c): [float(x.replace(",", ".")) for x in v] for c, *v in rows[5 * k:5 * k + 5]}
+        if sorted(t) != [1, 2, 3, 4, 5]:
+            sys.exit(f"dk-l40-2026: table {k + 1} of § 1: {rows[5 * k:5 * k + 5]}")
+        tables.append(t)
+    for name, t in zip(("A", "B", "infrastructure", "co2", "air_noise"), tables):
+        print("dk-l40-2026", name, t)
+    total, zone, infra, co2, air = tables
     cur = json.load(open(os.path.join(out, "dk-2026-01-01.json"), encoding="utf-8"))
     by = {(r["component"], r["co2_class"][0], r["min_kg"]): r["rate"] for r in cur["rows"]}
     rows = []

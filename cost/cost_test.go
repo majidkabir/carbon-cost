@@ -1,6 +1,8 @@
 package cost
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/majidkabir/carbon-cost/ferries"
@@ -4807,6 +4810,55 @@ func TestVallvidreraOffPeak(t *testing.T) {
 		}
 		if math.Abs(got-8.1) > 0.01 || slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Area == "ES" }) {
 			t.Errorf("Vallvidrera at %q: %.2f EUR, missing %+v, notes %v", at, got, r.Missing, r.Notes)
+		}
+	}
+}
+
+// Denmark charges the listed length of each toll segment of its law's
+// annex 1 a truck enters (Lov om vejafgift § 4 stk. 2), and the zone
+// surcharge on those in environmental zones (§ 4 stk. 6): a route along
+// segment A (listed 630 m) and B (640 m, in a zone) and on 1 km of
+// untolled road pays for 1.27 km and the surcharge on 0.64 km, not for
+// the route's 2.3 km.
+func TestDenmarkSegments(t *testing.T) {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	w.Write([]byte(`{"country":"DK","mw":[],"nat":[],"network":"test annex",
+		"segs":[[1200000,5570000,1201000,5570000],[1201000,5570000,1202000,5570000]],
+		"seg_of":[0,1],"seg_m":[630,640],"seg_zone":[0,1]}`))
+	w.Close()
+	rx, err := roads.FromFS(fstest.MapFS{"data/dk.json.gz": {Data: b.Bytes()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := [][2]float64{{12.0, 55.7}, {12.02, 55.7}, {12.02, 55.709}}
+	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 2.26, CountryKm: map[string]float64{"DK": 2.26}, Path: path}}}
+	rk := RoadKm(rx, []Run{{Kind: "road", Country: "DK", Points: path}})
+	// Also across midnight into a new table (dk-2025 to dk-2026): each
+	// prices its own days' share, the km once in all.
+	for _, c := range []struct {
+		date time.Time
+		at   string
+	}{{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), ""}, {time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC), "23:59"}} {
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, roadKm: rk, Time: c.at}, c.date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		km := map[string]float64{}
+		for _, l := range r.Lines {
+			if l.Charge == RoadToll && l.Country == "DK" {
+				km[l.Component] += l.Km
+			}
+		}
+		want := map[string]float64{rates.Infrastructure: 1.27, rates.CO2: 1.27, rates.AirNoise: 1.27, rates.EnvZoneSurcharge: 0.64}
+		for comp, v := range want {
+			if math.Abs(km[comp]-v) > 1e-6 {
+				t.Errorf("%s %s: DK %s km %v, want %v (lines %v)", c.date.Format(time.DateOnly), c.at, comp, km[comp], v, km)
+			}
+		}
+		note := strings.Join(r.Notes, " ")
+		if !strings.Contains(note, "enters 2 of the tolled road segments") || !strings.Contains(note, "0.6 km of them in environmental zones") {
+			t.Errorf("notes: %s", note)
 		}
 	}
 }

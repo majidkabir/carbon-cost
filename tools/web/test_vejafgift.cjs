@@ -1,0 +1,143 @@
+// Tests the Danish vejafgift page (cmd/carbon-cost/web/vejafgift.html) in
+// jsdom: the request it sends for a delivery round and what it shows.
+//
+// Usage: npm install jsdom@24 in a folder, then
+//   NODE_PATH=<folder>/node_modules node tools/web/test_vejafgift.cjs
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require("jsdom");
+
+const html = fs.readFileSync(path.join(__dirname, "../../cmd/carbon-cost/web/vejafgift.html"), "utf8")
+  .replace(/<script src="[^"]*"><\/script>/g, ""); // leaflet: the map isn't tested
+let failed = 0;
+const check = (ok, what) => { if (!ok) { failed++; console.error("FAIL: " + what); } };
+const tick = () => new Promise((r) => setTimeout(r, 30));
+
+function page(answer) {
+  const sent = [];
+  const dom = new JSDOM(html, {
+    url: "http://localhost/vejafgift", runScripts: "dangerously", pretendToBeVisual: true,
+    beforeParse(w) {
+      w.fetch = async (url, opt) => {
+        sent.push({ url: String(url), body: opt && opt.body ? JSON.parse(opt.body) : null });
+        const a = answer(String(url), opt) || {};
+        return { ok: a.status ? a.status < 400 : true, status: a.status || 200, json: async () => a.json || {} };
+      };
+    },
+  });
+  return { w: dom.window, sent };
+}
+
+// A round priced: 10 km tolled, 2 of them in a zone; two deliveries at 25 % and 75 %.
+const ANSWER = {
+  complete: true, distance_km: 31.4, country_km: { DK: 31.4 },
+  lines: [
+    { charge: "road_toll", country: "DK", component: "infrastructure", km: 10, amount: 4.4, currency: "DKK", amount_eur: 0.59 },
+    { charge: "road_toll", country: "DK", component: "co2", km: 10, amount: 3.0, currency: "DKK", amount_eur: 0.4 },
+    { charge: "road_toll", country: "DK", component: "air_noise", km: 10, amount: 0.4, currency: "DKK", amount_eur: 0.05 },
+    { charge: "road_toll", country: "DK", component: "env_zone_surcharge", km: 2, amount: 0.78, currency: "DKK", amount_eur: 0.1 },
+    { charge: "fuel_co2", country: "DK", component: "co2", amount: 5, currency: "DKK", amount_eur: 0.67 },
+  ],
+  shipments: [
+    { id: "Bager", weight_kg: 200, distance_km: 5, share: 0.25 },
+    { id: "Levering 2", weight_kg: 300, distance_km: 10, share: 0.75 },
+  ],
+  notes: ["DK: by OpenStreetMap along the route, it enters 12 of the tolled road segments the toll's law lists."], missing: [],
+};
+
+(async () => {
+  // The request: the depot, the deliveries, back to the depot; each
+  // delivery a shipment from the depot; the truck; DKK.
+  {
+    const { w, sent } = page(() => ({ json: ANSWER }));
+    const $ = (id) => w.document.getElementById(id);
+    check($("date").value >= "2027-01-05", "the date is never before the 3.5-12 t trucks pay");
+    $("go").click();
+    await tick();
+    check(sent.length === 0 && /depotet/.test($("msg").textContent), "no request without stops: " + $("msg").textContent);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    const rows = $("stops").querySelectorAll("tr");
+    check(rows.length === 3 && rows[0].textContent.includes("Depot") && !rows[0].querySelector("input[type=number]"), "the depot has no weight");
+    rows[1].querySelector("input").value = "Bager"; rows[1].querySelector("input").dispatchEvent(new w.Event("input"));
+    rows[1].querySelector("input[type=number]").value = "200"; rows[1].querySelector("input[type=number]").dispatchEvent(new w.Event("input"));
+    rows[2].querySelector("input[type=number]").value = "300"; rows[2].querySelector("input[type=number]").dispatchEvent(new w.Event("input"));
+    $("mass").value = "7490"; $("co2").value = "4"; $("date").value = "2027-02-01"; $("perYear").value = "200";
+    $("go").click();
+    await tick();
+    const b = sent[0] && sent[0].body;
+    check(sent[0] && sent[0].url === "v1/carbon-cost", "POSTs to v1/carbon-cost");
+    check(b && b.stops.length === 4 && b.stops[0].name === "Depot" && b.stops[3].lat === 55.68 && b.stops[1].name === "Bager", "stops: " + JSON.stringify(b && b.stops));
+    check(b && JSON.stringify(b.shipments) === JSON.stringify([{ id: "Bager", weight_kg: 200, from: 0, to: 1 }, { id: "Levering 2", weight_kg: 300, from: 0, to: 2 }]), "shipments: " + JSON.stringify(b && b.shipments));
+    check(b && b.truck.max_mass_kg === 7490 && b.truck.co2_class === 4 && b.date === "2027-02-01" && b.currency === "DKK", "truck, date, currency: " + JSON.stringify(b));
+    // What it shows: the DK vejafgift only, its km, each delivery's share, the year.
+    check($("total").textContent === "8,58 kr.", "total " + $("total").textContent);
+    check($("perDrop").textContent === "4,29 kr.", "per delivery " + $("perDrop").textContent);
+    check($("year").textContent === "1.716,00 kr.", "per year " + $("year").textContent);
+    check(/10 km afgiftsbelagt vej, heraf 2 km i miljøzone/.test($("km").textContent), "km: " + $("km").textContent);
+    const drops = [...$("drops").querySelectorAll("tr")].map((tr) => [...tr.cells].map((c) => c.textContent));
+    check(JSON.stringify(drops) === JSON.stringify([["Bager", "200", "5", "25 %", "2,15 kr."], ["Levering 2", "300", "10", "75 %", "6,44 kr."]]), "drops: " + JSON.stringify(drops));
+    check(/andre afgifter/.test($("other").textContent), "other charges said apart: " + $("other").textContent);
+    check(/enters 12/.test($("notes").textContent), "notes shown");
+  }
+  // A bridge fare is another charge, not vejafgift; a vejafgift missing
+  // (no table for the date) is said missing, never 0 kr.
+  {
+    const bridge = { ...ANSWER, lines: [...ANSWER.lines, { charge: "road_toll", country: "DK", component: "toll", amount: 1000, currency: "DKK", amount_eur: 134.04 }] };
+    const { w } = page(() => ({ json: bridge }));
+    const $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    $("go").click(); await tick();
+    check($("total").textContent === "8,58 kr." && /andre afgifter.*1\.00\d,\d\d kr/.test($("other").textContent), "bridge apart: " + $("total").textContent + " / " + $("other").textContent);
+    const gone = { ...ANSWER, complete: false, lines: [], shipments: ANSWER.shipments.map((x) => ({ ...x })),
+      missing: [{ area: "DK", charge: "road_toll", name: "Danish km-based road toll (vejafgift)", reason: "ended", text: "DK: the vejafgift's rates end on 2027-12-31." }] };
+    const p2 = page(() => ({ json: gone }));
+    const $2 = (id) => p2.w.document.getElementById(id);
+    p2.w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    $2("go").click(); await tick();
+    const shown = ["total", "perDrop", "year"].map((id) => $2(id).textContent).join(" ") + " " + $2("drops").textContent + " " + $2("km").textContent;
+    check(!/0,00 kr|ingen vejafgift/.test(shown) && /mangler/.test(shown) && /end on 2027-12-31/.test(shown), "missing vejafgift: " + shown);
+  }
+  // Weights for some deliveries only: asked for all or none, nothing sent.
+  {
+    const { w, sent } = page(() => ({ json: ANSWER }));
+    const $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    const kg = $("stops").querySelectorAll("input[type=number]")[0];
+    kg.value = "200"; kg.dispatchEvent(new w.Event("input"));
+    $("go").click(); await tick();
+    check(sent.length === 0 && /alle leveringer/.test($("msg").textContent), "some weights: " + $("msg").textContent);
+  }
+  // Blank weights: equal ones; no way back: the depot not again.
+  {
+    const { w, sent } = page(() => ({ json: ANSWER }));
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55); addStop(55.70, 12.52)");
+    w.document.getElementById("back").checked = false;
+    w.document.getElementById("go").click();
+    await tick();
+    const b = sent[0].body;
+    check(b.stops.length === 3 && b.shipments.every((s) => s.weight_kg === 100), "equal weights, no way back: " + JSON.stringify(b));
+  }
+  // Under 3,501 kg: refused, nothing sent. A server error: its text.
+  {
+    const { w, sent } = page(() => ({ status: 400, json: { error: "truck: bad" } }));
+    const $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("mass").value = "3500"; $("go").click(); await tick();
+    check(sent.length === 0 && /3.501/.test($("msg").textContent), "3,500 kg refused: " + $("msg").textContent);
+    $("mass").value = "7500"; $("go").click(); await tick();
+    check($("msg").textContent === "truck: bad" && $("out").hidden, "server error shown: " + $("msg").textContent);
+  }
+  // While a round is priced, Beregn waits (one answer at a time).
+  {
+    const { w, sent } = page(() => ({ json: ANSWER }));
+    const $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click();
+    check($("go").disabled, "Beregn disabled while pricing");
+    $("go").click();
+    await tick();
+    check(sent.length === 1 && !$("go").disabled, "one request, then Beregn again: " + sent.length);
+  }
+  if (failed) { console.error(failed + " failed"); process.exit(1); }
+  console.log("test_vejafgift: ok");
+})();

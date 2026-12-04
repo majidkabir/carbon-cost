@@ -948,6 +948,9 @@ var openAPI []byte
 //go:embed web/index.html
 var indexHTML string
 
+//go:embed web/vejafgift.html
+var vejafgiftHTML string
+
 //go:embed web/leaflet
 var leafletFS embed.FS
 
@@ -1008,6 +1011,14 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", csp)
 		w.Write([]byte(page))
+	})
+	// The Danish page for the vejafgift of 3.5-12 t trucks per delivery.
+	vej := strings.Replace(vejafgiftHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
+	vej = strings.Replace(vej, "<!--meta-->", `<link rel="canonical" href="`+pub+`/vejafgift">`, 1)
+	mux.HandleFunc("GET /vejafgift", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", csp)
+		w.Write([]byte(vej))
 	})
 	static, _ := fs.Sub(leafletFS, "web")
 	files := http.FileServerFS(static)

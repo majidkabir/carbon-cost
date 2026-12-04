@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vejafgift pr. levering for lastbiler fra 3,5 ton</title>
+<meta name="description" content="Hvad koster den kilometerbaserede vejafgift en lastbil på 3,5-12 ton pr. levering fra 5. januar 2027? Klik din rute ind på kortet og se afgiften for runden, pr. levering og pr. år.">
+<!--meta-->
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<script src="leaflet/leaflet.js"></script>
+<style>
+  :root { --ink: #1d2327; --muted: #5f6b73; --line: #dde3e7; --bg: #f6f8f9; --accent: #1f6f5c; --warn: #9a5b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select { font: inherit; color: var(--ink); padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+  .check input { width: auto; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; }
+  #go { font-weight: 600; color: #fff; background: var(--accent); border: 0; padding: 9px 18px; }
+  #go:disabled { opacity: .6; cursor: wait; }
+  button.small { color: var(--accent); background: #fff; border: 1px solid var(--line); padding: 4px 9px; font-size: 13px; }
+  #map { height: 380px; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  #stops input { padding: 4px 6px; }
+  .big { font-size: 26px; font-weight: 700; }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 12px; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi small { color: var(--muted); display: block; }
+  .msg { color: var(--warn); }
+  .notes { color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
+<p class="sub">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener">lovforslag L 40</a>, 3. behandling 18. december 2026). Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.</p>
+
+<div class="box">
+  <h2>Lastbilen</h2>
+  <div class="grid" id="truck">
+    <label>Tilladt totalvægt, kg <input id="mass" type="number" min="3501" max="60000" step="1" value="7500"></label>
+    <label>CO2-emissionsklasse
+      <select id="co2">
+        <option value="1">1 (de fleste diesellastbiler)</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4 (lavemission)</option>
+        <option value="5">5 (nulemission, fx el)</option>
+      </select>
+    </label>
+    <label>Dato for kørslen <input id="date" type="date"></label>
+    <label>Runder om året <input id="perYear" type="number" min="0" step="1" value="220"></label>
+  </div>
+</div>
+
+<div class="box">
+  <h2>Runden</h2>
+  <p class="notes" style="margin:0">Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
+  <div id="map"></div>
+  <table>
+    <thead><tr><th>Stop</th><th>Navn (valgfrit)</th><th class="n">Vægt, kg</th><th></th></tr></thead>
+    <tbody id="stops"></tbody>
+  </table>
+  <p class="check" style="margin:10px 0"><label class="check"><input id="back" type="checkbox" checked> Lastbilen kører tilbage til depotet</label></p>
+  <p class="notes" style="margin:0 0 10px">Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.</p>
+  <button id="go" type="button">Beregn</button> <span id="msg" class="msg" role="status"></span>
+</div>
+
+<div class="box" id="out" hidden>
+  <h2>Resultat</h2>
+  <div class="kpis">
+    <div class="kpi"><small>Vejafgift for runden</small><span class="big" id="total"></span></div>
+    <div class="kpi"><small>Pr. levering (gennemsnit)</small><span class="big" id="perDrop"></span></div>
+    <div class="kpi"><small>Pr. år</small><span class="big" id="year"></span></div>
+  </div>
+  <p id="km"></p>
+  <table>
+    <thead><tr><th>Levering</th><th class="n">Vægt, kg</th><th class="n">Km fra depot</th><th class="n">Andel</th><th class="n">Vejafgift</th></tr></thead>
+    <tbody id="drops"></tbody>
+  </table>
+  <p id="other"></p>
+  <div class="notes" id="notes"></div>
+</div>
+
+<p class="notes">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på, og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere). Åben kildekode (MIT): <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</p>
+</main>
+<script>
+const TILES = "";
+const START = "2027-01-05"; // § 3, stk. 2: the 3.5-12 t trucks from this day
+const $ = (id) => document.getElementById(id);
+const kr = (v) => v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr.";
+const num = (v) => v.toLocaleString("da-DK", { maximumFractionDigits: 1 });
+
+// stops: [{lat, lon, name, kg}], the depot first.
+let stops = [];
+let seq = 0;
+
+function today() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+$("date").value = today() < START ? START : today();
+
+// The API request for the round: the depot, the deliveries in order and
+// the depot again if the truck drives back; each delivery a shipment
+// from the depot (blank weights: equal ones).
+function request(st, o) {
+  const drops = st.slice(1);
+  const kgs = drops.map((s) => Number(s.kg) || 0);
+  const equal = kgs.every((k) => k === 0);
+  const loc = (s, i) => ({ lat: +s.lat.toFixed(6), lon: +s.lon.toFixed(6), name: s.name || (i === 0 ? "Depot" : "Levering " + i) });
+  const stopsOut = st.map(loc);
+  if (o.back) stopsOut.push(loc(st[0], 0));
+  return {
+    stops: stopsOut,
+    shipments: drops.map((s, i) => ({ id: s.name || "Levering " + (i + 1), weight_kg: equal ? 100 : kgs[i], from: 0, to: i + 1 })),
+    truck: { max_mass_kg: o.mass, co2_class: o.co2, axles: 2, euro: 6 },
+    date: o.date,
+    currency: "DKK",
+  };
+}
+
+// The round's vejafgift from the answer: DKK, its tolled and zone km,
+// and each delivery's share of it.
+// The vejafgift's parts by law (§ 5); the bridges' fares are road_toll
+// in DK too, but their own charge.
+const PARTS = ["infrastructure", "co2", "air_noise", "env_zone_surcharge"];
+function summary(r, nDrops) {
+  let dkk = 0, km = 0, zone = 0, other = 0;
+  // A vejafgift the answer couldn't price (no rates for the date): missing, not 0.
+  const missing = (r.missing || []).filter((m) => m.area === "DK" && m.charge === "road_toll" && /vejafgift/i.test(m.name || ""))
+    .map((m) => m.text || m.reason);
+  for (const l of r.lines || []) {
+    if (l.charge === "road_toll" && l.country === "DK" && PARTS.includes(l.component)) {
+      dkk += l.currency === "DKK" ? l.amount : l.amount_eur * 7.46038;
+      if (l.component === "infrastructure") km += l.km || 0;
+      if (l.component === "env_zone_surcharge") zone += l.km || 0;
+    } else {
+      other += l.amount_eur || 0;
+    }
+  }
+  const drops = (r.shipments || []).map((s) => ({ id: s.id, kg: s.weight_kg, km: s.distance_km, share: s.share, dkk: s.share * dkk }));
+  return { dkk, km, zone, perDrop: nDrops ? dkk / nDrops : 0, drops, otherEUR: other, roadKm: (r.country_km || {}).DK || 0, missing };
+}
+
+let map = null, markers = [];
+function drawStops() {
+  const tb = $("stops");
+  tb.replaceChildren();
+  stops.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    const td = (el) => { const c = document.createElement("td"); if (el) c.append(el); tr.append(c); return c; };
+    td().textContent = i === 0 ? "Depot" : "Levering " + i;
+    const name = document.createElement("input");
+    name.value = s.name || ""; name.setAttribute("aria-label", "Navn");
+    name.addEventListener("input", () => { s.name = name.value.trim(); });
+    td(name);
+    const c = td(); c.className = "n";
+    if (i > 0) {
+      const kg = document.createElement("input");
+      kg.type = "number"; kg.min = "0"; kg.step = "1"; kg.value = s.kg || ""; kg.style.width = "90px"; kg.setAttribute("aria-label", "Vægt, kg");
+      kg.addEventListener("input", () => { s.kg = kg.value; });
+      c.append(kg);
+    }
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.className = "small"; rm.textContent = "Fjern";
+    rm.addEventListener("click", () => { stops.splice(i, 1); drawStops(); });
+    td(rm);
+    tb.append(tr);
+  });
+  if (!map) return;
+  markers.forEach((m) => m.remove());
+  markers = stops.map((s, i) => {
+    const m = L.marker([s.lat, s.lon], { draggable: true, title: i === 0 ? "Depot" : "Levering " + i }).addTo(map);
+    m.bindTooltip(i === 0 ? "D" : String(i), { permanent: true, direction: "top" });
+    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; });
+    return m;
+  });
+}
+
+function addStop(lat, lon) { stops.push({ lat, lon, name: "", kg: "" }); drawStops(); }
+
+if (typeof L !== "undefined") {
+  map = L.map("map").setView([55.9, 10.8], 7);
+  if (TILES) L.tileLayer(TILES, { maxZoom: 19, attribution: "© OpenStreetMap-bidragydere" }).addTo(map);
+  map.on("click", (e) => addStop(e.latlng.lat, e.latlng.lng));
+}
+drawStops();
+
+function options() {
+  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked };
+}
+
+function check(st, o) {
+  if (st.length < 2) return "Klik depotet og mindst én levering ind på kortet.";
+  if (!(o.mass >= 3501 && o.mass <= 60000)) return "Tilladt totalvægt: 3.501-60.000 kg (under 3.501 kg betales ingen vejafgift).";
+  if (!/^\d{4}-\d\d-\d\d$/.test(o.date)) return "Angiv datoen.";
+  const kgs = st.slice(1).map((s) => (s.kg == null ? "" : String(s.kg).trim()));
+  if (kgs.some((k) => k !== "" && !(Number(k) > 0))) return "Vægt: et tal i kg over 0.";
+  if (kgs.some((k) => k !== "") && kgs.some((k) => k === "")) return "Angiv vægt for alle leveringer, eller for ingen (så vejer de lige meget).";
+  return "";
+}
+
+async function go() {
+  const o = options();
+  const bad = check(stops, o);
+  if (bad) { $("msg").textContent = bad; return; }
+  const n = ++seq, st = stops.map((s) => ({ ...s }));
+  $("msg").textContent = "Beregner…"; $("go").disabled = true;
+  try {
+    const resp = await fetch("v1/carbon-cost", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request(st, o)) });
+    const r = await resp.json();
+    if (n !== seq) return;
+    if (!resp.ok) { $("msg").textContent = r.error || "Kunne ikke beregne runden."; return; }
+    show(r, st, o);
+    $("msg").textContent = "";
+  } catch {
+    if (n === seq) $("msg").textContent = "Kunne ikke nå serveren.";
+  } finally {
+    if (n === seq) $("go").disabled = false;
+  }
+}
+$("go").addEventListener("click", go);
+
+function show(r, st, o) {
+  const s = summary(r, st.length - 1);
+  const perYear = Number($("perYear").value) || 0;
+  const gone = s.missing.length > 0;
+  const amt = (v) => (gone ? "mangler" : kr(v));
+  $("total").textContent = amt(s.dkk);
+  $("perDrop").textContent = amt(s.perDrop);
+  $("year").textContent = perYear ? amt(s.dkk * perYear) : "–";
+  $("km").textContent = gone
+    ? `Runden er ${num(r.distance_km)} km; vejafgiften mangler: ${s.missing.join(" ")}`
+    : s.dkk > 0
+    ? `Runden er ${num(r.distance_km)} km; afgiften er for ${num(s.km)} km afgiftsbelagt vej${s.zone ? `, heraf ${num(s.zone)} km i miljøzone (+50 %)` : ""}.`
+    : `Runden er ${num(r.distance_km)} km; ingen vejafgift for denne lastbil på ${o.date}.`;
+  const tb = $("drops");
+  tb.replaceChildren();
+  for (const d of s.drops) {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [[d.id, ""], [d.kg.toLocaleString("da-DK"), "n"], [num(d.km), "n"], [Math.round(d.share * 100) + " %", "n"], [amt(d.dkk), "n"]]) {
+      const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; tr.append(td);
+    }
+    tb.append(tr);
+  }
+  $("other").textContent = (s.otherEUR > 0.005 ? `Turen møder også andre afgifter (fx CO2-afgift på diesel, broer): ${kr(s.otherEUR * 7.46038)} – ikke med ovenfor.` : "")
+    + (r.complete === false && !gone ? " Nogle af turens andre afgifter kunne ikke beregnes (se noterne)." : "");
+  const notes = [...(r.missing || []).map((m) => m.text || m.reason), ...(r.notes || [])].filter(Boolean);
+  const box = $("notes");
+  box.replaceChildren();
+  if (notes.length) {
+    const h = document.createElement("p"); h.textContent = "Beregningens noter (engelsk):"; box.append(h);
+    const ul = document.createElement("ul");
+    for (const t of notes) { const li = document.createElement("li"); li.textContent = t; ul.append(li); }
+    box.append(ul);
+  }
+  $("out").hidden = false;
+}
+</script>
+</body>
+</html>

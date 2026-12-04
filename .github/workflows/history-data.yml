@@ -157,6 +157,9 @@ jobs:
           # protection refuses the push, so the token is cut from the copy.
           grep -rlZaE '[ps]k\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' out | xargs -0 -r sed -i -E 's/([ps]k)\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/\1.[token removed]/g'
           rm -f out/is-veggjald-*.pdf
+          # A PDF over GitHub's 100 MB limit (lovforslag L 40 with its
+          # annex of 25,000 road segments): its text is kept, not it.
+          find out -name '*.pdf' -size +95M -print -delete
           cd out
           git init -q -b history-out && git add -A
           git -c user.name=actions -c user.email=actions@github.com commit -qm "History sources and tables"

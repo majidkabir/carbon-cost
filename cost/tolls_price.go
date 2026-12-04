@@ -37,6 +37,14 @@ func (p *pricer) exemption(ds *tariffs.Dataset) (string, bool) {
 	return "", false
 }
 
+// zoneOf says the km of the segments entered in environmental zones.
+func zoneOf(km float64) string {
+	if km == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; %.1f km of them in environmental zones", km)
+}
+
 // tolledRoads is the dataset's description of its tolled network.
 func tolledRoads(ds *tariffs.Dataset) string {
 	for _, o := range ds.Objects() {
@@ -78,8 +86,9 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 	}
 	// Where a version prices only the trip's own days (byVersion), its km
 	// are those driven on them.
+	kept := 1.0
 	if p.only != nil {
-		kept := 0.0
+		kept = 0.0
 		for _, d := range p.kmDays(ds, a.country, a.region) {
 			if p.only(d.at.Format(time.DateOnly)) {
 				kept += d.share
@@ -97,8 +106,17 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 	byRoute = byRoute && a.region == "" && rk.Total() > 0 && (len(nw.roadTypes) > 0 || oneRate && !shareGiven)
 	if byRoute && !shareGiven {
 		tolledKm = km * (rk.Motorway + rk.National) / rk.Total()
+		if rk.Segments {
+			// The listed length of each segment entered (Denmark, § 4
+			// stk. 2), not a share of the route's km; a version's of its
+			// own days (byVersion).
+			tolledKm = rk.National * kept
+		}
 	}
-	if byRoute && oneRate {
+	if byRoute && oneRate && rk.Segments {
+		p.note("%s: by OpenStreetMap along the route, it enters %d of the tolled road segments the toll's law lists, %.1f km by their listed lengths (the whole of each segment entered%s), on %.1f km of road. Give tolled_share.%s to override.",
+			cc, rk.Entered, rk.National, zoneOf(rk.Zone), rk.Total(), cc)
+	} else if byRoute && oneRate {
 		// The stretches the toll leaves out (Germany's A 5 and A 6 by the
 		// borders, its private tunnels) are in the README and the road
 		// data, not in every trip's note.
@@ -162,9 +180,14 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		m := &lineMeta{charge: RoadToll, country: a.country, region: a.region, section: s.obj.Name, km: s.km, hasKm: true, key: "km//"}
 		b.km(s.obj.ID, at, s.km, nil, m)
 	}
-	zkm := req.EnvZoneKm[a.code]
+	zkm, zoneGiven := req.EnvZoneKm[a.code]
 	if a.region != "" && zkm == 0 {
 		zkm = req.EnvZoneKm[a.country]
+	}
+	if !zoneGiven && byRoute && rk.Segments && !shareGiven {
+		// The segments entered that the law's list puts in environmental
+		// zones (Denmark, § 4 stk. 6).
+		zkm = rk.Zone
 	}
 	if zkm > 0 {
 		// On one of the days this version prices, where it prices only

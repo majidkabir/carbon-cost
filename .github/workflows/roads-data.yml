@@ -75,11 +75,15 @@ jobs:
               curl -fsSL --retry 5 --retry-delay 20 -o law.pdf https://www.retsinformation.dk/eli/lta/2025/647/pdf
               pdftotext -layout law.pdf law.txt
               python3 tools/roads/dk_network.py law.txt | diff -u <(gzip -dc tools/roads/dk-network.json.gz) -
+              # The road authority's lines of the segments (EETS Annex A's map).
+              python3 tools/roads/dk_official.py areas.geojson.gz
+              extra_dk=areas.geojson.gz
               osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential,living_street,service,road
             else
               osmium tags-filter -O -o roads.pbf in.pbf w/highway=motorway,trunk,primary r/ref:HU:edid
             fi
             extra=""
+            if [ $cc = DK ]; then extra=$extra_dk; fi
             if [ $cc = RO ]; then
               osmium tags-filter -O -o areas.pbf in.pbf a/landuse=residential,commercial,industrial,retail r/boundary=administrative
               extra=areas.pbf
@@ -100,7 +104,7 @@ jobs:
             else
               ROADS_DEBUG=$(cat tools/roads/DEBUG 2>/dev/null) python3 tools/roads/build.py $cc roads.pbf out/$(echo $cc | tr A-Z a-z).json.gz $extra
             fi
-            rm -f in.pbf roads.pbf areas.pbf law.pdf law.txt
+            rm -f in.pbf roads.pbf areas.pbf areas.geojson.gz law.pdf law.txt
           done
           ls -la out
       - name: Push

@@ -32,6 +32,22 @@ function page(answer = () => ({})) {
 const tick = () => new Promise((r) => setTimeout(r, 30));
 const form = (w) => (n) => w.document.getElementById("f").elements.namedItem(n);
 
+// On the site's header (the server puts Sootcase's in): the language
+// picker sits in its tools and the header takes the page's language.
+{
+  const themed = html.replace("<!--top-->", '<header id="sc-top"><div class="top-tools" id="top-tools"></div></header>')
+    .replace("<!--topscript-->", "<script>window.sootcaseTop = (c) => { window._top = c; };</script>");
+  const dom = new JSDOM(themed, { url: "http://localhost/?lang=da", runScripts: "dangerously", pretendToBeVisual: true,
+    beforeParse(w) { w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => "" }); } });
+  const w = dom.window;
+  check(w.document.getElementById("top-tools").contains(w.document.getElementById("lang")) && w._top === "da", "picker in the header, header in Danish: " + w._top);
+  check(w.document.querySelector(".skip").textContent === "Spring til indhold", "skip link translated: " + w.document.querySelector(".skip").textContent);
+  // A printed cost note leaves the site header and skip link out (jsdom
+  // doesn't print: the print rule is read).
+  const print = html.slice(html.indexOf("@media print"));
+  check(/main > :not\(#out\)[^{]*#sc-top[^{]*\.skip[^{]*\{ display: none/.test(print), "print hides the header");
+}
+
 // The cost note for a trip priced by km by country names the km, not the
 // stops left in the form.
 {

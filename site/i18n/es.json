@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 en el combustible",
  "nav.tolls": "Peajes de camiones",
  "nav.countries": "Peajes de camiones por país:",
+ "nav.skip": "Saltar al contenido",
  "cta.price": "Calcula tu viaje",
  "cta.trip": "Calcula tu viaje: {from} – {to}",
  "foot.text": "Tarifas tomadas de las leyes y de las tarifas oficiales, elaboradas y comprobadas por flujos de trabajo repetibles como tablas tarifarias ORCT y actualizadas cuando cambian las leyes; página actualizada a {date}. No es asesoramiento jurídico: lo que se debe lo determinan la ley y las condiciones del cobrador del peaje.",

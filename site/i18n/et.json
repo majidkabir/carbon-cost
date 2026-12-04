@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · kütuse CO2",
  "nav.tolls": "Veokite teekasutustasud",
  "nav.countries": "Veokite teekasutustasud riigiti:",
+ "nav.skip": "Mine sisu juurde",
  "cta.price": "Arvuta oma sõit",
  "cta.trip": "Arvuta oma sõit: {from} – {to}",
  "foot.text": "Määrad pärinevad seadustest ja ametlikest hinnakirjadest; korratavad töövood koostavad ja kontrollivad need ORCT-tariifitabelitena ning uuendavad neid seaduste muutumisel. Lehe seis: {date}. See ei ole õigusabi: tasumisele kuuluva summa määravad seadus ja tasu koguja tingimused.",

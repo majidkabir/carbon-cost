@@ -160,6 +160,17 @@ const ANSWER = {
     p3.w.document.getElementById("go").click(); await tick();
     check(p3.w.document.getElementById("msg").textContent === "Click the depot and at least one delivery on the map.", "English message: " + p3.w.document.getElementById("msg").textContent);
   }
+  // On the site's header (the server puts Sootcase's in): the picker sits
+  // in its tools and the header is relabelled in the page's language.
+  {
+    const themed = html.replace("<!--top-->", '<header id="sc-top"><div class="top-tools" id="top-tools"></div></header>')
+      .replace("<!--topscript-->", "<script>window.sootcaseTop = (c) => { window._top = c; };</script>");
+    const dom = new JSDOM(themed, { url: "http://localhost/vejafgift?lang=en", runScripts: "dangerously" });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    check($("top-tools").contains($("lang")) && w._top === "en", "picker in the header, header in English: " + w._top);
+    $("lang").value = "da"; $("lang").dispatchEvent(new w.Event("change"));
+    check(w._top === "da" && $("lang").getAttribute("aria-label") === "Sprog", "header relabelled: " + w._top);
+  }
   // Every key has both languages.
   {
     const { w } = page(() => ({}));

@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · polttoaineen CO2",
  "nav.tolls": "Kuorma-autojen tiemaksut",
  "nav.countries": "Kuorma-autojen tiemaksut maittain:",
+ "nav.skip": "Siirry sisältöön",
  "cta.price": "Laske matkasi",
  "cta.trip": "Laske matkasi: {from} – {to}",
  "foot.text": "Maksut perustuvat lakeihin ja virallisiin hinnastoihin; toistettavat työnkulut kokoavat ja tarkistavat ne ORCT-hinnastotaulukoiksi ja päivittävät ne lakien muuttuessa. Sivun tiedot: {date}. Ei oikeudellista neuvontaa: maksettavan summan määräävät laki ja maksun perijän ehdot.",

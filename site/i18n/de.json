@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 auf Kraftstoff",
  "nav.tolls": "Lkw-Maut",
  "nav.countries": "Lkw-Maut nach Land:",
+ "nav.skip": "Zum Inhalt springen",
  "cta.price": "Fahrt berechnen",
  "cta.trip": "Fahrt berechnen: {from} nach {to}",
  "foot.text": "Sätze aus den Gesetzen und amtlichen Tarifen, von wiederholbaren Workflows als ORCT-Tariftabellen erstellt, geprüft und bei Gesetzesänderungen aktualisiert; diese Seite mit Stand {date}. Keine Rechtsberatung: Was geschuldet ist, bestimmen das Gesetz und die Bedingungen des Mauterhebers.",

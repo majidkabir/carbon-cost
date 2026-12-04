@@ -165,4 +165,20 @@ func TestVejafgiftPage(t *testing.T) {
 		!strings.Contains(rec.Header().Get("Content-Security-Policy"), "connect-src 'self'") {
 		t.Errorf("GET /vejafgift: %d, CSP %q", rec.Code, rec.Header().Get("Content-Security-Policy"))
 	}
+	// Both pages on Sootcase's look: its stylesheet, header (Truck carbon
+	// cost current, under the public URL) and the script that relabels it.
+	for _, path := range []string{"/", "/vejafgift"} {
+		rec := httptest.NewRecorder()
+		Handler(c, DefaultTiles).ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		b := rec.Body.String()
+		for _, want := range []string{"--paper: #EEF1F4", `<header class="top" id="sc-top">`, `<a href="https://sootcase.org/carbon-cost/" aria-current="page">Truck carbon cost</a>`,
+			`<a href="https://sootcase.org/app/">Calculator</a>`, "window.sootcaseTop"} {
+			if !strings.Contains(b, want) {
+				t.Errorf("GET %s lacks %s", path, want)
+			}
+		}
+		if strings.Contains(b, "<!--top") || strings.Contains(b, "<!--theme-->") {
+			t.Errorf("GET %s: a placeholder left", path)
+		}
+	}
 }

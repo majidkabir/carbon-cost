@@ -8,47 +8,43 @@
 <!--meta-->
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
+<!--theme-->
 <style>
-  :root { --ink: #1d2327; --muted: #5f6b73; --line: #dde3e7; --bg: #f6f8f9; --accent: #1f6f5c; --warn: #9a5b00; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 0 0 8px; }
-  .sub { color: var(--muted); margin: 0 0 16px; }
-  .box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-  input, select { font: inherit; color: var(--ink); padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
-  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 10px; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  .sub { color: var(--ink); font-size: 1.05rem; max-width: 80ch; margin: 0 0 18px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  input, select { width: 100%; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: .95rem; }
   .check input { width: auto; }
   [hidden] { display: none !important; }
-  button { font: inherit; cursor: pointer; border-radius: 6px; }
-  #go { font-weight: 600; color: #fff; background: var(--accent); border: 0; padding: 9px 18px; }
   #go:disabled { opacity: .6; cursor: wait; }
-  button.small { color: var(--accent); background: #fff; border: 1px solid var(--line); padding: 4px 9px; font-size: 13px; }
-  #map { height: 380px; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  td.n, th.n { text-align: right; white-space: nowrap; }
-  #stops input { padding: 4px 6px; }
-  .big { font-size: 26px; font-weight: 700; }
-  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 12px; }
-  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  .kpi small { color: var(--muted); display: block; }
-  .msg { color: var(--warn); }
-  .notes { color: var(--muted); font-size: 13px; }
-  a { color: var(--accent); }
+  button.small { padding: 4px 10px; font-size: .85rem; }
+  #map { height: 400px; border-radius: 6px; border: 1px solid var(--rule); margin: 10px 0; background: var(--paper); }
+  td, th { padding: 6px 8px; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #stops input { padding: 6px 8px; }
+  .big { font-size: 1.6rem; font-weight: 600; display: block; }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-bottom: 12px; }
+  .kpi { background: var(--paper); border-radius: 6px; padding: 12px 16px; }
+  .kpi small { color: var(--muted); display: block; font-size: .9rem; }
+  .msg { color: var(--error); font-weight: 600; }
+  .notes { color: var(--muted); font-size: .9rem; }
+  .leaflet-container { font: inherit; }
 </style>
 </head>
 <body>
-<main>
-<p style="text-align:right;margin:0"><label class="check" style="display:inline-flex"><span data-t="lang">Sprog</span>
-  <select id="lang" style="width:auto"><option value="da">Dansk</option><option value="en">English</option></select></label></p>
+<a class="skip" href="#main" data-t="skip">Spring til indhold</a>
+<div class="wrap">
+<!--top-->
+<main id="main">
+<select id="lang" aria-label="Sprog"><option value="da">Dansk</option><option value="en">English</option></select>
 <h1 data-t="h1">Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
 <p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener" data-t="bill">lovforslag L 40</a>, <span data-t="reading">3. behandling 18. december 2026</span>). <span data-t="sub2">Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.</span></p>
 
-<div class="box">
+<div class="panel">
   <h2 data-t="truck">Lastbilen</h2>
   <div class="grid" id="truck">
     <label><span data-t="mass">Tilladt totalvægt, kg</span> <input id="mass" type="number" min="3501" max="60000" step="1" value="7500"></label>
@@ -66,7 +62,7 @@
   </div>
 </div>
 
-<div class="box">
+<div class="panel">
   <h2 data-t="round">Runden</h2>
   <p class="notes" style="margin:0" data-t="click">Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
   <div id="map"></div>
@@ -76,10 +72,10 @@
   </table>
   <p class="check" style="margin:10px 0"><label class="check"><input id="back" type="checkbox" checked> <span data-t="back">Lastbilen kører tilbage til depotet</span></label></p>
   <p class="notes" style="margin:0 0 10px" data-t="weights">Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.</p>
-  <button id="go" type="button" data-t="calc">Beregn</button> <span id="msg" class="msg" role="status"></span>
+  <button id="go" type="button" class="btn primary" data-t="calc">Beregn</button> <span id="msg" class="msg" role="status"></span>
 </div>
 
-<div class="box" id="out" hidden>
+<div class="panel" id="out" hidden>
   <h2 data-t="result">Resultat</h2>
   <div class="kpis">
     <div class="kpi"><small data-t="kTotal">Vejafgift for runden</small><span class="big" id="total"></span></div>
@@ -95,8 +91,10 @@
   <div class="notes" id="notes"></div>
 </div>
 
-<p class="notes"><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</p>
+<footer><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</footer>
 </main>
+</div>
+<!--topscript-->
 <script>
 const TILES = "";
 const START = "2027-01-05"; // § 3, stk. 2: the 3.5-12 t trucks from this day
@@ -105,7 +103,7 @@ const $ = (id) => document.getElementById(id);
 // Every string shown, in Danish and English.
 const STR = {
   da: {
-    title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog",
+    title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog", skip: "Spring til indhold",
     h1: "Vejafgift pr. levering for lastbiler fra 3,5 ton",
     sub1: "Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet",
     bill: "lovforslag L 40", reading: "3. behandling 18. december 2026",
@@ -131,7 +129,7 @@ const STR = {
     otherGone: " Nogle af turens andre afgifter kunne ikke beregnes (se noterne).", notes: "Beregningens noter (engelsk):",
   },
   en: {
-    title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language",
+    title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language", skip: "Skip to content",
     h1: "Danish road toll (vejafgift) per delivery for trucks from 3.5 t",
     sub1: "From 5 January 2027, goods trucks of 3.5-12 t pay Denmark's km-based, CO2-differentiated road toll on the tolled road network",
     bill: "bill L 40", reading: "third reading 18 December 2026",
@@ -170,7 +168,11 @@ const kr = (v) => lang === "da"
   : "DKK " + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (v) => v.toLocaleString(loc(), { maximumFractionDigits: 1 });
 
+// The language picker sits in the site header's tools.
+if ($("top-tools")) $("top-tools").prepend($("lang"));
 function translate() {
+  if (window.sootcaseTop) window.sootcaseTop(lang);
+  $("lang").setAttribute("aria-label", T("lang"));
   document.documentElement.lang = lang;
   document.title = T("title");
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t);
@@ -258,7 +260,7 @@ function drawStops() {
       c.append(kg);
     }
     const rm = document.createElement("button");
-    rm.type = "button"; rm.className = "small"; rm.textContent = T("remove");
+    rm.type = "button"; rm.className = "btn small"; rm.textContent = T("remove");
     rm.addEventListener("click", () => { stops.splice(i, 1); drawStops(); });
     td(rm);
     tb.append(tr);

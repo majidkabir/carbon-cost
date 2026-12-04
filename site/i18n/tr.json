@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · yakıttaki CO2",
  "nav.tolls": "Kamyon geçiş ücretleri",
  "nav.countries": "Ülkelere göre kamyon geçiş ücretleri:",
+ "nav.skip": "İçeriğe geç",
  "cta.price": "Yolculuğunuzu hesaplayın",
  "cta.trip": "Yolculuğunuzu hesaplayın: {from} – {to}",
  "foot.text": "Yasalardan ve resmî tarifelerden alınan ücretler; tekrarlanabilir iş akışlarıyla ORCT tarife tabloları olarak hazırlanır, doğrulanır ve yasalar değiştiğinde güncellenir. Sayfanın güncellik tarihi: {date}. Hukuki tavsiye değildir: ödenecek tutarı yasa ve ücreti toplayan kuruluşun koşulları belirler.",

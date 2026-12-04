@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 i brændstof",
  "nav.tolls": "Vejafgift for lastbiler",
  "nav.countries": "Vejafgift for lastbiler efter land:",
+ "nav.skip": "Spring til indhold",
  "cta.price": "Beregn din tur",
  "cta.trip": "Beregn din tur: {from} – {to}",
  "foot.text": "Satser fra lovene og de officielle takster, opbygget og kontrolleret af gentagelige workflows som ORCT-taksttabeller og opdateret, når lovene ændres; siden er opdateret pr. {date}. Ikke juridisk rådgivning: hvad der skal betales, afgøres af loven og opkræverens betingelser.",

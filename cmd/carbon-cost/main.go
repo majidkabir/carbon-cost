@@ -42,6 +42,7 @@ import (
 	"github.com/majidkabir/carbon-cost/site"
 	"github.com/majidkabir/carbon-cost/sootcase"
 	"github.com/majidkabir/carbon-cost/tariffs"
+	"github.com/majidkabir/carbon-cost/theme"
 	"github.com/majidkabir/sootcase/pkg/borders"
 )
 
@@ -996,8 +997,15 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		imgSrc += " " + u.Scheme + "://" + host
 	}
 	tj, _ := json.Marshal(tiles)
-	page := strings.Replace(indexHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
 	pub := html.EscapeString(strings.TrimRight(public, "/"))
+	// Sootcase's look: its stylesheet, header and navigation (package theme).
+	origin := theme.Origin(public)
+	themed := func(p string) string {
+		return strings.NewReplacer("<!--theme-->", "<style>"+theme.CSS+"</style>",
+			"<!--top-->", theme.Header("en", origin, strings.TrimRight(public, "/"), ""),
+			"<!--topscript-->", theme.Script(origin, strings.TrimRight(public, "/"))).Replace(p)
+	}
+	page := themed(strings.Replace(indexHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1))
 	page = strings.Replace(page, "<!--meta-->", `<link rel="canonical" href="`+pub+`/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="carbon-cost: what a truck trip pays for carbon and tolls">
@@ -1013,7 +1021,8 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		w.Write([]byte(page))
 	})
 	// The Danish page for the vejafgift of 3.5-12 t trucks per delivery.
-	vej := strings.Replace(vejafgiftHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
+	vej := themed(vejafgiftHTML)
+	vej = strings.Replace(vej, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
 	vej = strings.Replace(vej, "<!--meta-->", `<link rel="canonical" href="`+pub+`/vejafgift">`, 1)
 	mux.HandleFunc("GET /vejafgift", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

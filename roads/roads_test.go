@@ -300,3 +300,42 @@ func TestDenmarkData(t *testing.T) {
 		t.Errorf("%d of %d segments not entered along their own line", miss, n)
 	}
 }
+
+// § 4 stk. 5 counts a segment entered again once only within 24 hours:
+// along A, off it (no other segment), and along A again 23 hours after
+// is one entry; 25 hours after, two.
+func TestSegmentsWithin24Hours(t *testing.T) {
+	fsys := fstest.MapFS{"data/dk.json.gz": {Data: gz(t, `{"country":"DK","mw":[],"nat":[],
+		"segs":[[1200000,5570000,1201000,5570000]],"seg_of":[0],"seg_m":[630],"seg_zone":[0]}`)}}
+	ix, err := load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := [][][2]float64{{{12.001, 55.7}, {12.008, 55.7}, {12.008, 55.69}}, {{12.008, 55.69}, {12.008, 55.7}, {12.001, 55.7}}}
+	for _, c := range []struct {
+		gap     float64
+		entered int
+	}{{23, 1}, {25, 2}} {
+		// The first stretch at hour 0, the second gap hours later.
+		k, _ := ix.SegmentsTimed("DK", parts, func(part int, f float64) float64 { return float64(part) * c.gap })
+		if k.Entered != c.entered || math.Abs(k.Tolled-0.63*float64(c.entered)) > 1e-9 {
+			t.Errorf("again after %v h: %+v, want %d entries", c.gap, k, c.entered)
+		}
+	}
+}
+
+// Two segments listed between the same ends, one per direction: a route
+// eastbound is charged the eastbound one's length, westbound the other's.
+func TestSegmentsByDirection(t *testing.T) {
+	fsys := fstest.MapFS{"data/dk.json.gz": {Data: gz(t, `{"country":"DK","mw":[],"nat":[],
+		"segs":[[1200000,5570000,1201000,5570000],[1201000,5570000,1200000,5570000]],"seg_of":[0,1],"seg_dir":[1,1],"seg_m":[630,640],"seg_zone":[0,1]}`)}}
+	ix, err := load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	east, _ := ix.Segments("DK", [][][2]float64{{{12.001, 55.7}, {12.009, 55.7}}})
+	west, _ := ix.Segments("DK", [][][2]float64{{{12.009, 55.7}, {12.001, 55.7}}})
+	if east.Tolled != 0.63 || east.Zone != 0 || west.Tolled != 0.64 || west.Zone != 0.64 || east.Entered != 1 || west.Entered != 1 {
+		t.Errorf("east %+v, west %+v", east, west)
+	}
+}

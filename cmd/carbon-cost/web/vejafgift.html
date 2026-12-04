@@ -43,68 +43,152 @@
 </head>
 <body>
 <main>
-<h1>Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
-<p class="sub">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener">lovforslag L 40</a>, 3. behandling 18. december 2026). Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.</p>
+<p style="text-align:right;margin:0"><label class="check" style="display:inline-flex"><span data-t="lang">Sprog</span>
+  <select id="lang" style="width:auto"><option value="da">Dansk</option><option value="en">English</option></select></label></p>
+<h1 data-t="h1">Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
+<p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener" data-t="bill">lovforslag L 40</a>, <span data-t="reading">3. behandling 18. december 2026</span>). <span data-t="sub2">Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.</span></p>
 
 <div class="box">
-  <h2>Lastbilen</h2>
+  <h2 data-t="truck">Lastbilen</h2>
   <div class="grid" id="truck">
-    <label>Tilladt totalvægt, kg <input id="mass" type="number" min="3501" max="60000" step="1" value="7500"></label>
-    <label>CO2-emissionsklasse
+    <label><span data-t="mass">Tilladt totalvægt, kg</span> <input id="mass" type="number" min="3501" max="60000" step="1" value="7500"></label>
+    <label><span data-t="co2">CO2-emissionsklasse</span>
       <select id="co2">
-        <option value="1">1 (de fleste diesellastbiler)</option>
+        <option value="1" data-t="co2_1">1 (de fleste diesellastbiler)</option>
         <option value="2">2</option>
         <option value="3">3</option>
-        <option value="4">4 (lavemission)</option>
-        <option value="5">5 (nulemission, fx el)</option>
+        <option value="4" data-t="co2_4">4 (lavemission)</option>
+        <option value="5" data-t="co2_5">5 (nulemission, fx el)</option>
       </select>
     </label>
-    <label>Dato for kørslen <input id="date" type="date"></label>
-    <label>Runder om året <input id="perYear" type="number" min="0" step="1" value="220"></label>
+    <label><span data-t="date">Dato for kørslen</span> <input id="date" type="date"></label>
+    <label><span data-t="perYearL">Runder om året</span> <input id="perYear" type="number" min="0" step="1" value="220"></label>
   </div>
 </div>
 
 <div class="box">
-  <h2>Runden</h2>
-  <p class="notes" style="margin:0">Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
+  <h2 data-t="round">Runden</h2>
+  <p class="notes" style="margin:0" data-t="click">Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
   <div id="map"></div>
   <table>
-    <thead><tr><th>Stop</th><th>Navn (valgfrit)</th><th class="n">Vægt, kg</th><th></th></tr></thead>
+    <thead><tr><th data-t="stop">Stop</th><th data-t="nameOpt">Navn (valgfrit)</th><th class="n" data-t="kg">Vægt, kg</th><th></th></tr></thead>
     <tbody id="stops"></tbody>
   </table>
-  <p class="check" style="margin:10px 0"><label class="check"><input id="back" type="checkbox" checked> Lastbilen kører tilbage til depotet</label></p>
-  <p class="notes" style="margin:0 0 10px">Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.</p>
-  <button id="go" type="button">Beregn</button> <span id="msg" class="msg" role="status"></span>
+  <p class="check" style="margin:10px 0"><label class="check"><input id="back" type="checkbox" checked> <span data-t="back">Lastbilen kører tilbage til depotet</span></label></p>
+  <p class="notes" style="margin:0 0 10px" data-t="weights">Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.</p>
+  <button id="go" type="button" data-t="calc">Beregn</button> <span id="msg" class="msg" role="status"></span>
 </div>
 
 <div class="box" id="out" hidden>
-  <h2>Resultat</h2>
+  <h2 data-t="result">Resultat</h2>
   <div class="kpis">
-    <div class="kpi"><small>Vejafgift for runden</small><span class="big" id="total"></span></div>
-    <div class="kpi"><small>Pr. levering (gennemsnit)</small><span class="big" id="perDrop"></span></div>
-    <div class="kpi"><small>Pr. år</small><span class="big" id="year"></span></div>
+    <div class="kpi"><small data-t="kTotal">Vejafgift for runden</small><span class="big" id="total"></span></div>
+    <div class="kpi"><small data-t="kDrop">Pr. levering (gennemsnit)</small><span class="big" id="perDrop"></span></div>
+    <div class="kpi"><small data-t="kYear">Pr. år</small><span class="big" id="year"></span></div>
   </div>
   <p id="km"></p>
   <table>
-    <thead><tr><th>Levering</th><th class="n">Vægt, kg</th><th class="n">Km fra depot</th><th class="n">Andel</th><th class="n">Vejafgift</th></tr></thead>
+    <thead><tr><th data-t="delivery">Levering</th><th class="n" data-t="kg">Vægt, kg</th><th class="n" data-t="kmDepot">Km fra depot</th><th class="n" data-t="share">Andel</th><th class="n" data-t="vej">Vejafgift</th></tr></thead>
     <tbody id="drops"></tbody>
   </table>
   <p id="other"></p>
   <div class="notes" id="notes"></div>
 </div>
 
-<p class="notes">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på, og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere). Åben kildekode (MIT): <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</p>
+<p class="notes"><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</p>
 </main>
 <script>
 const TILES = "";
 const START = "2027-01-05"; // § 3, stk. 2: the 3.5-12 t trucks from this day
 const $ = (id) => document.getElementById(id);
-const kr = (v) => v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr.";
-const num = (v) => v.toLocaleString("da-DK", { maximumFractionDigits: 1 });
+
+// Every string shown, in Danish and English.
+const STR = {
+  da: {
+    title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog",
+    h1: "Vejafgift pr. levering for lastbiler fra 3,5 ton",
+    sub1: "Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet",
+    bill: "lovforslag L 40", reading: "3. behandling 18. december 2026",
+    sub2: "Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.",
+    truck: "Lastbilen", mass: "Tilladt totalvægt, kg", co2: "CO2-emissionsklasse", co2_1: "1 (de fleste diesellastbiler)", co2_4: "4 (lavemission)", co2_5: "5 (nulemission, fx el)",
+    date: "Dato for kørslen", perYearL: "Runder om året", round: "Runden",
+    click: "Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.",
+    stop: "Stop", nameOpt: "Navn (valgfrit)", kg: "Vægt, kg", back: "Lastbilen kører tilbage til depotet",
+    weights: "Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.",
+    calc: "Beregn", result: "Resultat", kTotal: "Vejafgift for runden", kDrop: "Pr. levering (gennemsnit)", kYear: "Pr. år",
+    delivery: "Levering", kmDepot: "Km fra depot", share: "Andel", vej: "Vejafgift",
+    foot: "Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).",
+    oss: "Åben kildekode (MIT):", depot: "Depot", drop: "Levering {n}", name: "Navn", remove: "Fjern",
+    needStops: "Klik depotet og mindst én levering ind på kortet.",
+    badMass: "Tilladt totalvægt: 3.501-60.000 kg (under 3.501 kg betales ingen vejafgift).",
+    needDate: "Angiv datoen.", badKg: "Vægt: et tal i kg over 0.",
+    someKg: "Angiv vægt for alle leveringer, eller for ingen (så vejer de lige meget).",
+    pricing: "Beregner…", failed: "Kunne ikke beregne runden.", noServer: "Kunne ikke nå serveren.", missing: "mangler",
+    kmGone: "Runden er {d} km; vejafgiften mangler: {why}",
+    kmPaid: "Runden er {d} km; afgiften er for {t} km afgiftsbelagt vej{z}.", kmZone: ", heraf {z} km i miljøzone (+50 %)",
+    kmNone: "Runden er {d} km; ingen vejafgift for denne lastbil på {date}.",
+    other: "Turen møder også andre afgifter (fx CO2-afgift på diesel, broer): {a} – ikke med ovenfor.",
+    otherGone: " Nogle af turens andre afgifter kunne ikke beregnes (se noterne).", notes: "Beregningens noter (engelsk):",
+  },
+  en: {
+    title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language",
+    h1: "Danish road toll (vejafgift) per delivery for trucks from 3.5 t",
+    sub1: "From 5 January 2027, goods trucks of 3.5-12 t pay Denmark's km-based, CO2-differentiated road toll on the tolled road network",
+    bill: "bill L 40", reading: "third reading 18 December 2026",
+    sub2: "Click your round on the map to see what it costs, per delivery and per year.",
+    truck: "The truck", mass: "Permissible maximum mass, kg", co2: "CO2 emission class", co2_1: "1 (most diesel trucks)", co2_4: "4 (low-emission)", co2_5: "5 (zero-emission, e.g. electric)",
+    date: "Date driven", perYearL: "Rounds per year", round: "The round",
+    click: "Click on the map: the first click is the depot, the next ones the deliveries in the order driven. Drag a marker to move it.",
+    stop: "Stop", nameOpt: "Name (optional)", kg: "Weight, kg", back: "The truck drives back to the depot",
+    weights: "Weight: each delivery pays its share of the round's toll by tonne-km (weight × km from the depot), as EN ISO 14083 does. Give a weight for every delivery, or for none: then they weigh the same.",
+    calc: "Calculate", result: "Result", kTotal: "Road toll for the round", kDrop: "Per delivery (average)", kYear: "Per year",
+    delivery: "Delivery", kmDepot: "Km from depot", share: "Share", vej: "Road toll",
+    foot: "The rates are the bill's (L 40 § 1, nos. 3-6) until the law is adopted. The toll is worked out as § 4 of the Danish road toll act says: the whole listed length of each tolled road segment (annex 1) the route enters (the same segment again within 24 hours with no other in between counts once), and the environmental-zone surcharge on the segments the annex puts in zones. Routes: OpenStreetMap (© OpenStreetMap contributors).",
+    oss: "Open source (MIT):", depot: "Depot", drop: "Delivery {n}", name: "Name", remove: "Remove",
+    needStops: "Click the depot and at least one delivery on the map.",
+    badMass: "Permissible maximum mass: 3,501-60,000 kg (no road toll under 3,501 kg).",
+    needDate: "Give the date.", badKg: "Weight: a number of kg over 0.",
+    someKg: "Give a weight for every delivery, or for none (then they weigh the same).",
+    pricing: "Calculating…", failed: "The round couldn't be priced.", noServer: "The server couldn't be reached.", missing: "missing",
+    kmGone: "The round is {d} km; the road toll is missing: {why}",
+    kmPaid: "The round is {d} km; the toll is for {t} km of tolled road{z}.", kmZone: ", {z} km of it in an environmental zone (+50%)",
+    kmNone: "The round is {d} km; no road toll for this truck on {date}.",
+    other: "The trip meets other charges too (e.g. CO2 tax on diesel, bridges): {a}, not included above.",
+    otherGone: " Some of the trip's other charges couldn't be priced (see the notes).", notes: "Notes on the calculation:",
+  },
+};
+let lang = "da";
+try {
+  const q = new URLSearchParams(location.search).get("lang");
+  lang = q === "en" || q === "da" ? q : (localStorage.getItem("vejafgift-lang") || ((navigator.language || "da").toLowerCase().startsWith("da") ? "da" : "en"));
+} catch { /* storage refused: Danish */ }
+if (!STR[lang]) lang = "da";
+const T = (k, v = {}) => (STR[lang][k] ?? STR.da[k]).replace(/\{(\w+)\}/g, (_, x) => v[x]);
+const loc = () => (lang === "da" ? "da-DK" : "en-GB");
+const kr = (v) => lang === "da"
+  ? v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr."
+  : "DKK " + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (v) => v.toLocaleString(loc(), { maximumFractionDigits: 1 });
+
+function translate() {
+  document.documentElement.lang = lang;
+  document.title = T("title");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t);
+  $("lang").value = lang;
+}
+$("lang").addEventListener("change", () => {
+  lang = $("lang").value;
+  try { localStorage.setItem("vejafgift-lang", lang); } catch { /* not kept */ }
+  translate();
+  drawStops();
+  if (shown) show(...shown);
+  if ($("msg").dataset.k) $("msg").textContent = T($("msg").dataset.k);
+});
+function say(k) { $("msg").dataset.k = k || ""; $("msg").textContent = k ? T(k) : ""; }
 
 // stops: [{lat, lon, name, kg}], the depot first.
 let stops = [];
-let seq = 0;
+let seq = 0, shown = null;
 
 function today() {
   const d = new Date();
@@ -119,23 +203,23 @@ function request(st, o) {
   const drops = st.slice(1);
   const kgs = drops.map((s) => Number(s.kg) || 0);
   const equal = kgs.every((k) => k === 0);
-  const loc = (s, i) => ({ lat: +s.lat.toFixed(6), lon: +s.lon.toFixed(6), name: s.name || (i === 0 ? "Depot" : "Levering " + i) });
-  const stopsOut = st.map(loc);
-  if (o.back) stopsOut.push(loc(st[0], 0));
+  const place = (s, i) => ({ lat: +s.lat.toFixed(6), lon: +s.lon.toFixed(6), name: s.name || (i === 0 ? T("depot") : T("drop", { n: i })) });
+  const stopsOut = st.map(place);
+  if (o.back) stopsOut.push(place(st[0], 0));
   return {
     stops: stopsOut,
-    shipments: drops.map((s, i) => ({ id: s.name || "Levering " + (i + 1), weight_kg: equal ? 100 : kgs[i], from: 0, to: i + 1 })),
+    shipments: drops.map((s, i) => ({ id: s.name || T("drop", { n: i + 1 }), weight_kg: equal ? 100 : kgs[i], from: 0, to: i + 1 })),
     truck: { max_mass_kg: o.mass, co2_class: o.co2, axles: 2, euro: 6 },
     date: o.date,
     currency: "DKK",
   };
 }
 
-// The round's vejafgift from the answer: DKK, its tolled and zone km,
-// and each delivery's share of it.
 // The vejafgift's parts by law (§ 5); the bridges' fares are road_toll
 // in DK too, but their own charge.
 const PARTS = ["infrastructure", "co2", "air_noise", "env_zone_surcharge"];
+// The round's vejafgift from the answer: DKK, its tolled and zone km,
+// and each delivery's share of it.
 function summary(r, nDrops) {
   let dkk = 0, km = 0, zone = 0, other = 0;
   // A vejafgift the answer couldn't price (no rates for the date): missing, not 0.
@@ -161,20 +245,20 @@ function drawStops() {
   stops.forEach((s, i) => {
     const tr = document.createElement("tr");
     const td = (el) => { const c = document.createElement("td"); if (el) c.append(el); tr.append(c); return c; };
-    td().textContent = i === 0 ? "Depot" : "Levering " + i;
+    td().textContent = i === 0 ? T("depot") : T("drop", { n: i });
     const name = document.createElement("input");
-    name.value = s.name || ""; name.setAttribute("aria-label", "Navn");
+    name.value = s.name || ""; name.setAttribute("aria-label", T("name"));
     name.addEventListener("input", () => { s.name = name.value.trim(); });
     td(name);
     const c = td(); c.className = "n";
     if (i > 0) {
       const kg = document.createElement("input");
-      kg.type = "number"; kg.min = "0"; kg.step = "1"; kg.value = s.kg || ""; kg.style.width = "90px"; kg.setAttribute("aria-label", "Vægt, kg");
+      kg.type = "number"; kg.min = "0"; kg.step = "1"; kg.value = s.kg || ""; kg.style.width = "90px"; kg.setAttribute("aria-label", T("kg"));
       kg.addEventListener("input", () => { s.kg = kg.value; });
       c.append(kg);
     }
     const rm = document.createElement("button");
-    rm.type = "button"; rm.className = "small"; rm.textContent = "Fjern";
+    rm.type = "button"; rm.className = "small"; rm.textContent = T("remove");
     rm.addEventListener("click", () => { stops.splice(i, 1); drawStops(); });
     td(rm);
     tb.append(tr);
@@ -182,7 +266,7 @@ function drawStops() {
   if (!map) return;
   markers.forEach((m) => m.remove());
   markers = stops.map((s, i) => {
-    const m = L.marker([s.lat, s.lon], { draggable: true, title: i === 0 ? "Depot" : "Levering " + i }).addTo(map);
+    const m = L.marker([s.lat, s.lon], { draggable: true, title: i === 0 ? T("depot") : T("drop", { n: i }) }).addTo(map);
     m.bindTooltip(i === 0 ? "D" : String(i), { permanent: true, direction: "top" });
     m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; });
     return m;
@@ -193,40 +277,43 @@ function addStop(lat, lon) { stops.push({ lat, lon, name: "", kg: "" }); drawSto
 
 if (typeof L !== "undefined") {
   map = L.map("map").setView([55.9, 10.8], 7);
-  if (TILES) L.tileLayer(TILES, { maxZoom: 19, attribution: "© OpenStreetMap-bidragydere" }).addTo(map);
+  if (TILES) L.tileLayer(TILES, { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   map.on("click", (e) => addStop(e.latlng.lat, e.latlng.lng));
 }
+translate();
 drawStops();
 
 function options() {
-  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked };
+  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0 };
 }
 
+// The key of what's wrong with the form ("" nothing).
 function check(st, o) {
-  if (st.length < 2) return "Klik depotet og mindst én levering ind på kortet.";
-  if (!(o.mass >= 3501 && o.mass <= 60000)) return "Tilladt totalvægt: 3.501-60.000 kg (under 3.501 kg betales ingen vejafgift).";
-  if (!/^\d{4}-\d\d-\d\d$/.test(o.date)) return "Angiv datoen.";
+  if (st.length < 2) return "needStops";
+  if (!(o.mass >= 3501 && o.mass <= 60000)) return "badMass";
+  if (!/^\d{4}-\d\d-\d\d$/.test(o.date)) return "needDate";
   const kgs = st.slice(1).map((s) => (s.kg == null ? "" : String(s.kg).trim()));
-  if (kgs.some((k) => k !== "" && !(Number(k) > 0))) return "Vægt: et tal i kg over 0.";
-  if (kgs.some((k) => k !== "") && kgs.some((k) => k === "")) return "Angiv vægt for alle leveringer, eller for ingen (så vejer de lige meget).";
+  if (kgs.some((k) => k !== "" && !(Number(k) > 0))) return "badKg";
+  if (kgs.some((k) => k !== "") && kgs.some((k) => k === "")) return "someKg";
   return "";
 }
 
 async function go() {
   const o = options();
   const bad = check(stops, o);
-  if (bad) { $("msg").textContent = bad; return; }
+  if (bad) { say(bad); return; }
   const n = ++seq, st = stops.map((s) => ({ ...s }));
-  $("msg").textContent = "Beregner…"; $("go").disabled = true;
+  say("pricing"); $("go").disabled = true;
   try {
     const resp = await fetch("v1/carbon-cost", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request(st, o)) });
     const r = await resp.json();
     if (n !== seq) return;
-    if (!resp.ok) { $("msg").textContent = r.error || "Kunne ikke beregne runden."; return; }
+    if (!resp.ok) { if (r.error) { say(""); $("msg").textContent = r.error; } else say("failed"); return; }
+    shown = [r, st, o];
     show(r, st, o);
-    $("msg").textContent = "";
+    say("");
   } catch {
-    if (n === seq) $("msg").textContent = "Kunne ikke nå serveren.";
+    if (n === seq) say("noServer");
   } finally {
     if (n === seq) $("go").disabled = false;
   }
@@ -235,33 +322,32 @@ $("go").addEventListener("click", go);
 
 function show(r, st, o) {
   const s = summary(r, st.length - 1);
-  const perYear = Number($("perYear").value) || 0;
+  const perYear = o.perYear; // as priced, not the form since
   const gone = s.missing.length > 0;
-  const amt = (v) => (gone ? "mangler" : kr(v));
+  const amt = (v) => (gone ? T("missing") : kr(v));
   $("total").textContent = amt(s.dkk);
   $("perDrop").textContent = amt(s.perDrop);
   $("year").textContent = perYear ? amt(s.dkk * perYear) : "–";
-  $("km").textContent = gone
-    ? `Runden er ${num(r.distance_km)} km; vejafgiften mangler: ${s.missing.join(" ")}`
-    : s.dkk > 0
-    ? `Runden er ${num(r.distance_km)} km; afgiften er for ${num(s.km)} km afgiftsbelagt vej${s.zone ? `, heraf ${num(s.zone)} km i miljøzone (+50 %)` : ""}.`
-    : `Runden er ${num(r.distance_km)} km; ingen vejafgift for denne lastbil på ${o.date}.`;
+  const d = num(r.distance_km);
+  $("km").textContent = gone ? T("kmGone", { d, why: s.missing.join(" ") })
+    : s.dkk > 0 ? T("kmPaid", { d, t: num(s.km), z: s.zone ? T("kmZone", { z: num(s.zone) }) : "" })
+    : T("kmNone", { d, date: o.date });
   const tb = $("drops");
   tb.replaceChildren();
-  for (const d of s.drops) {
+  for (const x of s.drops) {
     const tr = document.createElement("tr");
-    for (const [v, cls] of [[d.id, ""], [d.kg.toLocaleString("da-DK"), "n"], [num(d.km), "n"], [Math.round(d.share * 100) + " %", "n"], [amt(d.dkk), "n"]]) {
+    for (const [v, cls] of [[x.id, ""], [x.kg.toLocaleString(loc()), "n"], [num(x.km), "n"], [Math.round(x.share * 100) + " %", "n"], [amt(x.dkk), "n"]]) {
       const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; tr.append(td);
     }
     tb.append(tr);
   }
-  $("other").textContent = (s.otherEUR > 0.005 ? `Turen møder også andre afgifter (fx CO2-afgift på diesel, broer): ${kr(s.otherEUR * 7.46038)} – ikke med ovenfor.` : "")
-    + (r.complete === false && !gone ? " Nogle af turens andre afgifter kunne ikke beregnes (se noterne)." : "");
+  $("other").textContent = (s.otherEUR > 0.005 ? T("other", { a: kr(s.otherEUR * 7.46038) }) : "")
+    + (r.complete === false && !gone ? T("otherGone") : "");
   const notes = [...(r.missing || []).map((m) => m.text || m.reason), ...(r.notes || [])].filter(Boolean);
   const box = $("notes");
   box.replaceChildren();
   if (notes.length) {
-    const h = document.createElement("p"); h.textContent = "Beregningens noter (engelsk):"; box.append(h);
+    const h = document.createElement("p"); h.textContent = T("notes"); box.append(h);
     const ul = document.createElement("ul");
     for (const t of notes) { const li = document.createElement("li"); li.textContent = t; ul.append(li); }
     box.append(ul);

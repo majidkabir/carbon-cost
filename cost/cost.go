@@ -792,7 +792,7 @@ func (c Calculator) priceRoute(res sootcase.Result, req *Request, date time.Time
 			}
 		}
 		if c.Roads != nil {
-			req.roadKm = RoadKm(c.Roads, runs)
+			req.roadKm = RoadKmAt(c.Roads, runs, func(pos float64) float64 { return elapsedH(*req, pos) })
 			req.roadOSM, req.roadLeftOut, req.roadNetwork = map[string]string{}, map[string][]string{}, map[string]string{}
 			for cc := range req.roadKm {
 				req.roadOSM[cc] = c.Roads.Extract(cc)
@@ -2321,6 +2321,21 @@ func passage(req Request, date time.Time, pos float64, country string) (time.Tim
 		}
 	}
 	return start.Add(time.Duration(hours * float64(time.Hour))).In(here).Truncate(time.Minute), true
+}
+
+// elapsedH is the hours from the start until the trip is pos km along,
+// as passage times them (avg_speed_kmh, and the rests with driver_rest;
+// the waits for driving bans aren't known yet where road km are counted).
+func elapsedH(req Request, pos float64) float64 {
+	v := req.AvgSpeedKmh
+	if v <= 0 {
+		v = DefaultAvgSpeedKmh
+	}
+	h := pos / v
+	if req.DriverRest {
+		h = withRest(h)
+	}
+	return h
 }
 
 // withRest turns hours of driving into hours elapsed for one driver under

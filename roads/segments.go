@@ -43,6 +43,9 @@ type SegKm struct {
 type segPiece struct {
 	a, b pt
 	id   int32
+	// dir: the segment counts only driven from a to b (one of two listed
+	// between the same ends, one per direction).
+	dir bool
 }
 
 type segGrid struct {
@@ -51,9 +54,9 @@ type segGrid struct {
 	zone  []bool
 }
 
-func newSegGrid(lines [][]int32, of []int, m []float64, zone []int) (*segGrid, error) {
-	if len(lines) != len(of) || len(zone) != len(m) {
-		return nil, fmt.Errorf("toll segments: %d lines, %d seg_of, %d seg_m, %d seg_zone", len(lines), len(of), len(m), len(zone))
+func newSegGrid(lines [][]int32, of, dir []int, m []float64, zone []int) (*segGrid, error) {
+	if len(lines) != len(of) || len(zone) != len(m) || (dir != nil && len(dir) != len(lines)) {
+		return nil, fmt.Errorf("toll segments: %d lines, %d seg_of, %d seg_dir, %d seg_m, %d seg_zone", len(lines), len(of), len(dir), len(m), len(zone))
 	}
 	g := &segGrid{cells: map[[2]int32][]segPiece{}, m: m, zone: make([]bool, len(m))}
 	for i, z := range zone {
@@ -64,7 +67,7 @@ func newSegGrid(lines [][]int32, of []int, m []float64, zone []int) (*segGrid, e
 			return nil, fmt.Errorf("toll segments: line %d of segment %d", j, of[j])
 		}
 		for i := 0; i+3 < len(l); i += 2 {
-			s := segPiece{a: pt{l[i], l[i+1]}, b: pt{l[i+2], l[i+3]}, id: int32(of[j])}
+			s := segPiece{a: pt{l[i], l[i+1]}, b: pt{l[i+2], l[i+3]}, id: int32(of[j]), dir: dir != nil && dir[j] == 1}
 			a, b := s.a.deg(), s.b.deg()
 			k1, k2 := key(math.Min(a[0], b[0]), math.Min(a[1], b[1])), key(math.Max(a[0], b[0]), math.Max(a[1], b[1]))
 			for x := k1[0]; x <= k2[0]; x++ {
@@ -84,8 +87,9 @@ func (ix *Index) Segmented(country string) bool {
 }
 
 // along is the segment the step p->q runs along: the nearest whose line
-// is within SegMatchM of both ends, parallel to the step and beside its
-// middle (not beyond the line's ends); -1 none.
+// is within SegMatchM of both ends, parallel to the step (the same way
+// for a line that counts one way only) and beside its middle (not beyond
+// the line's ends); -1 none.
 func (g *segGrid) along(p, q [2]float64) int32 {
 	mid := [2]float64{(p[0] + q[0]) / 2, (p[1] + q[1]) / 2}
 	k := key(mid[0], mid[1])
@@ -103,8 +107,12 @@ func (g *segGrid) along(p, q [2]float64) int32 {
 				}
 				lx, ly := (b[0]-a[0])*cos, b[1]-a[1]
 				ll := math.Hypot(lx, ly)
-				if sl > 0 && ll > 0 && math.Abs((sx*lx+sy*ly)/(sl*ll)) < parallel {
-					continue
+				if sl > 0 && ll > 0 {
+					c := (sx*lx + sy*ly) / (sl * ll)
+					// Across it, or against a line that counts one way only.
+					if math.Abs(c) < parallel || (s.dir && c < 0) {
+						continue
+					}
 				}
 				// Beyond the line's ends: up to the segment or past it,
 				// not on it.
@@ -125,28 +133,50 @@ func (g *segGrid) along(p, q [2]float64) int32 {
 // Segments gives the toll segments a country's stretches of route enter
 // (each stretch consecutive [lon, lat] points, in the order driven). A
 // segment is entered where the route runs along it without a break for
-// enterM (half of it if shorter); entered again with no other segment entered in
-// between, it counts once (§ 4 stk. 5), across stretches too.
+// enterM (half of it if shorter); entered again with no other segment
+// entered in between, it counts once (§ 4 stk. 5), across stretches too.
 func (ix *Index) Segments(country string, parts [][][2]float64) (SegKm, bool) {
+	return ix.SegmentsTimed(country, parts, nil)
+}
+
+// SegmentsTimed is Segments with the hours elapsed at each point
+// (hours(part, f): f the share of the stretch's km driven), so that a
+// segment entered again 24 hours or more after it last counted counts
+// again (§ 4 stk. 5: once only "inden for 24 timer"). hours nil: never.
+func (ix *Index) SegmentsTimed(country string, parts [][][2]float64, hours func(part int, f float64) float64) (SegKm, bool) {
 	var k SegKm
 	if !ix.Segmented(country) {
 		return k, false
 	}
 	g := ix.segs[strings.ToUpper(country)]
-	last := int32(-1) // the segment last entered
+	last, lastH := int32(-1), 0.0 // the segment last entered, and when it counted
 	run, runM := int32(-1), 0.0
-	enter := func(id int32) {
-		if id == last {
+	enter := func(id int32, h float64) {
+		if id == last && (hours == nil || h-lastH < 24) {
 			return
 		}
-		last = id
+		last, lastH = id, h
 		k.Entered++
 		k.Tolled += g.m[id] / 1000
 		if g.zone[id] {
 			k.Zone += g.m[id] / 1000
 		}
 	}
-	for _, pts := range parts {
+	for pi, pts := range parts {
+		// The km along the stretch at each point, for the hours.
+		cum := make([]float64, len(pts))
+		for i := 1; i < len(pts); i++ {
+			cum[i] = cum[i-1] + haversine(pts[i-1], pts[i])
+		}
+		at := func(km float64) float64 {
+			if hours == nil {
+				return 0
+			}
+			if total := cum[len(cum)-1]; total > 0 {
+				return hours(pi, km/total)
+			}
+			return hours(pi, 0)
+		}
 		for i := 1; i < len(pts); i++ {
 			a, b := pts[i-1], pts[i]
 			d := haversine(a, b) * 1000
@@ -169,7 +199,7 @@ func (ix *Index) Segments(country string, parts [][][2]float64) (SegKm, bool) {
 				}
 				runM += step
 				if runM >= math.Min(enterM, g.m[id]/2) {
-					enter(id)
+					enter(id, at(cum[i-1]+t1*(cum[i]-cum[i-1])))
 				}
 			}
 		}

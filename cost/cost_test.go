@@ -4891,3 +4891,31 @@ func TestDenmarkSmallTrucks2027(t *testing.T) {
 		}
 	}
 }
+
+// § 4 stk. 5 by the trip's timing: segment A, 1,500 km (a ferry, no
+// segments) and A again is 21 hours at 70 km/h: once; 1,800 km is 26
+// hours: twice; 1,000 km with the driver's rests (Reg. 561/2006) is 27
+// hours: twice.
+func TestDenmarkSegmentAgainAfter24Hours(t *testing.T) {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	w.Write([]byte(`{"country":"DK","mw":[],"nat":[],"segs":[[1200000,5570000,1201000,5570000]],"seg_of":[0],"seg_m":[630],"seg_zone":[0]}`))
+	w.Close()
+	rx, err := roads.FromFS(fstest.MapFS{"data/dk.json.gz": {Data: b.Bytes()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	along := Run{Kind: "road", Country: "DK", Km: 0.5, Points: [][2]float64{{12.001, 55.7}, {12.008, 55.7}}}
+	for _, c := range []struct {
+		km   float64
+		rest bool
+		want float64
+	}{{1500, false, 0.63}, {1800, false, 1.26}, {1000, true, 1.26}} {
+		runs := []Run{along, {Kind: "ferry", Km: c.km}, along}
+		req := Request{DriverRest: c.rest}
+		k := RoadKmAt(rx, runs, func(pos float64) float64 { return elapsedH(req, pos) })["DK"]
+		if math.Abs(k.National-c.want) > 1e-9 {
+			t.Errorf("%v km between (rests %v): %v tolled km, want %v", c.km, c.rest, k.National, c.want)
+		}
+	}
+}

@@ -192,16 +192,29 @@ func Spans(runs []Run) map[string][][2]float64 {
 // RoadKm sums each country's road runs by road class, for the countries
 // rx has ways for.
 func RoadKm(rx *roads.Index, runs []Run) map[string]roads.Km {
+	return RoadKmAt(rx, runs, nil)
+}
+
+// RoadKmAt is RoadKm with the hours elapsed when the trip is pos km along
+// its runs, for tolls that count a segment entered again only after 24
+// hours (Denmark); hours nil: never again.
+func RoadKmAt(rx *roads.Index, runs []Run, hours func(pos float64) float64) map[string]roads.Km {
 	out := map[string]roads.Km{}
 	// Countries whose toll charges its law's segments (Denmark): all
-	// their stretches at once, in order (an entry counts once across them).
+	// their stretches at once, in order (an entry counts once across them),
+	// with where each starts along the runs and its km.
 	segs := map[string][][][2]float64{}
+	spans := map[string][][2]float64{}
+	pos := 0.0
 	for _, r := range runs {
+		start := pos
+		pos += r.Km
 		if r.Kind != "road" || !rx.Has(r.Country) {
 			continue
 		}
 		if rx.Segmented(r.Country) {
 			segs[r.Country] = append(segs[r.Country], r.Points)
+			spans[r.Country] = append(spans[r.Country], [2]float64{start, r.Km})
 			continue
 		}
 		if k, ok := rx.Classify(r.Country, r.Points); ok {
@@ -224,7 +237,12 @@ func RoadKm(rx *roads.Index, runs []Run) map[string]roads.Km {
 		}
 	}
 	for cc, parts := range segs {
-		if s, ok := rx.Segments(cc, parts); ok && s.Route > 0 {
+		var at func(part int, f float64) float64
+		if hours != nil {
+			sp := spans[cc]
+			at = func(part int, f float64) float64 { return hours(sp[part][0] + f*sp[part][1]) }
+		}
+		if s, ok := rx.SegmentsTimed(cc, parts, at); ok && s.Route > 0 {
 			out[cc] = roads.Km{National: s.Tolled, Local: math.Max(0, s.Route-s.Tolled), Segments: true, Zone: s.Zone, Entered: s.Entered}
 		}
 	}

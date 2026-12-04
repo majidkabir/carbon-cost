@@ -190,6 +190,52 @@
     ],
     "type": "object"
    },
+   "DkaddrAddress": {
+    "additionalProperties": false,
+    "description": "Address is a DAR house number (husnummer): its id and its text.",
+    "properties": {
+     "id": {
+      "description": "ID is the DAR husnummer id (a UUID).",
+      "type": "string"
+     },
+     "text": {
+      "description": "Text is the address as DAR writes it, e.g. \"Vestergade 1, 1456 København K\".",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "text"
+    ],
+    "type": "object"
+   },
+   "DkaddrPlace": {
+    "additionalProperties": false,
+    "description": "Place is an address with its access point in WGS 84.",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "lat": {
+      "description": "Lat and Lon are the address's access point (adgangspunkt), WGS 84.",
+      "type": "number"
+     },
+     "lon": {
+      "description": "Lat and Lon are the address's access point (adgangspunkt), WGS 84.",
+      "type": "number"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "lat",
+     "lon",
+     "text"
+    ],
+    "type": "object"
+   },
    "ElectricityCost": {
     "additionalProperties": false,
     "description": "ElectricityCost is an electric truck's energy for the trip at the price given, without VAT.",
@@ -1985,6 +2031,105 @@
      }
     },
     "summary": "Add up priced CSVs by customer, month or any column"
+   }
+  },
+  "/v1/dk/addresses": {
+   "get": {
+    "operationId": "dkAddresses",
+    "parameters": [
+     {
+      "description": "The address or its start, e.g. Vestergade 1 København.",
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 73,
+       "minLength": 3,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "addresses": {
+           "items": {
+            "$ref": "#/components/schemas/DkaddrAddress"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Up to 8 addresses, best first; none for fewer than 3 or more than 73 characters."
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Adressevælger failed."
+     }
+    },
+    "summary": "Find a Danish address (the Danish Address Register, through Klimadatastyrelsen's Adressevælger)"
+   }
+  },
+  "/v1/dk/addresses/{id}": {
+   "get": {
+    "operationId": "dkAddress",
+    "parameters": [
+     {
+      "description": "The DAR husnummer id from /v1/dk/addresses.",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DkaddrPlace"
+        }
+       }
+      },
+      "description": "The address and its position."
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The id isn't a DAR id."
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Adressevælger failed, or has no position for the address."
+     }
+    },
+    "summary": "A Danish address's position: its access point (adgangspunkt) in WGS 84"
    }
   },
   "/v1/places": {

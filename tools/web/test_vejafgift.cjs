@@ -127,6 +127,56 @@ const ANSWER = {
     $("mass").value = "7500"; $("go").click(); await tick();
     check($("msg").textContent === "truck: bad" && $("out").hidden, "server error shown: " + $("msg").textContent);
   }
+  // Stops by address: the list from v1/dk/addresses, a pick placed at its
+  // position from v1/dk/addresses/{id}, named by its text; a stale list
+  // (typed on since) isn't shown; nothing found is said.
+  {
+    const ADDR = { addresses: [{ id: "0a3f507b-24a4-32b8-e044-0003ba298018", text: "Vestergade 1, 1456 København K" }, { id: "0a3f5089-e3c7-32b8-e044-0003ba298018", text: "Vestergade 1, 5000 Odense C" }] };
+    const { w, sent } = page((url) => {
+      if (url.startsWith("v1/dk/addresses?q=Vesterg")) return { json: url.includes("Vestergade%201") ? ADDR : { addresses: [] } };
+      if (url === "v1/dk/addresses/0a3f5089-e3c7-32b8-e044-0003ba298018") return { json: { id: "0a3f5089-e3c7-32b8-e044-0003ba298018", text: "Vestergade 1, 5000 Odense C", lat: 55.395745, lon: 10.384152 } };
+      if (url.startsWith("v1/dk/addresses?q=Nowhere")) return { json: { addresses: [] } };
+      return { json: ANSWER };
+    });
+    const $ = (id) => w.document.getElementById(id);
+    const type = async (v) => { $("addr").value = v; $("addr").dispatchEvent(new w.Event("input")); await new Promise((r) => setTimeout(r, 320)); };
+    await type("Vestergade 1");
+    const opts = [...$("addrlist").querySelectorAll("li")].map((li) => li.textContent);
+    check(!$("addrlist").hidden && opts.length === 2 && opts[1] === "Vestergade 1, 5000 Odense C", "address list: " + JSON.stringify(opts));
+    // Down to the second, Enter.
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown" }));
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+    await tick();
+    const st = w.eval("stops");
+    check(st.length === 1 && st[0].lat === 55.395745 && st[0].name === "Vestergade 1, 5000 Odense C" && $("addr").value === "" && $("addrlist").hidden, "picked: " + JSON.stringify(st));
+    check($("stops").querySelector("input").value === "Vestergade 1, 5000 Odense C", "the stop named by its address");
+    await type("Nowhere 99");
+    check($("addrlist").hidden && $("msg").textContent === "Ingen adresse fundet.", "nothing found: " + $("msg").textContent);
+    // Typed on while a search is out: its late list isn't shown.
+    let release;
+    const orig = w.fetch;
+    w.fetch = async (u, o) => { if (String(u).includes("Vestergade%201")) await new Promise((r) => { release = r; }); return orig(u, o); };
+    $("addr").value = "Vestergade 1"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320)); // the search is sent, unanswered
+    $("addr").value = "Ve"; $("addr").dispatchEvent(new w.Event("input"));
+    release(); await tick();
+    check($("addrlist").hidden && $("addr").value === "Ve", "a late list not shown");
+    // A pick while a newer search waits for its debounce: the pick stands,
+    // no list opens after it, and text typed after the pick is kept.
+    w.fetch = orig;
+    await type("Vestergade 1");
+    $("addr").value = "Vestergade 10"; $("addr").dispatchEvent(new w.Event("input"));
+    $("addrlist").querySelectorAll("li")[1].dispatchEvent(new w.Event("pointerdown"));
+    $("addr").value = "Vestergade 10x";
+    await new Promise((r) => setTimeout(r, 320));
+    const st2 = w.eval("stops");
+    check(st2.length === 2 && st2[1].name === "Vestergade 1, 5000 Odense C" && $("addrlist").hidden && $("addr").value === "Vestergade 10x", "pick with a search pending: " + st2.length + " " + $("addr").value);
+    w.eval("stops.splice(1)"); w.eval("drawStops()");
+    w.eval("addStop(55.68, 12.57)");
+    $("go").click(); await tick();
+    const b = sent.find((x) => x.url === "v1/carbon-cost").body;
+    check(b.stops[0].name === "Vestergade 1, 5000 Odense C" && b.stops[0].lat === 55.395745, "depot by address in the request: " + JSON.stringify(b.stops[0]));
+  }
   // While a round is priced, Beregn waits (one answer at a time).
   {
     const { w, sent } = page(() => ({ json: ANSWER }));
@@ -158,7 +208,7 @@ const ANSWER = {
     check(p2.w.document.getElementById("go").textContent === "Calculate", "a browser in English gets English");
     const p3 = page(() => ({ json: ANSWER }), "http://localhost/vejafgift");
     p3.w.document.getElementById("go").click(); await tick();
-    check(p3.w.document.getElementById("msg").textContent === "Click the depot and at least one delivery on the map.", "English message: " + p3.w.document.getElementById("msg").textContent);
+    check(p3.w.document.getElementById("msg").textContent === "Give the depot and at least one delivery (an address or a click on the map).", "English message: " + p3.w.document.getElementById("msg").textContent);
   }
   // On the site's header (the server puts Sootcase's in): the picker sits
   // in its tools and the header is relabelled in the page's language.

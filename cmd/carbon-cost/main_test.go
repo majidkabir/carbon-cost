@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/majidkabir/carbon-cost/cost"
+	"github.com/majidkabir/carbon-cost/dkaddr"
 	"github.com/majidkabir/carbon-cost/sootcase"
 )
 
@@ -180,5 +182,54 @@ func TestVejafgiftPage(t *testing.T) {
 		if strings.Contains(b, "<!--top") || strings.Contains(b, "<!--theme-->") {
 			t.Errorf("GET %s: a placeholder left", path)
 		}
+	}
+}
+
+// GET /v1/dk/addresses and /v1/dk/addresses/{id} answer from Adressevælger
+// (here a stand-in with its replies' shape): addresses, then one's
+// position in WGS 84; too short a text gives none without asking; an id
+// that isn't DAR's is a 400; Adressevælger failing is a 502.
+func TestDKAddresses(t *testing.T) {
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		switch {
+		case r.URL.Path == "/husnumre/soeg":
+			w.Write([]byte(`{"status":"ok","fund":[{"type":"husnummer","id":"0a3f507b-24a4-32b8-e044-0003ba298018","titel":"Vestergade 1, 1456 København K"}]}`))
+		case r.URL.Path == "/husnumre/0a3f507b-24a4-32b8-e044-0003ba298018":
+			w.Write([]byte(`{"status":"ok","husnummer":{"adgangsadressebetegnelse":"Vestergade 1, 1456 København K","adgangspunkt":{"geometri":{"type":"Point","crs":{"properties":{"name":"EPSG:25832"}},"coordinates":[724533.07,6176026.84]}}}}`))
+		default:
+			w.WriteHeader(500)
+		}
+	}))
+	defer srv.Close()
+	old := addresses
+	addresses = &dkaddr.Client{Base: srv.URL}
+	defer func() { addresses = old }()
+	c, err := calculator(&sootcase.Client{BaseURL: "http://127.0.0.1:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := Handler(c, "none")
+	get := func(path string) (int, string) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		return rec.Code, rec.Body.String()
+	}
+	if code, b := get("/v1/dk/addresses?q=" + url.QueryEscape("Vestergade 1")); code != 200 || !strings.Contains(b, `"text":"Vestergade 1, 1456 København K"`) {
+		t.Errorf("search: %d %s", code, b)
+	}
+	if code, b := get("/v1/dk/addresses/0a3f507b-24a4-32b8-e044-0003ba298018"); code != 200 || !strings.Contains(b, `"lat":55.678015`) || !strings.Contains(b, `"lon":12.571357`) {
+		t.Errorf("resolve: %d %s", code, b)
+	}
+	n := asked
+	if code, b := get("/v1/dk/addresses?q=ab"); code != 200 || !strings.Contains(b, `"addresses":[]`) || asked != n {
+		t.Errorf("short: %d %s", code, b)
+	}
+	if code, _ := get("/v1/dk/addresses/not-an-id"); code != 400 {
+		t.Errorf("bad id: %d", code)
+	}
+	if code, _ := get("/v1/dk/addresses/0a3f5082-5bc1-32b8-e044-0003ba298018"); code != 502 {
+		t.Errorf("failing: %d", code)
 	}
 }

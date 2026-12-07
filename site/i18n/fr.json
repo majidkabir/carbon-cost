@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 du carburant",
  "nav.tolls": "Péages poids lourds",
  "nav.countries": "Péages poids lourds par pays :",
+ "nav.skip": "Aller au contenu",
  "cta.price": "Calculer votre trajet",
  "cta.trip": "Calculer votre trajet : {from} – {to}",
  "foot.text": "Tarifs issus des lois et des barèmes officiels, établis et vérifiés par des workflows reproductibles sous forme de tables tarifaires ORCT et mis à jour quand les lois changent ; page à jour au {date}. Pas un conseil juridique : la loi et les conditions du percepteur du péage déterminent ce qui est dû.",

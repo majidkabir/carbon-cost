@@ -60,6 +60,8 @@ LINES = {
                       "ports": {"Hou": ("terminal", "Samsø - Hou"), "Sælvig": ("terminal", "Hou")},
                       "routes": {"Hou–Sælvig": [("Hou", "Sælvig")]}},
     "aeroefaergerne": {"op": "Ærøfærgerne", "src": "dk-aeroe-freight", "url": "https://www.aeroe-ferry.dk/da/priser",
+                       # the next period's prices, on a page of their own before they're in force
+                       "next": [("dk-aeroe-freight-2027", "https://www.aeroe-ferry.dk/da/priser/billetpriser-pr-5-januar-2027-4-januar-2028")],
                        "ports": {"Svendborg": ("terminal", "Svendborg-Ærøskøbing"), "Ærøskøbing": ("end", "Svendborg - Ærøskøbing", "Svendborg"),
                                  "Søby": ("terminal", "Søby Havn"), "Faaborg": ("end", "Søby - Faaborg", "Søby"), "Fynshav": ("terminal", "Fynshav")},
                        "routes": {"Svendborg–Ærøskøbing": [("Svendborg", "Ærøskøbing")], "Faaborg–Søby": [("Faaborg", "Søby")],
@@ -213,7 +215,7 @@ def group_name(lo, hi):
     return f"up to {hi} m" if lo == 0 else f"{lo}-{hi} m"
 
 
-def build(line, cfg, b, valid_from, valid_to, law, osm, lines, permit, out):
+def build(line, cfg, b, valid_from, valid_to, law, osm, lines, permit, out, url=None):
     pos = port_places(osm, lines, cfg["ports"])
     missing = [p for p in cfg["ports"] if p not in pos]
     if missing:
@@ -225,7 +227,7 @@ def build(line, cfg, b, valid_from, valid_to, law, osm, lines, permit, out):
         prices = {f"{a}|{c}": {group_name(lo, hi): p for lo, hi, p in b} for _, a, c in pairs}
         systems.append({"name": f"{cfg['op']}: {' / '.join(rs)}", "law": f"{cfg['op']}'s freight prices: {' / '.join(rs)}", "groups": groups,
                         "stations": [{"name": n, "points": pts} for n, pts in sorted(stations.items())], "station_match_km": MATCH_KM, "prices": prices})
-    sources = [{"title": f"{cfg['op']}: freight prices", "url": cfg["url"]}]
+    sources = [{"title": f"{cfg['op']}: freight prices", "url": url or cfg["url"]}]
     if "contract" in cfg:
         sources.append({"title": cfg["contract"][0], "url": cfg["contract"][1]})
     sources.append({"title": "OpenStreetMap (Overpass API): Denmark's ferry lines and terminals", "url": "https://www.openstreetmap.org/"})
@@ -272,12 +274,20 @@ def main(fetched, out):
                    + f"; taken without the VAT: DKK {band_text(b)}. The page gives no date: valid_from is the day it was first read.")
             build(line, cfg, b, START, None, law, osm, lines, permit, out)
         elif line == "aeroefaergerne":
-            (vf, vt), b, items = aeroefaergerne(page)
-            law = (f"Ærøfærgerne's prices from {vf} to {vt} per single trip for a truck with driver on {routes}: "
-                   + "; ".join(f"{'per metre over 19 m' if k == 'over 19' else k.replace('indtil', 'up to') + ' m'} DKK {p:.2f} including VAT of {v:.2f}"
-                               for k, p, v in items)
-                   + f"; taken without the VAT, each started metre over 19 m added: DKK {band_text(b)}. Each crossing is priced on its own.")
-            build(line, cfg, b, vf, vt, law, osm, lines, permit, out)
+            # The prices in force (the main page), and the next period's on its own page when fetched.
+            pages = [(page, cfg["url"])]
+            for src, url in cfg.get("next", []):
+                try:
+                    pages.append((text(os.path.join(fetched, src + ".html")), url))
+                except OSError:
+                    print(f"{cfg['op']}: {src} wasn't fetched")
+            for pg, url in pages:
+                (vf, vt), b, items = aeroefaergerne(pg)
+                law = (f"Ærøfærgerne's prices from {vf} to {vt} per single trip for a truck with driver on {routes}: "
+                       + "; ".join(f"{'per metre over 19 m' if k == 'over 19' else k.replace('indtil', 'up to') + ' m'} DKK {p:.2f} including VAT of {v:.2f}"
+                                   for k, p, v in items)
+                       + f"; taken without the VAT, each started metre over 19 m added: DKK {band_text(b)}. Each crossing is priced on its own.")
+                build(line, cfg, b, vf, vt, law, osm, lines, permit, out, url)
         elif line == "aeroexpressen":
             y, items, sur = aeroexpressen(page)
             periods = [(f"{y}-01-01", f"{y}-12-31", 0.0)]

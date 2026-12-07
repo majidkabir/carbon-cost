@@ -76,6 +76,11 @@ func TestRoutes(t *testing.T) {
 	if r, err = c.Calculate(context.Background(), req); err != nil || r.DistanceKm != 150 || !r.Routes[1].Chosen || r.Routes[0].Chosen {
 		t.Fatalf("alt1: %v %v %+v", err, r.DistanceKm, r.Routes)
 	}
+	// Its one cargo's tonne-km and emissions are on its own route, the
+	// primary, as a trip's shipments' are.
+	if s := r.Shipments[0]; s.DistanceKm != 100 || r.WTWKg != 200 {
+		t.Errorf("alt1: the cargo's distance %v, WTW %v; want the primary's 100 km, 200 kg", s.DistanceKm, r.WTWKg)
+	}
 	req = base
 	req.Route = "cheapest"
 	if r, err = c.Calculate(context.Background(), req); err != nil || r.DistanceKm != 100 || !r.Routes[0].Chosen || !strings.Contains(queries[len(queries)-1], "alternatives=3") {
@@ -176,5 +181,24 @@ func TestTruckRestrictions(t *testing.T) {
 		if err := check(Request{CargoKg: 1, Truck: bad}); err == nil {
 			t.Errorf("%+v: want an error", bad)
 		}
+	}
+}
+
+// With the running costs given and a diesel price missing on a route,
+// routes compare by their charges and running costs, without the diesel
+// (part of it priced on one, none on another, would be counted as free).
+func TestRouteCostWithoutDiesel(t *testing.T) {
+	// Charges 100, its diesel priced but for the litres in a country with
+	// no price (with fuel 150), driver and vehicle 100.
+	a := RouteOption{TotalEUR: 100, WithFuelEUR: 150, TripCostEUR: 250, runningEUR: 100}
+	b := RouteOption{TotalEUR: 120, WithFuelEUR: 300, TripCostEUR: 400, runningEUR: 100}
+	if got := routeCost(a, false); got != 200 {
+		t.Errorf("a without diesel: %v, want 200", got)
+	}
+	if got := routeCost(b, true); got != 400 {
+		t.Errorf("b with diesel: %v, want 400", got)
+	}
+	if got := routeCost(RouteOption{TotalEUR: 100, WithFuelEUR: 150}, false); got != 100 {
+		t.Errorf("no running costs, no diesel: %v, want 100", got)
 	}
 }

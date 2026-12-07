@@ -150,6 +150,7 @@ PORTS = {
     "Oslo": ("NO", ["Oslo"], (59.91, 10.75)), "Sandefjord": ("NO", ["Sandefjord"], (59.13, 10.22)),
     "Strömstad": ("SE", ["Strömstad", "Strømstad"], (58.94, 11.17)), "Turku": ("FI", ["Turku", "Åbo"], (60.45, 22.27)), "Vuosaari": ("FI", ["Vuosaari"], (60.21, 25.19)), "Ghent": ("BE", ["Gent", "Ghent"], (51.05, 3.72)),
     "Brevik": ("NO", ["Brevik"], (59.05, 9.70)), "Fredrikstad": ("NO", ["Fredrikstad"], (59.22, 10.93)),
+    "Drammen": ("NO", ["Drammen"], (59.74, 10.21)),
     "Cuxhaven": ("DE", ["Cuxhaven"], (53.87, 8.70)), "Visby": ("SE", ["Visby"], (57.64, 18.29)),
     "Oskarshamn": ("SE", ["Oskarshamn"], (57.26, 16.45)),
     # Island ports under the derogation (ISLANDS) and the ports across from them
@@ -537,6 +538,19 @@ def finnlines(pages, schedule):
             sys.exit(f"ferry ships: {name}: no ferries named for {page_text(h1[0])}")
         out.append((ports, ships, page_text(h1[0]), path))
     return out
+
+
+# The names OpenStreetMap's lines give an operator whose own pages name it
+# otherwise.
+OSM_NAMES = {"Det Forenede Dampskibs-Selskab A/S": "DFDS"}
+
+
+def osm_operators(tag):
+    """The lines an OpenStreetMap operator tag names: "A; B", "A / B" or
+    "A, B" (a comma within parentheses, or the "/" of "A/S", doesn't part
+    them)."""
+    ops = [o.strip() for o in re.split(r";|\s/\s|,(?![^()]*\))", tag)]
+    return [OSM_NAMES.get(o, o) for o in ops if o]
 
 
 def fold(s):
@@ -1050,7 +1064,7 @@ def main(fetched, out):
         COUNTRY.update({p: PORTS[p][0] for p in (a, b)})
         ex = [{"from": FROM, "until": UNTIL, "law": f"{DECISION[0]} ({ISLANDS[p][0].title()}: {ISLANDS[p][1]}, {ISLANDS[p][2]})", "url": DECISION[1]}
               for p in (a, b) if p in ISLANDS][:1]
-        ops = sorted({w["tags"]["operator"] for w in trucks or ways if w["tags"].get("operator")})
+        ops = sorted({o for w in trucks or ways for o in osm_operators(w["tags"].get("operator", ""))})
         cid = "-".join(re.sub(r"[^a-z0-9]+", "-", ascii(p)).strip("-") for p in (a, b))
         c = crossing(cid, (a, b), pos, "; ".join(ops), set(), {
             "title": "OpenStreetMap: " + "; ".join(sorted({w["tags"]["name"] for w in trucks or ways})) + " (its ships not named)",
@@ -1081,7 +1095,7 @@ def main(fetched, out):
         COUNTRY.update({p: PORTS[p][0] for p in (a, b)})
         ex = [{"from": FROM, "until": UNTIL, "law": f"{DECISION[0]} (Greece: {ISLANDS[p][1]}, {ISLANDS[p][2]})", "url": DECISION[1]}
               for p in (b, a) if p in ISLANDS][:1]
-        ops = sorted({w["tags"]["operator"] for w in trucks or ways if w["tags"].get("operator")})
+        ops = sorted({o for w in trucks or ways for o in osm_operators(w["tags"].get("operator", ""))})
         cid = "-".join(re.sub(r"[^a-z0-9]+", "-", ascii(p)).strip("-") for p in (a, b))
         c = crossing(cid, (a, b), pos, "; ".join(ops), set(), {
             "title": "OpenStreetMap: " + "; ".join(sorted({w["tags"]["name"] for w in trucks or ways})) + " (its ships not named)",
@@ -1105,18 +1119,21 @@ def main(fetched, out):
         if key in have:
             # An operator's page named this crossing's ships: say which other
             # operators OpenStreetMap's lines name, whose ships aren't in it.
-            ops = sorted({o.strip() for w in ways for o in re.split(r"[;/,]", w["tags"].get("operator", "")) if o.strip()})
+            ops = sorted({o for w in ways for o in osm_operators(w["tags"].get("operator", ""))})
             same = lambda x: re.sub(r"\s*&\s*", "&", fold(x))
             others = [o for o in ops if not any(same(x) in same(o) or same(o) in same(x) for x in re.split(r";\s*", have[key]["operator"]))]
             if others and "also name" not in have[key]["source"]["title"]:
                 have[key]["source"]["title"] += f"; OpenStreetMap's lines also name {', '.join(others)}, whose ships aren't in it"
+                # Lines that sail it too: carbon-cost prices its EU ETS on
+                # the ships' emissions, not one line's surcharge.
+                have[key]["other_lines"] = others
             continue
         a, b = sorted(key, key=lambda p: (PORTS[p][0] in EEA, p))
         pos = osm_place(gosm, a, b, "")
         if not pos:
             continue
         COUNTRY.update({p: PORTS[p][0] for p in (a, b)})
-        ops = sorted({w["tags"]["operator"] for w in ways if w["tags"].get("operator")})
+        ops = sorted({o for w in ways for o in osm_operators(w["tags"].get("operator", ""))})
         cid = "-".join(re.sub(r"[^a-z0-9]+", "-", ascii(p)).strip("-") for p in (a, b))
         c = crossing(cid, (a, b), pos, "; ".join(ops), set(), {
             "title": "OpenStreetMap: " + "; ".join(sorted({w["tags"]["name"] for w in ways})) + " (its ships not named; the ports' countries)",

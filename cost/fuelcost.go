@@ -9,13 +9,15 @@ import (
 
 	"github.com/majidkabir/carbon-cost/fuel"
 	"github.com/majidkabir/carbon-cost/rates"
+	"github.com/majidkabir/carbon-cost/tariffs"
 )
 
 // FuelCost is the trip's road diesel at a price: the truck's running
 // cost, not a charge.
 type FuelCost struct {
 	// EUR is the litres priced, at their prices, without VAT.
-	EUR    float64 `json:"eur"`
+	EUR float64 `json:"eur"`
+	// Litres is the trip's diesel (Trip.FuelL).
 	Litres float64 `json:"litres"`
 	// ByCountry is where the litres are bought (fuel_purchases,
 	// fuel_country, or along the route by road km) and their price.
@@ -24,8 +26,10 @@ type FuelCost struct {
 	// litres priced: the diesel price already holds them, so
 	// with_fuel_eur leaves them out of the charges.
 	InPriceEUR float64 `json:"in_price_eur"`
-	// Complete is false when some litres have no price (bought outside
-	// the EU without a price given); Unpriced lists those countries.
+	// Complete is false when some litres have no price (bought where
+	// neither the Weekly Oil Bulletin, from 2024, nor the national
+	// statistics read, GB, NO and CH, give one, and no price given);
+	// Unpriced lists those countries.
 	Complete bool     `json:"complete"`
 	Unpriced []string `json:"unpriced,omitempty"`
 	// RefundEUR is the hauliers' partial refunds of the excise on the
@@ -36,12 +40,16 @@ type FuelCost struct {
 
 // FuelBought is the litres bought in one country and their price.
 type FuelBought struct {
+	// Country is where the litres are bought, and Litres how many.
 	Country string  `json:"country"`
 	Litres  float64 `json:"litres"`
+	// EURPerL is their price per litre without VAT (before any refund),
+	// and EUR the litres' cost, less the refund; none where there is no
+	// price.
 	EURPerL float64 `json:"eur_per_l,omitempty"`
 	EUR     float64 `json:"eur,omitempty"`
-	// Price says where the price comes from: "given", or "Weekly Oil
-	// Bulletin <date>".
+	// Price says where the price comes from: "given", "Weekly Oil
+	// Bulletin <date>", or a national statistic and its date (GB, NO, CH).
 	Price string `json:"price,omitempty"`
 	// RefundEURPerL is the refund of the excise per litre (diesel_refunds),
 	// and Refund the law it rests on.
@@ -53,30 +61,52 @@ type FuelBought struct {
 // given, else at the Weekly Oil Bulletin's national average of the
 // trip's week, without VAT; with diesel_refunds, less the hauliers'
 // refund of the excise where the law sets one (fuel.Refunds).
-func fuelCost(out *Response, req Request, date time.Time) {
+func fuelCost(out *Response, req Request, date time.Time, set *tariffs.Set) {
 	if out.Trip == nil || out.Trip.FuelL <= 0 {
 		return
 	}
 	b, latest, haveB := fuel.On(date)
 	share := fuelShares(req, out.CountryKm)
 	f := &FuelCost{Litres: out.Trip.FuelL, Complete: true}
-	usedB, ets2InPrice := false, false
-	var refundNotes []string
+	usedB := false
+	// The litres ETS2 covers (bought in its states), and those of them at a
+	// price that holds it.
+	var ets2L, ets2Held float64
+	var refundNotes, national []string
 	priced := map[string]bool{}
+	// The countries whose price is of another day than the trip's (a
+	// bulletin's, a national statistic's), that day, and their litres.
+	dayOf, litresOf := map[string]string{}, map[string]float64{}
 	for _, cc := range sortedKeys(share) {
 		l := out.Trip.FuelL * share[cc]
 		if l <= 0 {
 			continue
 		}
+		if ets2States[cc] {
+			ets2L += l
+		}
 		fb := FuelBought{Country: cc, Litres: round2(l)}
+		// The day the price is of: the trip's for a price given.
+		priceDay := date.Format(time.DateOnly)
 		switch {
 		case req.DieselEURPerLByCountry[cc] > 0:
 			fb.EURPerL, fb.Price = req.DieselEURPerLByCountry[cc], "given"
 		case req.DieselEURPerL > 0:
 			fb.EURPerL, fb.Price = req.DieselEURPerL, "given"
 		case haveB && b.EURPerL[cc] > 0:
-			fb.EURPerL, fb.Price = b.EURPerL[cc], "Weekly Oil Bulletin "+b.Date
+			fb.EURPerL, fb.Price, priceDay = b.EURPerL[cc], "Weekly Oil Bulletin "+b.Date, b.Date
 			usedB = true
+		default:
+			// Outside the bulletin: the country's own official average.
+			if n, nLatest, ok := fuel.NationalOn(cc, date); ok {
+				if rate, basis, err := currencyRate(req, n.Currency, date); err == nil && rate > 0 {
+					fb.EURPerL, fb.Price, priceDay = round4(n.PerLExVAT()/rate), n.Source+" "+n.Date, n.Date
+					national = append(national, fmt.Sprintf("%s %s %.4f with %g%% VAT (%s), at %g %s per EUR (%s)%s", cc, n.Currency, n.PerL, n.VATPct, n.Date, rate, n.Currency, basis,
+						map[bool]string{true: "; the newest there is, older than the trip", false: ""}[nLatest]))
+					src := fuel.NationalSources[cc]
+					addSource(out, rates.Source{Title: src[0], URL: src[1]})
+				}
+			}
 		}
 		if rf, ok := fuel.RefundOn(cc, date); ok && fb.EURPerL > 0 && refundRate(req, &rf, date, &refundNotes) {
 			eligible := req.Truck.MaxMassKg >= rf.MinMassKg && req.Truck.Euro >= rf.MinEuro
@@ -99,10 +129,15 @@ func fuelCost(out *Response, req Request, date time.Time) {
 			fb.EUR = round2(l * (fb.EURPerL - fb.RefundEURPerL))
 			f.EUR += l * (fb.EURPerL - fb.RefundEURPerL)
 			priced[cc] = true
-			// A price of a day ETS2 covers holds it: the trip's own day for a
-			// price given, the bulletin's for its.
-			if fb.Price == "given" && !date.Before(ETS2Start) || strings.HasPrefix(fb.Price, "Weekly") && b.Date >= ETS2Start.Format(time.DateOnly) {
-				ets2InPrice = true
+			// A price of a day of its own (a bulletin's, a statistic's), the
+			// trip's too: its CO2 tax is that day's (a trip past midnight
+			// has lines of two days).
+			if fb.Price != "given" {
+				dayOf[cc], litresOf[cc] = priceDay, l
+			}
+			// A price of a day ETS2 covers holds it.
+			if ets2States[cc] && priceDay >= ETS2Start.Format(time.DateOnly) {
+				ets2Held += l
 			}
 		} else {
 			f.Complete = false
@@ -110,15 +145,29 @@ func fuelCost(out *Response, req Request, date time.Time) {
 		}
 		f.ByCountry = append(f.ByCountry, fb)
 	}
-	// The CO2 prices on fuel of the litres priced, and ETS2 where the price
-	// holds it, are in the diesel price already.
-	allPriced := f.Complete
+	// The CO2 prices on fuel of the litres priced, and ETS2 on the litres
+	// whose price holds it, are in the diesel price already: those in
+	// force on the price's day (Sweden's cut to 30 November 2026 is in a
+	// bulletin of November, not December's rate).
+	// Only where the charges hold a CO2 price on fuel (a line): where they
+	// don't (its table ended), the diesel price's is counted once there.
+	charged := map[string]bool{}
+	for _, l := range out.Lines {
+		if l.Charge == FuelCO2 {
+			charged[l.Country] = true
+		}
+	}
+	for _, cc := range sortedKeys(dayOf) {
+		if charged[cc] {
+			f.InPriceEUR += fuelCO2On(req, set, cc, dayOf[cc], litresOf[cc], date)
+		}
+	}
 	for _, l := range out.Lines {
 		switch {
-		case l.Charge == FuelCO2 && priced[l.Country]:
+		case l.Charge == FuelCO2 && priced[l.Country] && dayOf[l.Country] == "":
 			f.InPriceEUR += l.AmountEUR
-		case l.Charge == ETS2 && ets2InPrice && allPriced:
-			f.InPriceEUR += l.AmountEUR
+		case l.Charge == ETS2 && ets2L > 0:
+			f.InPriceEUR += l.AmountEUR * ets2Held / ets2L
 		}
 	}
 	f.EUR, f.InPriceEUR, f.RefundEUR = round2(f.EUR), round2(f.InPriceEUR), round2(f.RefundEUR)
@@ -132,6 +181,9 @@ func fuelCost(out *Response, req Request, date time.Time) {
 		}
 		addSource(out, rates.Source{Title: "European Commission: Weekly Oil Bulletin", URL: fuel.URL})
 	}
+	if len(national) > 0 {
+		note += "; outside the bulletin, the countries' own official average pump prices, without their VAT: " + strings.Join(national, "; ")
+	}
 	if f.InPriceEUR > 0 {
 		note += fmt.Sprintf(". The diesel price holds the CO2 prices on fuel (EUR %.2f here), so with_fuel_eur counts them once", f.InPriceEUR)
 	}
@@ -139,7 +191,7 @@ func fuelCost(out *Response, req Request, date time.Time) {
 		note += ". Diesel refunds: " + strings.Join(refundNotes, "; ")
 	}
 	if !f.Complete {
-		note += fmt.Sprintf(". No price for the litres bought in %s (outside the bulletin's EU countries): give diesel_eur_per_l_by_country", strings.Join(f.Unpriced, ", "))
+		note += fmt.Sprintf(". No price for the litres bought in %s (none in the Weekly Oil Bulletin, whose data start in 2024, nor in the national statistics read, GB, NO and CH, for that day): give diesel_eur_per_l_by_country", strings.Join(f.Unpriced, ", "))
 	}
 	out.Notes = append(out.Notes, note+".")
 }
@@ -147,13 +199,17 @@ func fuelCost(out *Response, req Request, date time.Time) {
 // ElectricityCost is an electric truck's energy for the trip at the price
 // given, without VAT.
 type ElectricityCost struct {
-	KWh       float64 `json:"kwh"`
-	Basis     string  `json:"basis"`
+	// KWh is the electricity the trip takes, and Basis how it was worked
+	// out (electricity_kwh, or kwh_per_100km times the road km).
+	KWh   float64 `json:"kwh"`
+	Basis string  `json:"basis"`
+	// EURPerKWh is its price without VAT.
 	EURPerKWh float64 `json:"eur_per_kwh"`
 	// Price says where the price comes from: "given", or Eurostat's
 	// average for businesses where the trip runs.
-	Price string  `json:"price"`
-	EUR   float64 `json:"eur"`
+	Price string `json:"price"`
+	// EUR is the electricity's cost, without VAT.
+	EUR float64 `json:"eur"`
 }
 
 // electricityCost prices a zero-emission truck's electricity: the kWh
@@ -292,4 +348,41 @@ func refundRate(req Request, rf *fuel.Refund, date time.Time, notes *[]string) b
 	rf.EURPerL = math.Round(rf.LocalPerL/v*10000) / 10000
 	rf.Note += fmt.Sprintf(" (EUR %.4f at %g %s per euro)", rf.EURPerL, v, rf.Currency)
 	return true
+}
+
+func round4(v float64) float64 { return math.Round(v*10000) / 10000 }
+
+// fuelCO2On is the CO2 price on fuel of litres bought in cc at its rate
+// on day (a diesel price's), in euros at the trip's exchange rate; none
+// where none was in force then.
+func fuelCO2On(req Request, set *tariffs.Set, cc, day string, litres float64, trip time.Time) float64 {
+	d, err := time.Parse(time.DateOnly, day)
+	if err != nil || set == nil || litres <= 0 {
+		return 0
+	}
+	one := &tariffs.Set{}
+	for _, ds := range set.OfKind(tariffs.FuelCO2, d) {
+		if ds.Country == cc {
+			one.All = append(one.All, ds)
+		}
+	}
+	if len(one.All) == 0 {
+		return 0
+	}
+	r := req
+	r.Time, r.FuelCountry, r.FuelPurchases = "", cc, nil
+	byCur := map[string]float64{}
+	p := newPricer(r, d, &Response{}, func(l Line) error { byCur[l.Currency] += l.Amount; return nil })
+	if p.priceFuel(one, litres) != nil {
+		return 0
+	}
+	eur := 0.0
+	for cur, v := range byCur {
+		if cur == "EUR" {
+			eur += round2(v)
+		} else if rate, _, err := currencyRate(req, cur, trip); err == nil && rate > 0 {
+			eur += round2(v / rate) // as a line's amount_eur
+		}
+	}
+	return eur
 }

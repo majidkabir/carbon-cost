@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 v gorivu",
  "nav.tolls": "Cestnine za tovornjake",
  "nav.countries": "Cestnine za tovornjake po državah:",
+ "nav.skip": "Skoči na vsebino",
  "cta.price": "Izračunajte svojo vožnjo",
  "cta.trip": "Izračunajte svojo vožnjo: {from} – {to}",
  "foot.text": "Stopnje iz zakonov in uradnih cenikov, ki jih ponovljivi delovni tokovi pripravijo in preverijo kot tarifne tabele ORCT ter posodobijo, ko se zakoni spremenijo; stanje strani na dan {date}. To ni pravni nasvet: kaj je treba plačati, določajo zakon in pogoji upravljavca cestninjenja.",

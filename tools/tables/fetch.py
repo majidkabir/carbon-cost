@@ -67,6 +67,9 @@ texts, one of the script chunks its runtime script names
 """
 import datetime, gzip, hashlib, html, json, os, re, sys, threading, time, urllib.parse, urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "history"))
+from reuse import bot_page  # noqa: E402
+
 UA = {"User-Agent": "carbon-cost tables fetch (github.com/majidkabir/carbon-cost)", "Accept-Language": "en,da,ro,hu"}
 
 
@@ -346,14 +349,14 @@ def ask_overpass(url, prefer=None):
             except Exception as e:
                 last = f"{host}: {e}"
                 break
-            if status == 200 and not overpass_failed(status, body):
+            if status == 200 and not overpass_failed(status, body, query):
                 stale = overpass_stale(body)
                 if not stale:
                     return status, body, host + "?" + query
                 last = f"{host}: its data is of {stale}"
                 break
-            last = f"{host}: {status} " + ((json.loads(body).get("remark") or "")[:200] if overpass_failed(status, body) else "")
-            if status not in (429, 502, 503, 504) and not overpass_failed(status, body):
+            last = f"{host}: {status} " + (overpass_remark(body)[:200] if overpass_failed(status, body, query) else "")
+            if status not in (429, 502, 503, 504) and not overpass_failed(status, body, query):
                 break
     raise RuntimeError(f"Overpass: no instance answered (last: {last})")
 
@@ -373,13 +376,26 @@ def overpass_stale(body):
     return base[:10] if datetime.datetime.now(datetime.timezone.utc) - day > datetime.timedelta(days=STALE_DAYS) else ""
 
 
-def overpass_failed(status, body):
+def overpass_remark(body):
+    """An Overpass answer's remark, or its error line when the answer is an
+    HTML page (an instance answers a JSON query that way, with status 200,
+    when its database is down: "runtime error: open64 ... osm3s_osm_base")."""
+    try:
+        return json.loads(body).get("remark") or ""
+    except ValueError:
+        m = re.search(rb"Error</strong>:?\s*([^<]+)", body) or re.search(rb"(runtime error[^<]*)", body)
+        return m.group(1).decode("utf-8", "replace").strip() if m else "not JSON"
+
+
+def overpass_failed(status, body, query=""):
     if status != 200:
         return False
     try:
         d = json.loads(body)
     except ValueError:
-        return False
+        # A JSON query answered by anything but JSON (an instance's error
+        # page) failed; a CSV or XML query's answer isn't JSON.
+        return "out%3Ajson" in query or "out:json" in query
     # A remark with elements is an answer cut short (a runtime error or a
     # timeout part way): incomplete, so failed too.
     r = d.get("remark") or ""
@@ -418,10 +434,11 @@ def store(out, manifest, s, status, body, asked):
 
 def checked(s, status, body, again):
     """A source's answer once it holds what the source expects ("expect"; Overpass at
-    times answers a query without the toll booths near the road): asked again,
-    then an error, so the last run's copy is kept."""
-    missing = lambda b: [x for x in s.get("expect", []) if x.encode() not in b]
-    for wait in (60, 120, 240):
+    times answers a query without the toll booths near the road) and isn't a
+    bot check's page (reuse.bot_page): asked again, then an error, so the last
+    run's copy is kept (not a bot check's)."""
+    missing = lambda b: [x for x in s.get("expect", []) if x.encode() not in b] + (["the source, not a bot check's page"] if bot_page(b) else [])
+    for wait in ((15,) if bot_page(body) else (60, 120, 240)):
         if status != 200 or not missing(body):
             break
         time.sleep(wait)

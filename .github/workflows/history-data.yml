@@ -5,11 +5,11 @@ name: History data
 # electricity prices for businesses (fuel/data/eurostat-power.csv), and
 # the official texts behind the historical rate tables
 # (tools/history/sources.json), builds fx/data/ecb-hist.csv,
-# fx/data/nbs-eur-rsd.csv, fx/data/boa-eur-all.csv and the historical
-# tables, converts those to ORCT
+# fx/data/nbs-eur-rsd.csv, fx/data/boa-eur-all.csv, fuel/data's
+# wob-diesel*.csv and eurostat-power.csv, and the historical tables, converts those to ORCT
 # datasets (tools/orct/convert.py), and pushes them with the fetched texts
-# and their manifest to the history-out branch. Push to the
-# history-data branch to run it.
+# and their manifest to the history-out branch. Daily at 03:41 UTC, or
+# push to the history-data branch to run it.
 on:
   push:
     branches: [history-data]
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
-      - run: for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils && break; [ $i = 5 ] && exit 1; sleep 30; done && pip install -q pyproj pymupdf
+      - run: for i in 1 2 3 4 5; do { sudo apt-get update -qq || true; } && sudo apt-get install -y -qq poppler-utils && break; [ $i = 5 ] && exit 1; sleep 30; done && pip install -q pyproj pymupdf
       - name: ECB reference rates, the NBS's dinar rates, the Bank of Albania's lek rates
         run: |
           mkdir -p out/fx
@@ -107,6 +107,9 @@ jobs:
           git archive FETCH_HEAD | tar -x -C out/osm --wildcards '*-osm*.geojsonseq' '*-osm-timestamp.txt'
           # Overpass answers some builders place their stations from.
           for f in pl-concessions-osm.json; do git show FETCH_HEAD:$f > out/osm/$f 2>/dev/null || rm -f out/osm/$f; done
+          # The Norwegian toll projects' tariff pages (build_no.py's
+          # environmental prices of large vehicles).
+          git archive FETCH_HEAD | tar -x -C out --wildcards 'no-rush-*' || true
           # The current tables the other data workflows built, which some
           # builders take their structure from (tools/history/committed.py).
           mkdir -p out/current
@@ -142,6 +145,8 @@ jobs:
           python3 tools/orct/convert.py out/tables out/orct --commit "$GITHUB_SHA"
           python3 tools/orct/check_lossless.py out/tables out/orct
       - name: Compare
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           rm -rf out/osm out/fr-in out/current
           sh tools/orct/compare.sh out/orct | tee out/tables/compare.txt
@@ -152,6 +157,9 @@ jobs:
           # protection refuses the push, so the token is cut from the copy.
           grep -rlZaE '[ps]k\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' out | xargs -0 -r sed -i -E 's/([ps]k)\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/\1.[token removed]/g'
           rm -f out/is-veggjald-*.pdf
+          # A PDF over GitHub's 100 MB limit (lovforslag L 40 with its
+          # annex of 25,000 road segments): its text is kept, not it.
+          find out -name '*.pdf' -size +95M -print -delete
           cd out
           git init -q -b history-out && git add -A
           git -c user.name=actions -c user.email=actions@github.com commit -qm "History sources and tables"

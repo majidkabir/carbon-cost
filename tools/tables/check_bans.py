@@ -8,6 +8,8 @@ Usage: python3 check_bans.py fetched/ bans/data/
 """
 import glob, json, os, re, sys
 
+MONATE = ["jänner", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"]
+MINES = ["ιανουαρίου", "φεβρουαρίου", "μαρτίου", "απριλίου", "μαΐου", "ιουνίου", "ιουλίου", "αυγούστου", "σεπτεμβρίου", "οκτωβρίου", "νοεμβρίου", "δεκεμβρίου"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 
@@ -29,6 +31,58 @@ def main(fetched, folder):
             print(f"::warning title={name}::{cal['source']['id']}.txt not fetched ({cal['source']['url']})")
             continue
         text = open(txt, encoding="utf-8", errors="replace").read().lower()
+        if cal.get("check") == "words-de":
+            # An Austrian decree names its days ("am Samstag 28. März
+            # 2026", "an allen Samstagen vom 10. Jänner 2026 bis
+            # einschließlich 14. März 2026") and hours ("von 7 bis 15 Uhr").
+            flat = re.sub(r"\s+", " ", text)
+            def said(d):
+                y, m, dd = d.split("-")
+                return re.search(rf"(?<!\d){int(dd)}\. {MONATE[int(m) - 1]} {y}", flat) or f"{dd}.{m}.{y}" in flat
+            for d in cal["days"]:
+                dates = [d["date"]] if d.get("date") else [d["from_date"], d["to_date"]]
+                hrs = f"{int(d['from'][:2])} bis {int(d['to'][:2])} uhr"
+                if not all(said(x) for x in dates) or hrs not in flat:
+                    bad += 1
+                    print(f"::warning title={name}::{'/'.join(dates)} {d['from']}-{d['to']} not found in {cal['source']['id']}.txt")
+            print(f"{name}: {len(cal['days']) - bad} of {len(cal['days'])} days found in the decree's text")
+            bad = 0
+            continue
+        if cal.get("check") == "words-gr":
+            # A Greek ΦΕΚ names its days ("Παρασκευή 20 Φεβρουαρίου 2026",
+            # "01 Ιουλίου 2026", "14/08/2026") and hours ("από ώρα 16:00
+            # έως 21:00", "από ώρες 08.00 έως 22.00").
+            flat = re.sub(r"\s+", " ", text)
+            def said(d):
+                y, m, dd = d.split("-")
+                return re.search(rf"(?<!\d)0?{int(dd)} {MINES[int(m) - 1]} {y}", flat) or f"{dd}/{m}/{y}" in flat
+            for d in cal["days"]:
+                dates = ([d["date"]] if d.get("date") else [d["from_date"], d["to_date"]]) + d.get("except", [])
+                f, t = (re.escape(x).replace(":", "[:.]") for x in (d["from"], d["to"]))
+                if not all(said(x) for x in dates) or not re.search(rf"{f} έως {t}", flat):
+                    bad += 1
+                    print(f"::warning title={name}::{'/'.join(dates)} {d['from']}-{d['to']} not found in {cal['source']['id']}.txt")
+            print(f"{name}: {len(cal['days']) - bad} of {len(cal['days'])} days found in the decision's text")
+            bad = 0
+            continue
+        if cal.get("check") == "es-generated":
+            # Spain's calendar is generated from the resolution's tables
+            # (es_bans.py): generate it again and compare, both ways.
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import es_bans
+            try:
+                again = es_bans.calendar(open(txt, encoding="utf-8", errors="replace").read())
+            except Exception as e:
+                print(f"::warning title={name}::{cal['source']['id']}.txt not read: {e}; not found in it")
+                continue
+            have = {json.dumps(d, sort_keys=True, ensure_ascii=False) for d in cal["days"]}
+            want = {json.dumps(d, sort_keys=True, ensure_ascii=False) for d in again}
+            for d in sorted(have - want):
+                print(f"::warning title={name}::{d[:200]} not found in {cal['source']['id']}.txt")
+            for d in sorted(want - have):
+                print(f"::warning title={name}::{d[:200]} of {cal['source']['id']}.txt not found in {name}: run es_bans.py")
+            print(f"{name}: {len(have & want)} of {len(have)} days found in the resolution's tables, {len(want - have)} of them missing")
+            continue
         if cal.get("check") == "words-fr":
             # A French arrêté names the dates in its sentences ("les
             # samedis 7 février, 14 février ... 2026") and the hours as

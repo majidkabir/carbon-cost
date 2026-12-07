@@ -28,19 +28,41 @@ type Shipment struct {
 	From int `json:"from,omitempty"`
 	// To is the stop it is unloaded at; 0 means the last.
 	To int `json:"to,omitempty"`
+	// LoadingM and Pallets are the loading metres and pallet places it
+	// takes, for sharing the costs by them (cost_share_by).
+	LoadingM float64 `json:"loading_m,omitempty"`
+	Pallets  float64 `json:"pallets,omitempty"`
+}
+
+// costKey is what a shipment's share of the costs is weighed by, per km
+// of its own route: its tonnes (tonne-km, the default), loading metres or
+// pallet places. Emissions are always shared by tonne-km: the GLEC
+// Framework v3.3 (Section 1, Chapter 2, "Calculation of transport
+// activities") takes transport activity as mass x distance, and other
+// metrics only alongside the mass.
+func costKey(s Shipment, by string) float64 {
+	switch by {
+	case "loading_m":
+		return s.LoadingM
+	case "pallets":
+		return s.Pallets
+	}
+	return s.WeightKg / 1000
 }
 
 // FuelPurchase is fuel bought for the trip in a country, for the
 // national CO2 prices on fuel, which are paid where it is bought.
 type FuelPurchase struct {
-	Country string  `json:"country"` // ISO 3166-1 alpha-2
-	Litres  float64 `json:"litres"`
+	Country string `json:"country"` // ISO 3166-1 alpha-2
+	// Litres is the diesel bought there.
+	Litres float64 `json:"litres"`
 }
 
 // Trip is the truck's trip: its legs between stops, what was on board,
 // and the diesel it burned, on which the CO2 prices on fuel and ETS2 are
 // charged.
 type Trip struct {
+	// Legs are the trip between each two consecutive stops.
 	Legs []TripLeg `json:"legs"`
 	// RoadKm is the km on the road (not on ferries).
 	RoadKm float64 `json:"road_km"`
@@ -71,27 +93,39 @@ type Trip struct {
 
 // TripLeg is the trip between two consecutive stops.
 type TripLeg struct {
-	From   int     `json:"from"`
-	To     int     `json:"to"`
+	// From and To are its stops, by index in the trip's stops (0: from).
+	From int `json:"from"`
+	To   int `json:"to"`
+	// Km is its distance, RoadKm the part on the road (not on ferries).
 	Km     float64 `json:"km"`
 	RoadKm float64 `json:"road_km"`
+	// LoadKg is the cargo on board, and FuelL its litres of diesel.
 	LoadKg float64 `json:"load_kg"`
 	FuelL  float64 `json:"fuel_l"`
 }
 
 // ShipmentCost is a shipment's share of the trip.
 type ShipmentCost struct {
-	ID       string  `json:"id"`
+	// ID is the shipment's (Shipment.ID), or its number from 1.
+	ID string `json:"id"`
+	// WeightKg is its gross mass (Shipment.WeightKg).
 	WeightKg float64 `json:"weight_kg"`
-	From     int     `json:"from"`
-	To       int     `json:"to"`
+	// From and To are its loading and unloading stops, by index in the
+	// trip's stops (0: from).
+	From int `json:"from"`
+	To   int `json:"to"`
 	// DistanceKm is its transport activity distance: the road route from
 	// its loading stop to its unloading stop (EN ISO 14083's shortest
 	// feasible distance), not the truck's way between them.
 	DistanceKm float64 `json:"distance_km"`
-	TKm        float64 `json:"tkm"`
-	// Share is its tonne-km over all the shipments'.
-	Share     float64 `json:"share"`
+	// TKm is its tonne-km: WeightKg / 1000 x DistanceKm.
+	TKm float64 `json:"tkm"`
+	// Share is its share of the trip's costs: its tonne-km over all the
+	// shipments', or its loading metres or pallet places times its
+	// DistanceKm over theirs (Request.CostShareBy).
+	Share float64 `json:"share"`
+	// TotalEUR and CarbonEUR are its share of the charges and of their
+	// carbon part (by Request.CostShareBy).
 	TotalEUR  float64 `json:"total_eur"`
 	CarbonEUR float64 `json:"carbon_eur"`
 	// ByCharge is its share of each kind of charge, in EUR.
@@ -105,8 +139,8 @@ type ShipmentCost struct {
 	// surcharges are quoted.
 	EURPer100Kg       float64 `json:"eur_per_100kg"`
 	CarbonEURPer100Kg float64 `json:"carbon_eur_per_100kg"`
-	// FuelEUR, WithFuelEUR and TripCostEUR are its tonne-km share of the
-	// trip's fuel, with_fuel_eur and trip_cost_eur.
+	// FuelEUR, WithFuelEUR and TripCostEUR are its Share of the trip's
+	// fuel, with_fuel_eur and trip_cost_eur.
 	FuelEUR     float64 `json:"fuel_eur,omitempty"`
 	WithFuelEUR float64 `json:"with_fuel_eur,omitempty"`
 	TripCostEUR float64 `json:"trip_cost_eur,omitempty"`
@@ -170,16 +204,17 @@ func checkTrip(r Request) error {
 		return fmt.Errorf("stops: give 2 to %d", MaxStops)
 	}
 	if len(r.Shipments) == 0 {
-		if r.CargoKg <= 0 {
-			return fmt.Errorf("cargo_kg must be > 0 (or give shipments)")
+		// From 1 kg: 5e-324 passed "> 0" and made eur_per_tkm +Inf, a 500.
+		if !(r.CargoKg >= 1 && r.CargoKg <= MaxKg) {
+			return fmt.Errorf("cargo_kg must be at least 1 and at most %g (or give shipments)", MaxKg)
 		}
 	} else if r.CargoKg != 0 {
 		return fmt.Errorf("give shipments or cargo_kg, not both")
 	}
 	ids := map[string]bool{}
 	for i, s := range r.shipments() {
-		if s.WeightKg <= 0 {
-			return fmt.Errorf("shipments[%d].weight_kg must be > 0", i)
+		if !(s.WeightKg >= 1 && s.WeightKg <= MaxKg) {
+			return fmt.Errorf("shipments[%d].weight_kg must be at least 1 and at most %g", i, MaxKg)
 		}
 		if s.From < 0 || s.To <= s.From || s.To >= len(st) {
 			return fmt.Errorf("shipments[%d]: from and to must be stops (0-%d), from before to", i, len(st)-1)
@@ -190,8 +225,8 @@ func checkTrip(r Request) error {
 		ids[s.ID] = true
 	}
 	for _, p := range r.FuelPurchases {
-		if !ccRE.MatchString(p.Country) || p.Litres <= 0 {
-			return fmt.Errorf("fuel_purchases: each needs a country (ISO 3166-1 alpha-2) and litres > 0")
+		if !ccRE.MatchString(p.Country) || !(p.Litres > 0 && p.Litres <= 100000) {
+			return fmt.Errorf("fuel_purchases: each needs a country (ISO 3166-1 alpha-2) and litres > 0, at most 100000")
 		}
 	}
 	if r.LPer100Km < 0 || r.LPer100Km > 100 {
@@ -405,6 +440,10 @@ func allocate(out *Response, res sootcase.Result, req Request) {
 		}
 		tkm += s.WeightKg / 1000 * dist[i]
 	}
+	var keyKm float64
+	for i, s := range ships {
+		keyKm += costKey(s, req.CostShareBy) * dist[i]
+	}
 	byCharge, byCountry := map[string]float64{}, map[string]float64{}
 	for _, l := range out.Lines {
 		byCharge[l.Charge] += l.AmountEUR
@@ -418,8 +457,8 @@ func allocate(out *Response, res sootcase.Result, req Request) {
 	for i, s := range ships {
 		t := s.WeightKg / 1000 * dist[i]
 		share := 1.0
-		if tkm > 0 {
-			share = t / tkm
+		if keyKm > 0 {
+			share = costKey(s, req.CostShareBy) * dist[i] / keyKm
 		}
 		c := ShipmentCost{ID: s.ID, WeightKg: s.WeightKg, From: s.From, To: s.To, DistanceKm: round3(dist[i]), TKm: round3(t),
 			Share: math.Round(share*1e6) / 1e6, TotalEUR: round2(out.TotalEUR * share), CarbonEUR: round2(out.CarbonEUR * share),
@@ -447,6 +486,11 @@ func allocate(out *Response, res sootcase.Result, req Request) {
 		}
 		out.Shipments = append(out.Shipments, c)
 	}
+	if by := req.CostShareBy; (by == "loading_m" || by == "pallets") && len(ships) > 1 {
+		unit := map[string]string{"loading_m": "loading-metre-km", "pallets": "pallet-place-km"}[by]
+		out.Notes = append(out.Notes, fmt.Sprintf("Shipments: the costs are shared by %s (%s x the km of each shipment's own route), the emissions by tonne-km, "+
+			"as the GLEC Framework v3.3 takes transport activity as mass x distance (Section 1, Chapter 2) and other metrics only alongside the mass.", unit, by))
+	}
 	if tkm > 0 {
 		out.IntensityG = round2(out.WTWKg * 1000 / tkm)
 		out.EURPerTkm, out.CarbonEURPerTkm = math.Round(out.TotalEUR/tkm*1e4)/1e4, math.Round(out.CarbonEUR/tkm*1e4)/1e4
@@ -471,12 +515,31 @@ const Certification = "Not certified under Regulation (EU) 2026/1030 (applies fr
 // tripEmissions sets the trip's emissions. With the truck's own diesel
 // (primary data: EN ISO 14083 and Regulation (EU) 2026/1030 put it before
 // default values), or with no route (country_km): the road's are the
-// litres x EN 16258's factors, shared out by tonne-km, and a ferry's are
+// litres x Sootcase's factor for diesel (GLEC's; EN 16258's where it gives
+// none), shared out by tonne-km, and a ferry's are
 // Sootcase's for the load on board, shared by weight among the shipments
 // on it. Else they stay Sootcase's. It returns req with the shipments'.
 func tripEmissions(out *Response, res sootcase.Result, req Request) Request {
 	out.DataType, out.EmissionsBasis = "modelled", "Sootcase: GLEC default intensities x each shipment's tonne-km on its own route"
+	if b := res.Basis; b != nil && b.Framework != "" {
+		out.EmissionsBasis = fmt.Sprintf("Sootcase %s: %s default intensities x each shipment's tonne-km on its own route", b.Sootcase, b.Framework)
+	}
 	out.EmissionsStandard, out.Certification = EmissionsStandard, Certification
+	var roadTTW, roadWTW float64
+	if wtw, basis, ok := electricEmissions(out, req); ok {
+		out.DataType, out.EmissionsBasis, roadWTW = "primary", basis, wtw
+		return shareEmissions(out, res, req, roadTTW, roadWTW)
+	}
+	if len(req.CountryKm) > 0 && (out.Trip == nil || out.Trip.FuelL <= 0) {
+		// No route, so no Sootcase emissions, and no diesel: an electric
+		// truck's need its kWh and Sootcase's grid factors.
+		why := "an electric truck's need electricity_kwh (or kwh_per_100km)"
+		if req.electricityGiven() {
+			why = "an electric truck's need Sootcase's grid factor of each country it charges in"
+		}
+		out.DataType, out.EmissionsBasis = "none", "not computed: a trip by country_km has no Sootcase emissions, and "+why
+		return req
+	}
 	if !req.fuelGiven() && len(req.CountryKm) == 0 || out.Trip.FuelL <= 0 {
 		return req
 	}
@@ -484,9 +547,31 @@ func tripEmissions(out *Response, res sootcase.Result, req Request) Request {
 		out.DataType = "primary"
 	}
 	fuel := out.Trip.FuelL
-	roadTTW, roadWTW := fuel*DieselKgCO2PerL, fuel*DieselKgCO2ePerLWTW
-	out.EmissionsBasis = fmt.Sprintf("the truck's diesel, %.1f l (%s), x %.2f kg CO2/l tank-to-wheel and %.2f kg CO2e/l well-to-wheel (EN 16258:2012, Table A.1), shared out by tonne-km",
-		fuel, out.Trip.FuelBasis, DieselKgCO2PerL, DieselKgCO2ePerLWTW)
+	roadTTW, roadWTW = fuel*DieselKgCO2PerL, fuel*DieselKgCO2ePerLWTW
+	why := "as Sootcase gave no fuel factors"
+	if len(req.CountryKm) > 0 {
+		why = "a trip by country_km doesn't ask Sootcase"
+	}
+	out.EmissionsBasis = fmt.Sprintf("the truck's diesel, %.1f l (%s), x %.2f kg CO2/l tank-to-wheel and %.2f kg CO2e/l well-to-wheel (EN 16258:2012, Table A.1, %s), shared out by tonne-km",
+		fuel, out.Trip.FuelBasis, DieselKgCO2PerL, DieselKgCO2ePerLWTW, why)
+	if f := req.dieselFactor; f != nil {
+		// EN ISO 14083 replaced EN 16258: Sootcase's GLEC factor.
+		roadTTW, roadWTW = fuel*f.TTWKgPerUnit, fuel*(f.TTWKgPerUnit+f.WTTKgPerUnit)
+		by := "Sootcase"
+		if res.Basis != nil && res.Basis.Sootcase != "" {
+			by += " " + res.Basis.Sootcase
+		}
+		out.EmissionsBasis = fmt.Sprintf("the truck's diesel, %.1f l (%s), x %.4f kg CO2e/l tank-to-wheel and %.4f kg CO2e/l well-to-wheel (%s's %s: %s), shared out by tonne-km",
+			fuel, out.Trip.FuelBasis, f.TTWKgPerUnit, f.TTWKgPerUnit+f.WTTKgPerUnit, by, f.Fuel, f.Source)
+	}
+	return shareEmissions(out, res, req, roadTTW, roadWTW)
+}
+
+// shareEmissions shares the road's emissions out among the shipments by
+// tonne-km, adds each ferry's (Sootcase's for the load on board, shared
+// by weight among the shipments on it), and returns req with the
+// shipments'.
+func shareEmissions(out *Response, res sootcase.Result, req Request, roadTTW, roadWTW float64) Request {
 	ships := req.shipments()
 	dist := make([]float64, len(ships))
 	var tkm float64
@@ -541,4 +626,48 @@ func tripEmissions(out *Response, res sootcase.Result, req Request) Request {
 	out.TTWKg, out.WTWKg = round3(out.TTWKg), round3(out.WTWKg)
 	req.shipTTW, req.shipWTW = ttw, wtw
 	return req
+}
+
+// electricityGiven says the request gives an electric truck's own energy.
+func (r Request) electricityGiven() bool {
+	return r.Truck.CO2Class == 5 && (r.ElectricityKWh > 0 || r.KWhPer100Km > 0)
+}
+
+// electricEmissions are a zero-emission truck's own kWh (electricity_kwh,
+// or kwh_per_100km over the road km) x the grid factor of each country
+// it charges in (as fuel is bought), from Sootcase: all well-to-tank, as
+// a battery truck emits none on the road. ok is false without the kWh, or
+// without a factor for each country.
+func electricEmissions(out *Response, req Request) (wtw float64, basis string, ok bool) {
+	if !req.electricityGiven() || req.grids == nil || out.Trip == nil {
+		return 0, "", false
+	}
+	kwh, how := req.ElectricityKWh, "electricity_kwh"
+	if kwh <= 0 {
+		kwh, how = out.Trip.RoadKm*req.KWhPer100Km/100, fmt.Sprintf("kwh_per_100km %g x %.1f road km", req.KWhPer100Km, out.Trip.RoadKm)
+	}
+	var parts []string
+	for _, cc := range sortedKeys(fuelShares(req, out.CountryKm)) {
+		share := fuelShares(req, out.CountryKm)[cc]
+		if share <= 0 {
+			continue
+		}
+		g, found := req.grids.Grid(alpha3[cc])
+		if !found || g.GPerKWh <= 0 {
+			instead := "are its modelled ones"
+			if len(req.CountryKm) > 0 {
+				instead = "aren't computed"
+			}
+			out.Notes = append(out.Notes, fmt.Sprintf("Emissions: Sootcase has no grid factor for %s, so the electric truck's %s.", cc, instead))
+			return 0, "", false
+		}
+		wtw += kwh * share * g.GPerKWh / 1000
+		parts = append(parts, fmt.Sprintf("%s %.0f%% x %g g CO2e/kWh (%d, %s)", cc, share*100, g.GPerKWh, g.Year, g.Source))
+	}
+	if len(parts) == 0 {
+		return 0, "", false
+	}
+	basis = fmt.Sprintf("the electric truck's own %.1f kWh (%s), charged as fuel is bought: %s, Sootcase's grid factors; all well-to-tank, none tank-to-wheel; charging losses are in only if the kWh are the charger's; shared out by tonne-km",
+		kwh, how, strings.Join(parts, "; "))
+	return wtw, basis, true
 }

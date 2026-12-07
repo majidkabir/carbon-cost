@@ -3,7 +3,10 @@
 // data/ (built by tools/roads). Toll laws in Czechia, Poland, Bulgaria,
 // Slovakia, Hungary and Romania charge less off motorways and don't
 // charge local roads; Germany and Austria charge one rate on their
-// tolled roads and nothing off them.
+// tolled roads and nothing off them; Belarus and Italy toll the ways
+// OpenStreetMap tags as toll roads (Italy's by their operator); Denmark
+// charges the listed length of each segment of its law's annex 1 a truck
+// enters (segments.go).
 package roads
 
 import (
@@ -50,6 +53,13 @@ type Km struct {
 	// MotorwayOp is the Motorway km by the ways' operator ("operator|ref"),
 	// where the country's ways carry one (Italy's concessions).
 	MotorwayOp map[string]float64
+	// Segments: the country's toll charges its law's segments (Denmark):
+	// National is the listed km of those the route enters (Segments),
+	// Local the rest of the route's km, Zone the entered km in
+	// environmental zones and Entered the entries.
+	Segments bool
+	Zone     float64
+	Entered  int
 }
 
 // Total is all the km.
@@ -58,6 +68,7 @@ func (k Km) Total() float64 { return k.Motorway + k.National + k.Local }
 // Index holds the ways of the countries in data/.
 type Index struct {
 	countries map[string]*grid
+	segs      map[string]*segGrid
 	extract   map[string]string
 	leftOut   map[string][]string
 	network   map[string]string
@@ -129,8 +140,11 @@ func Default() (*Index, error) {
 	return def, err0
 }
 
+// FromFS is the index of the data/*.json.gz files of fsys (tests).
+func FromFS(fsys fs.FS) (*Index, error) { return load(fsys) }
+
 func load(fsys fs.FS) (*Index, error) {
-	ix := &Index{countries: map[string]*grid{}, extract: map[string]string{}, leftOut: map[string][]string{}, network: map[string]string{}}
+	ix := &Index{countries: map[string]*grid{}, segs: map[string]*segGrid{}, extract: map[string]string{}, leftOut: map[string][]string{}, network: map[string]string{}}
 	files, err := fs.Glob(fsys, "data/*.json.gz")
 	if err != nil {
 		return nil, err
@@ -156,6 +170,15 @@ func load(fsys fs.FS) (*Index, error) {
 			MWOp    []int     `json:"mwop"`
 			LeftOut []string  `json:"left_out"`
 			Network string    `json:"network"`
+			// Toll segments (Denmark): each one's lines, the segment
+			// each line is of and 1 where it counts only driven the way
+			// it runs, its listed length in metres, and 1 where it is in
+			// an environmental zone.
+			Segs    [][]int32 `json:"segs"`
+			SegOf   []int     `json:"seg_of"`
+			SegDir  []int     `json:"seg_dir"`
+			SegM    []float64 `json:"seg_m"`
+			SegZone []int     `json:"seg_zone"`
 		}
 		err = json.NewDecoder(zr).Decode(&d)
 		r.Close()
@@ -187,6 +210,13 @@ func load(fsys fs.FS) (*Index, error) {
 			}
 		}
 		ix.countries[strings.ToUpper(d.Country)] = g
+		if len(d.SegM) > 0 {
+			sg, err := newSegGrid(d.Segs, d.SegOf, d.SegDir, d.SegM, d.SegZone)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			ix.segs[strings.ToUpper(d.Country)] = sg
+		}
 		if d.Network != "" {
 			ix.network[strings.ToUpper(d.Country)] = d.Network
 		}

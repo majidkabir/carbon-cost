@@ -10,8 +10,8 @@
 - the Minister of Transport's answer to the Storting of 11 December 2025
   (no-stortinget-699.txt, written question 699): each national road ferry
   route's zone, by stretch, and its full AP1 price then (2025), which must
-  agree with the 2026 table less its 3.6% rise; stretches priced 0 there
-  are free;
+  agree with the table less the rise the answer gives (3.6% to 2026);
+  stretches priced 0 there are free;
 - the national road database NVDB (no-nvdb-770.json, Ferjesamband, and
   no-nvdb-64.json, Ferjekai): each route's quays and where they are;
 - OpenStreetMap (no-ferry-ways.json): the car ferry lines between them.
@@ -25,7 +25,7 @@ at a quay on the way is priced from end to end. Stretches with no car
 ferry line in OpenStreetMap (a route can't take them) aren't priced.
 
 Moss-Horten has a regulativ of its own: its price list (no-ferje-mh-pris.txt,
-the operator's fares for the year) by length. Prices exclude the 12% VAT.
+the operator's fares for the year) by length; the dataset ends with it. Prices exclude the 12% VAT.
 The toll (bompenger) charged on board Mortavika-Arsvågen isn't included.
 
 Usage: python3 no_ferries.py <fetched dir> <out dir>
@@ -194,6 +194,11 @@ def main(fetched, out):
         if m:
             stretches.setdefault(m.group(1), []).append((m.group(2), int(m.group(3)), int(m.group(4)), bool(m.group(5))))
     toll_note = re.search(r"\* Taksten er inklusive (\d+) kr i bompengar", answer)
+    # The rise the 2025 prices took to the table's year (3.6% to 2026).
+    rise = re.search(r"billettprisane\s+foreslått\s+auka\s+med\s+(\d+),(\d)\s+pst\.\s+frå\s+1\.\s+januar\s+(\d{4})", answer)
+    if not rise or rise.group(3) != start[:4]:
+        sys.exit(f"Norwegian ferries: the Minister's answer gives no rise of the prices to {start[:4]}")
+    rise = 1 + int(rise.group(1)) / 100 + int(rise.group(2)) / 1000
     if len(stretches) < 14:
         sys.exit(f"Norwegian ferries: the Minister's table not read ({len(stretches)} routes)")
     # Car ferry lines: OSM route=ferry ways a motor vehicle may take.
@@ -227,9 +232,9 @@ def main(fetched, out):
                 sys.exit(f"Norwegian ferries: {route}: zone {zone} isn't in the price table")
             free = ap1_2025 == 0
             if not free:
-                # The 2025 AP1 price (less the on-board toll) is the 2026 one less its 3.6% rise.
+                # The 2025 AP1 price (less the on-board toll) is the 2026 one less its rise.
                 ferry_2025 = ap1_2025 - (int(toll_note.group(1)) if toll and toll_note else 0)
-                if abs(zones[zone][0] / 1.036 - ferry_2025) > 3:
+                if abs(zones[zone][0] / rise - ferry_2025) > 3:
                     sys.exit(f"Norwegian ferries: {route} {stretch}: zone {zone}'s AP1 {zones[zone][0]} doesn't follow from {ferry_2025} in 2025")
             if any(e not in points for e in found):
                 notes.append(f"{stretch}: OpenStreetMap has no car ferry line from {' or '.join(e for e in found if e not in points)}, so it isn't priced")
@@ -302,7 +307,8 @@ def main(fetched, out):
                     "prices": {"Moss|Horten": mh_full}, "etc_prices": {"Moss|Horten": mh_etc}})
     print("Moss–Horten", mh_full["AP6"], mh_etc["AP6"], {n: len(p) for n, p in points.items()})
     start = max(start, mh_from)
-    t = {"country": "NO", "currency": "NOK", "valid_from": start, "crossings": True, "ferry": True,
+    # To the end of Moss-Horten's price list (the year's).
+    t = {"country": "NO", "currency": "NOK", "valid_from": start, "valid_to": mh_to, "crossings": True, "ferry": True,
          "name": "Norwegian national road ferries (riksvegferjer)",
          "law": (f"AutoPASS-regulativ for ferjetakster from {start} (Statens vegvesen, set by the Ministry of Transport): the full price per crossing by zone and the vehicle's "
                  "total length with trailer and load (AP1 up to 6 m ... AP6 14.51-17.5 m, AP7 17.51-19.5 m, AP8 19.51-22 m, AP9 over 22 m); the table includes 12% VAT, "

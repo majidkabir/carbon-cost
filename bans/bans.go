@@ -19,6 +19,9 @@ type Rule struct {
 	Name          string
 	MinMassKg     int
 	TrailerMassKg int
+	// AnyTrailer: also any truck towing a trailer, whatever its mass
+	// (Germany's "Anhänger hinter Lastkraftwagen").
+	AnyTrailer bool
 	// Days: "mon".."sun", "holiday" for the public holidays of Holidays
 	// (regional ones count only where the route is in a region that keeps
 	// them, else the rule says it may apply) and "holiday_eve" for the
@@ -41,7 +44,14 @@ type Rule struct {
 	Season func(year int) (from, to time.Time)
 	// Listed: the ban holds only on roads the law lists, which the route
 	// doesn't tell, so a trip is said to may run into it.
-	Listed           bool
+	Listed bool
+	// Roads are the listed roads' refs ("A-6"), where the calendar gives
+	// them, to match with the route's main roads.
+	Roads []string
+	// TransitFrom and TransitTo: the ban holds only on trucks in transit
+	// from one of those countries towards TransitTo (Luxembourg's).
+	TransitFrom      []string
+	TransitTo        string
 	Exemptions, Note string
 	Law, Title, URL  string
 }
@@ -58,7 +68,7 @@ type Holiday struct {
 
 // Rules are the bans in.
 var Rules = []Rule{
-	{Country: "DE", Name: "Sunday and public holiday ban", MinMassKg: 7500, Days: []string{"sun", "holiday"}, From: "00:00", To: "22:00",
+	{Country: "DE", Name: "Sunday and public holiday ban", MinMassKg: 7500, AnyTrailer: true, Days: []string{"sun", "holiday"}, From: "00:00", To: "22:00",
 		Exemptions: "combined transport to and from rail terminals (200 km) and ports (150 km), fresh milk, meat, fish and perishable fruit and vegetables, live bees, towing, and empty runs with them",
 		Note:       "also trailers behind any truck",
 		Law:        "Straßenverkehrs-Ordnung (StVO), § 30 (3) and (4)",
@@ -97,7 +107,7 @@ func init() {
 	frEve.Days, frEve.From, frEve.To = []string{"sat", "holiday_eve"}, "22:00", "24:00"
 	frDay.Days, frDay.From, frDay.To = []string{"sun", "holiday"}, "00:00", "22:00"
 	Rules = append(Rules, sunday, night1, night2, frEve, frDay)
-	Rules = append(Rules, Rule{Country: "DE", Name: "summer Saturday ban", MinMassKg: 7500, Days: []string{"sat"}, From: "07:00", To: "20:00",
+	Rules = append(Rules, Rule{Country: "DE", Name: "summer Saturday ban", MinMassKg: 7500, AnyTrailer: true, Days: []string{"sat"}, From: "07:00", To: "20:00",
 		FromDay: "07-01", ToDay: "08-31", Listed: true,
 		Exemptions: "combined transport, fresh milk, meat, fish, perishable fruit and vegetables, live bees and the others of § 1 (4), and empty runs with them",
 		Note:       "only on the motorway sections and federal roads § 1 (2) and (3) list; also trucks with trailers",
@@ -190,6 +200,24 @@ func Holidays(country string, y int) []Holiday {
 			hs = append(hs, fixed(12, 26, "Stephanstag"))
 		}
 		return hs
+	case "HR":
+		// Zakon o blagdanima, spomendanima i neradnim danima u Republici
+		// Hrvatskoj (NN 110/19, 72/25), članak 1.
+		return []Holiday{fixed(1, 1, "Nova godina"), fixed(1, 6, "Bogojavljenje"), moving(0, "Uskrs"), moving(1, "Uskrsni ponedjeljak"),
+			moving(60, "Tijelovo"), fixed(5, 1, "Praznik rada"), fixed(5, 30, "Dan državnosti"), fixed(6, 22, "Dan antifašističke borbe"),
+			fixed(8, 5, "Dan pobjede i domovinske zahvalnosti"), fixed(8, 15, "Velika Gospa"), fixed(11, 1, "Svi sveti"),
+			fixed(11, 18, "Dan sjećanja na žrtve Domovinskog rata"), fixed(12, 25, "Božić"), fixed(12, 26, "Sveti Stjepan")}
+	case "RO":
+		// Legea nr. 53/2003 – Codul muncii, art. 139 alin. (1) (with Legea
+		// nr. 52/2023), but the other cults' days; Easter and Pentecost
+		// are the Orthodox ones.
+		oe := orthodoxEaster(y)
+		om := func(days int, name string) Holiday { return Holiday{Date: oe.AddDate(0, 0, days), Name: name} }
+		return []Holiday{fixed(1, 1, "Anul Nou"), fixed(1, 2, "Anul Nou"), fixed(1, 6, "Boboteaza"), fixed(1, 7, "Sfântul Ioan Botezătorul"),
+			fixed(1, 24, "Ziua Unirii Principatelor Române"), om(-2, "Vinerea Mare"), om(0, "Paștele"), om(1, "a doua zi de Paște"),
+			fixed(5, 1, "Ziua Muncii"), fixed(6, 1, "Ziua Copilului"), om(49, "Rusaliile"), om(50, "a doua zi de Rusalii"),
+			fixed(8, 15, "Adormirea Maicii Domnului"), fixed(11, 30, "Sfântul Andrei"), fixed(12, 1, "Ziua Națională a României"),
+			fixed(12, 25, "Crăciunul"), fixed(12, 26, "a doua zi de Crăciun")}
 	case "LI":
 		// VRV Art. 89 Abs. 1.
 		return []Holiday{fixed(1, 1, "Neujahr"), fixed(1, 6, "Heilige Drei Könige"), moving(1, "Ostermontag"), fixed(5, 1, "1. Mai"),
@@ -260,8 +288,12 @@ var HolidaySources = map[string][2]string{
 }
 
 // Applies says a rule covers the truck.
-func (r Rule) Applies(maxMassKg int, trailer bool) bool {
-	return maxMassKg > r.MinMassKg || trailer && r.TrailerMassKg > 0 && maxMassKg > r.TrailerMassKg
+// Applies says whether the rule bans the truck: maxMassKg is its
+// technically permissible maximum mass (with its trailer), and towKg,
+// when it tows a trailer, the heavier of the truck's and the trailer's
+// own (0: no trailer).
+func (r Rule) Applies(maxMassKg, towKg int) bool {
+	return maxMassKg > r.MinMassKg || towKg > 0 && (r.AnyTrailer || r.TrailerMassKg > 0 && towKg > r.TrailerMassKg)
 }
 
 // Window is a ban in force over a stretch of time, local time.
@@ -278,18 +310,23 @@ var weekday = map[time.Weekday]string{time.Monday: "mon", time.Tuesday: "tue", t
 	time.Friday: "fri", time.Saturday: "sat", time.Sunday: "sun"}
 
 // Windows lists a country's bans for the truck that overlap from-to (in
-// the country's local time, loc).
-func Windows(country string, maxMassKg int, trailer bool, from, to time.Time, loc *time.Location) []Window {
+// the country's local time, loc); towKg as for Rule.Applies.
+func Windows(country string, maxMassKg, towKg int, from, to time.Time, loc *time.Location) []Window {
 	if country == "HU" {
-		if !huRule.Applies(maxMassKg, trailer) {
+		if !huRule.Applies(maxMassKg, towKg) {
 			return nil
 		}
 		return huWindows(from, to, loc)
 	}
+	if country == "LU" {
+		return luWindows(maxMassKg, towKg, from, to, loc)
+	}
 	var out []Window
 	day := time.Date(from.In(loc).Year(), from.In(loc).Month(), from.In(loc).Day(), 0, 0, 0, 0, loc)
 	hol := map[string]Holiday{}
-	for y := day.Year(); y <= to.In(loc).Year(); y++ {
+	// The years around too: the day before 1 January is an eve, the day
+	// after 31 December a day off.
+	for y := day.Year() - 1; y <= to.In(loc).Year()+1; y++ {
 		for _, h := range Holidays(country, y) {
 			hol[h.Date.Format(time.DateOnly)] = h
 		}
@@ -320,7 +357,7 @@ func Windows(country string, maxMassKg int, trailer bool, from, to time.Time, lo
 			kinds = append(kinds, "sat_after_workday")
 		}
 		for _, r := range Rules {
-			if r.Country != country || !r.Applies(maxMassKg, trailer) {
+			if r.Country != country || !r.Applies(maxMassKg, towKg) {
 				continue
 			}
 			if r.FromDay != "" && (md < r.FromDay || md > r.ToDay) || r.Since != "" && ymd < r.Since || r.Until != "" && ymd > r.Until {
@@ -355,7 +392,16 @@ func Windows(country string, maxMassKg int, trailer bool, from, to time.Time, lo
 			}
 		}
 	}
-	if r, ok := calendarRules[country]; ok && r.Applies(maxMassKg, trailer) {
+	if country == "HR" && hrRule.Applies(maxMassKg, towKg) {
+		for _, w := range hrHolidayWindows(from, to, loc) {
+			if !covered(out, w) {
+				out = slices.DeleteFunc(out, func(o Window) bool { return covered([]Window{w}, o) })
+				out = append(out, w)
+			}
+		}
+		slices.SortStableFunc(out, func(a, b Window) int { return a.From.Compare(b.From) })
+	}
+	if r, ok := calendarRules[country]; ok && r.Applies(maxMassKg, towKg) {
 		for _, w := range calendarWindows(country, from, to, loc) {
 			if !covered(out, w) {
 				out = slices.DeleteFunc(out, func(o Window) bool { return covered([]Window{w}, o) })
@@ -373,7 +419,8 @@ func covered(out []Window, w Window) bool {
 	for _, o := range out {
 		// A ban only on listed roads or in some regions doesn't cover one
 		// that holds everywhere.
-		sure := !o.Rule.Listed && len(o.Regions) == 0 || w.Rule.Listed || len(w.Regions) > 0
+		sure := !o.Rule.Listed && len(o.Regions) == 0 || w.Rule.Listed && !o.Rule.Listed || len(w.Regions) > 0 && !o.Rule.Listed ||
+			o.Rule.Listed && w.Rule.Listed && o.Rule.Note == w.Rule.Note
 		if o.Rule.Country == w.Rule.Country && sure && !o.From.After(w.From) && !o.To.Before(w.To) {
 			return true
 		}

@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 w paliwie",
  "nav.tolls": "Opłaty drogowe dla ciężarówek",
  "nav.countries": "Opłaty drogowe dla ciężarówek według kraju:",
+ "nav.skip": "Przejdź do treści",
  "cta.price": "Oblicz koszt trasy",
  "cta.trip": "Oblicz koszt trasy: {from} – {to}",
  "foot.text": "Stawki z ustaw i oficjalnych taryf, budowane i sprawdzane przez powtarzalne workflowy jako tabele taryfowe ORCT i aktualizowane, gdy zmieniają się przepisy; stan strony na {date}. To nie jest porada prawna: o tym, co należy zapłacić, decydują przepisy i warunki podmiotu pobierającego opłatę.",

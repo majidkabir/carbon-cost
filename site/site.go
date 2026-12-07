@@ -28,6 +28,7 @@ import (
 	"github.com/majidkabir/carbon-cost/ferries"
 	"github.com/majidkabir/carbon-cost/fx"
 	"github.com/majidkabir/carbon-cost/tariffs"
+	"github.com/majidkabir/carbon-cost/theme"
 )
 
 //go:embed templates/*.html
@@ -119,7 +120,9 @@ func (s *Site) Register(mux *http.ServeMux) {
 }
 
 func (s *Site) get() *built {
-	day := s.now().UTC().Format(time.DateOnly)
+	// The day in Central European Time, where most of the rates change
+	// at midnight.
+	day := s.now().In(cost.LocalZone("")).Format(time.DateOnly)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.built == nil {
@@ -231,6 +234,10 @@ type Head struct {
 	L                                                  *Loc
 	Lang                                               string
 	Alternates                                         []alt // the page in other languages (hreflang)
+	// Sootcase's look (package theme): its stylesheet, and its header
+	// before and after the language picker.
+	Theme      template.CSS
+	TopA, TopB template.HTML
 }
 
 type link struct{ Name, Href string }
@@ -240,7 +247,9 @@ type alt struct{ Lang, Name, Href, Path string }
 
 func (s *Site) mkHead(l *Loc, path, title, desc string, ld any, crumbs ...link) Head {
 	h := Head{Title: title, Description: desc, Canonical: s.base + path, Image: s.base + path + ".png", Prefix: s.prefix, Path: path,
-		Crumbs: crumbs, LD: ld, L: l, Lang: l.Code}
+		Crumbs: crumbs, LD: ld, L: l, Lang: l.Code, Theme: template.CSS(theme.CSS)}
+	a, b := theme.HeaderParts(l.Code, theme.Origin(s.base), s.base)
+	h.TopA, h.TopB = template.HTML(a), template.HTML(b)
 	var items []map[string]any
 	for i, c := range crumbs {
 		items = append(items, map[string]any{"@type": "ListItem", "position": i + 1, "name": c.Name, "item": s.base + strings.TrimPrefix(c.Href, s.prefix)})
@@ -272,7 +281,7 @@ func toEUR(v float64, cur string, day time.Time) (float64, bool) {
 	if r, _, _, ok := fx.NationalOnDate(cur, day); ok {
 		return v / r, true
 	}
-	if r, ok := fx.OnDate(day); ok {
+	if r, ok := ratesOn(day); ok {
 		if p := r.PerEUR[cur]; p > 0 {
 			return v / p, true
 		}

@@ -63,16 +63,30 @@ def write(out, z, slug):
 
 
 def ccz(fetched, out):
-    cc_p, gz_p, osm_p = (os.path.join(fetched, f) for f in ("gb-tfl-cc.html", "gb-gazette-cc-2026.html", "gb-london-ccz-osm.json"))
+    cc_p, gz_p, osm_p, bh_p = (os.path.join(fetched, f) for f in ("gb-tfl-cc.html", "gb-gazette-cc-2026.html", "gb-london-ccz-osm.json", "gb-bank-holidays.html"))
     if not all(os.path.exists(p) for p in (cc_p, gz_p, osm_p)):
         print("Congestion Charge: a source wasn't fetched; not built")
         return
+    if not os.path.exists(bh_p):
+        sys.exit("Congestion Charge: GOV.UK's bank holidays page (gb-bank-holidays) wasn't fetched")
     t, gz = text(cc_p), text(gz_p)
+    # The substitute day for a bank holiday on a weekend (GOV.UK).
+    if not re.search(r"If a bank holiday is on a weekend, a .substitute. weekday becomes a bank holiday, normally the following Monday", text(bh_p)):
+        sys.exit("Congestion Charge: GOV.UK's bank holidays page no longer says a weekend's bank holiday moves to the following Monday")
     m = re.search(r"£(\d+) daily charge \(if paid on the day or in advance\).*?drive within the Congestion Charge zone (\d?\d:\d\d)-(\d?\d:\d\d) Monday-Friday and (\d?\d:\d\d)-(\d?\d:\d\d) Sat-Sun and bank holidays\. No charge between Christmas Day and New Year.s Day bank holiday", t)
     g = re.search(r"increase the level of the Congestion Charge from £(\d+) to £(\d+) .{0,80}?from (\d+) January (\d{4})", gz)
     if not m or not g or g.group(2) != m.group(1):
         sys.exit(f"Congestion Charge: TfL's page or the Gazette notice changed ({bool(m)}, {bool(g)})")
     since = f"{g.group(4)}-01-{int(g.group(3)):02d}"
+    # The Cleaner Vehicle Discount for electric HGVs (CO2 class 5 here), by
+    # Auto Pay only (an account: etc), from the same day, halved later.
+    cvd = re.search(r"introduce a new Cleaner Vehicle Discount \(CVD\) for electric vehicles on (\d+) January (\d{4}) with the discount level varying by vehicle type: "
+                    r"(\d+)% for electric vans, heavy goods vehicles.{0,120}?The discounts would be halved on (\d+) (\w+) (\d{4})\. Payment would be by auto pay only", gz)
+    if not cvd or f"{cvd.group(2)}-01-{int(cvd.group(1)):02d}" != since:
+        sys.exit("Congestion Charge: the Gazette notice's Cleaner Vehicle Discount changed")
+    import datetime
+    halved = datetime.datetime.strptime(f"{cvd.group(4)} {cvd.group(5)} {cvd.group(6)}", "%d %B %Y").date().isoformat()
+    pct = int(cvd.group(3))
     rel, stamp = relation(osm_p, "London Congestion Charge")
     poly = rings(rel, "outer")
     hh = [m.group(i).zfill(5) for i in range(2, 6)]
@@ -81,13 +95,39 @@ def ccz(fetched, out):
            {"title": "The London Gazette: notice of the Congestion Charge changes", "url": "https://www.thegazette.co.uk/notice/4893898"}]
     law = ("Greater London (Central Zone) Congestion Charging Order 2004, as varied: a charge per day for driving in the zone "
            f"{hh[0]}-{hh[1]} Monday to Friday and {hh[2]}-{hh[3]} at weekends and on bank holidays (bank holidays are taken as weekdays here), "
-           "none from Christmas Day to New Year's Day (TfL); the charge paid on the day or in advance")
-    for vf, vt, charge in (("2024-01-01", prev_day(since), float(g.group(1))), (since, "", float(g.group(2)))):
-        z = {"country": "GB", "currency": "GBP", "valid_from": vf, "name": "London Congestion Charge", "law": law + f", GBP {charge:g} ({'before' if vt else 'from'} {since}, the Gazette notice).",
+           "none from Christmas Day to the New Year's Day bank holiday (TfL; when 1 January is a Saturday or Sunday, the substitute Monday, as GOV.UK's "
+           "bank holidays page says: normally the following Monday); the charge paid on the day or in advance")
+    src = src + [{"title": "GOV.UK: UK bank holidays (a bank holiday on a weekend: a substitute weekday, normally the following Monday)", "url": "https://www.gov.uk/bank-holidays"}]
+    for vf, vt, charge, off in (("2024-01-01", prev_day(since), float(g.group(1)), 0), (since, prev_day(halved), float(g.group(2)), pct),
+                                (halved, "", float(g.group(2)), pct / 2)):
+        cv = (f" The Cleaner Vehicle Discount, {off:g}% for electric heavy goods vehicles (CO2 class 5 here) registered for it and paying by Auto Pay only "
+              f"(give etc), from {since}, halved on {halved} (the Gazette notice).") if off else ""
+        z = {"country": "GB", "currency": "GBP", "valid_from": vf, "name": "London Congestion Charge", "law": law + f", GBP {charge:g} ({'before' if vf < since else 'from'} {since}, the Gazette notice)." + cv,
              "sources": src, "min_kg": 0, "charge": charge, **hours, "no_charge": ["12-25", "01-01"], "polygons": poly, "osm_extract": stamp}
+        z["no_charge_dates"] = new_year_substitutes(*substitute_years(vf, vt))
+        if off:
+            z["discounts"] = [{"name": "Cleaner Vehicle Discount (electric, Auto Pay)", "percent": off, "co2_class": [5], "etc": True}]
         if vt:
             z["valid_to"] = vt
         write(out, z, "congestion-charge")
+
+
+def substitute_years(vf, vt):
+    """The years a table's substitute days are listed for: its own, to
+    2099 for an open one (the API takes no later year)."""
+    return int(vf[:4]), int(vt[:4]) if vt else 2099
+
+
+def new_year_substitutes(first, last):
+    """The days from 2 January to the substitute Monday when 1 January is a
+    Saturday or Sunday, in the years first to last."""
+    import datetime
+    out = []
+    for y in range(first, last + 1):
+        d = datetime.date(y, 1, 1)
+        if d.weekday() >= 5:
+            out += [(d + datetime.timedelta(days=k)).isoformat() for k in range(1, 7 - d.weekday() + 1)]
+    return out
 
 
 def prev_day(d):
@@ -129,8 +169,17 @@ def lez(browser, fetched, out):
 
 
 def main(fetched, out, browser=os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser")):
-    ccz(fetched, out)
-    lez(browser, fetched, out)
+    # Each zone built whatever the other's sources say; the build fails at
+    # the end if one stopped.
+    failed = []
+    for name, build in (("Congestion Charge", lambda: ccz(fetched, out)), ("LEZ", lambda: lez(browser, fetched, out))):
+        try:
+            build()
+        except (SystemExit, Exception) as e:  # a stop, or a crash (an empty OSM answer)
+            print(f"::error title=London {name}::{e!r}" if not isinstance(e, SystemExit) else f"::error title=London {name}::{e}")
+            failed.append(name)
+    if failed:
+        sys.exit("London: not built: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

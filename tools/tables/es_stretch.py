@@ -8,9 +8,16 @@ Input: an Overpass JSON (out geom tags) with the motorway's carriageways,
 their junction nodes, the links within 1.5 km (their destination,
 destination:ref and exit_to tags) and toll booths.
 """
-import re, unicodedata
+import json, os, re, unicodedata
 
 import m6toll
+
+
+def source_years(key, since="0"):
+    """The years sources.json has the Ministry of Transport's table of a
+    motorway for (es-min-<key>-<year>), from since: the code names none."""
+    srcs = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sources.json"), encoding="utf-8"))["sources"]
+    return sorted({m.group(1) for s in srcs if (m := re.fullmatch(rf"es-min-{re.escape(key)}-(\d{{4}})", s["id"])) and m.group(1) >= since})
 
 
 def plain(s):
@@ -150,14 +157,17 @@ def assign(order, match, line, cum, juncs, booths=(), near=0.06):
     return best, how
 
 
-def fill(seq, got, line, cum, juncs, near=0.06):
+def fill(seq, got, line, cum, juncs, near=0.06, own_ref=None):
     """Places, by elimination, stations no junction is signposted to:
     where a run of them lies between two placed stations (in the order
     seq, as the line runs) and exactly as many numbered interchanges
     (junction nodes with an exit ref, within 1.5 km of each other; not
     rest areas) lie between those two, more than 0.75 km from either, one
-    station each in order. Returns the stations so placed."""
-    xs = sorted(x for x, d, w in ((*m6toll.project(line, cum, p), w) for p, w, ref in juncs if ref) if d < near and "area de" not in w)
+    station each in order. own_ref, where given, keeps only the refs of
+    the motorway's own exit numbering (another road's junctions on or by
+    it carry its own numbers). Returns the stations so placed."""
+    xs = sorted(x for x, d, w in ((*m6toll.project(line, cum, p), w) for p, w, ref in juncs if ref and (own_ref is None or own_ref(ref)))
+                if d < near and "area de" not in w)
     groups, cl = [], []
     for x in xs + [None]:
         if x is not None and (not cl or x - cl[-1] < 1.5):

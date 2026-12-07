@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 í eldsneyti",
  "nav.tolls": "Veggjöld vörubíla",
  "nav.countries": "Veggjöld vörubíla eftir löndum:",
+ "nav.skip": "Fara í efni",
  "cta.price": "Reiknaðu ferðina þína",
  "cta.trip": "Reiknaðu ferðina þína: {from} – {to}",
  "foot.text": "Gjöld úr lögum og opinberum gjaldskrám, tekin saman og yfirfarin með endurtakanlegum verkferlum sem ORCT-gjaldskrártöflur og uppfærð þegar lög breytast; síðan er uppfærð {date}. Ekki lögfræðiráðgjöf: lögin og skilmálar innheimtuaðilans ákvarða hvað skal greiða.",

@@ -97,6 +97,10 @@ type Table struct {
 	// OSMExtract is the date of the OpenStreetMap extract the table's
 	// stations or sections were placed from, where they were.
 	OSMExtract string `json:"osm_extract,omitempty"`
+	// NotPriced says what of the scheme the table leaves out (stations no
+	// source places, an operator's prices not archived): the dataset's
+	// coverage is then partial, with each as a reason.
+	NotPriced []string `json:"not_priced,omitempty"`
 	// File is the table's file in data/.
 	File        string `json:"-"`
 	Vehicles    string `json:"vehicles"`
@@ -107,11 +111,12 @@ type Table struct {
 	PerTonneKm      bool `json:"per_tonne_km,omitempty"`
 	MaxChargeableKg int  `json:"max_chargeable_kg,omitempty"`
 	// PerDay tables charge their rates per day of use, whatever the km
-	// (time-based vignettes): a trip is priced at one day's charge.
+	// (time-based vignettes): a trip is priced for each day it is there.
 	PerDay bool `json:"per_day,omitempty"`
 	// Day is what a day of a PerDay charge is: "calendar" (00:00 to
 	// 24:00) or "24h" (24 hours from when it starts); "" not known, so a
-	// trip is priced at one day.
+	// trip is priced by 24 hours (the fewest), days_unknown where calendar
+	// days are more.
 	Day string `json:"day,omitempty"`
 	// MotorAxles tables count the axles of the motor vehicle alone (the
 	// truck or tractor), not of the combination: rows' axle bounds apply
@@ -133,6 +138,9 @@ type Table struct {
 	// its closed systems are priced wherever the route passes them, on top
 	// of the countries' own tolls.
 	Crossings bool `json:"crossings,omitempty"`
+	// Ferry marks a crossings table whose systems are ferry crossings: their
+	// charges are fares (ferry_fare), not tolls.
+	Ferry bool `json:"ferry,omitempty"`
 	// Closed are toll systems priced from entry to exit station
 	// (Croatia's motorways).
 	Closed []TollSystem `json:"closed_systems,omitempty"`
@@ -156,7 +164,7 @@ type PointClass struct {
 	MinAxles int `json:"min_axles,omitempty"`
 	MaxAxles int `json:"max_axles,omitempty"`
 	// MinLengthM (more than) and MaxLengthM (up to) bound the truck's
-	// length with trailer (Truck.Length), where the price goes by length.
+	// length with trailer (Truck.LengthM), where the price goes by length.
 	MinLengthM float64 `json:"min_length_m,omitempty"`
 	MaxLengthM float64 `json:"max_length_m,omitempty"`
 	// Trailer, where set, limits the class to trucks with (true) or
@@ -217,8 +225,10 @@ type TollPoint struct {
 	// station by the time of day, instead of Rate.
 	Schedule string `json:"schedule,omitempty"`
 	// FreeHours: from and to (HH:MM, both included) the station charges
-	// nothing.
+	// nothing; FreeDates: days of the year (MM-DD) it charges nothing
+	// (Christmas Day).
 	FreeHours []string `json:"free_hours,omitempty"`
+	FreeDates []string `json:"free_dates,omitempty"`
 	// NightHours: from and to (HH:MM, both included) its classes charge
 	// their NightRate (NightETCRate by tag).
 	NightHours []string `json:"night_hours,omitempty"`
@@ -262,6 +272,31 @@ type TollSystem struct {
 	// Directed: the prices are per direction, entry|exit; a pair with no
 	// price that way has none (no trip), instead of the other way's.
 	Directed bool `json:"directed,omitempty"`
+	// Season: date ranges ([from, to], YYYY-MM-DD) in which SeasonPrices
+	// replace Prices (Jadrolinija's season).
+	Season       [][]string                    `json:"season,omitempty"`
+	SeasonPrices map[string]map[string]float64 `json:"season_prices,omitempty"`
+	// TimePrices replace Prices on weekdays' hours (Estonia's ferries:
+	// Friday from 13:00 towards the islands).
+	TimePrices []TimePrice `json:"time_prices,omitempty"`
+	// Unit "t": the prices are per tonne of MassBasis (an ORCT vehicle
+	// parameter, default train_mass_kg; Jadrolinija's load_capacity_kg),
+	// per started MassStepKg where given (the Elbe ferry's load, per
+	// started 1,000 kg of load_kg).
+	Unit       string `json:"unit,omitempty"`
+	MassBasis  string `json:"mass_basis,omitempty"`
+	MassStepKg int    `json:"mass_step_kg,omitempty"`
+	// Unmatched "free": a truck no group matches pays nothing here
+	// (ORCT unmatched), instead of the system being unpriced for it.
+	Unmatched string `json:"unmatched,omitempty"`
+}
+
+// TimePrice is a toll system's prices on some weekdays' hours.
+type TimePrice struct {
+	Label    string                        `json:"label,omitempty"`
+	Weekdays []int                         `json:"weekdays"` // 1 Monday ... 7 Sunday
+	Times    [][]string                    `json:"times"`    // [from, to], HH:MM
+	Prices   map[string]map[string]float64 `json:"prices"`   // as TollSystem.Prices
 }
 
 // Discount is a percentage off a toll system's price for the trucks it
@@ -292,6 +327,10 @@ type Group struct {
 	// one (an operator that prices by EURO class in a system where the
 	// others don't).
 	Base string `json:"base,omitempty"`
+	// MinCapacityKg (more than this) and MaxCapacityKg (up to this): the
+	// truck's load capacity (Jadrolinija's groups; Request truck.capacity_kg).
+	MinCapacityKg int `json:"min_capacity_kg,omitempty"`
+	MaxCapacityKg int `json:"max_capacity_kg,omitempty"`
 }
 
 // Station is a toll station: where a route passes one of its points (the
@@ -391,16 +430,6 @@ type Truck struct {
 // tractor with semi-trailer (EU maximum 16.50 m, Directive 96/53/EC).
 const DefaultLengthM = 16.5
 
-// Rate is a component's rate for a truck. In a PerTonneKm table,
-// PerTonneKm is the published rate and Tonnes the chargeable weight.
-type Rate struct {
-	Component  string
-	PerKm      float64
-	PerTonneKm float64
-	Tonnes     float64
-	Area       string // Suburban or Interurban, for a share of the km
-}
-
 // Rush is when a toll point charges its PeakRate: within Hours, Monday to
 // Friday, except its FreeDays.
 type Rush struct {
@@ -475,8 +504,10 @@ type Zone struct {
 	Weekdays []string `json:"weekdays,omitempty"`
 	Weekends []string `json:"weekends,omitempty"`
 	// NoCharge: days of the year (MM-DD, from and to, both included,
-	// wrapping past the year's end) when the zone charges nothing.
-	NoCharge []string `json:"no_charge,omitempty"`
+	// wrapping past the year's end) when the zone charges nothing;
+	// NoChargeDates: days besides (YYYY-MM-DD: a substitute bank holiday).
+	NoCharge      []string `json:"no_charge,omitempty"`
+	NoChargeDates []string `json:"no_charge_dates,omitempty"`
 	// Polygons: the zone's outer rings, [lon, lat] points; Holes: inner
 	// rings cut out of them.
 	Polygons [][][2]float64 `json:"polygons"`

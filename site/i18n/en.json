@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · fuel CO2",
  "nav.tolls": "Truck tolls",
  "nav.countries": "Truck tolls by country:",
+ "nav.skip": "Skip to content",
  "cta.price": "Price your trip",
  "cta.trip": "Price your trip: {from} to {to}",
  "foot.text": "Rates from the laws and official tariffs, built and checked by repeatable workflows as ORCT rate tables and updated as the laws change; this page as of {date}. Not legal advice: the law and the toll charger's own terms decide what is due.",

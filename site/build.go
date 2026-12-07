@@ -951,7 +951,8 @@ func (s *Site) build(day string) *built {
 		}
 		b.paths = append(b.paths, o.paths...)
 	}
-	b.paths = append(b.paths, "/")
+	// The calculator, and the Danish delivery-round page (cmd/carbon-cost).
+	b.paths = append(b.paths, "/", "/vejafgift")
 	b.pages["/sitemap.xml"] = gz(sitemap(s.base, b.paths, b.mod))
 	return b
 }

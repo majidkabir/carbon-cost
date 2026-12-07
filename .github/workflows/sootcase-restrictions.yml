@@ -31,7 +31,7 @@ jobs:
           git -C sootcase-src log --oneline -1
       - name: Map
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+          { sudo apt-get -qq update || true; } && sudo apt-get -qq install -y osmium-tool >/dev/null
           mkdir -p maps && cd maps
           for r in europe/germany/hamburg europe/germany/schleswig-holstein; do
             curl -fsSL --retry 10 --retry-delay 60 --retry-all-errors -o "$(basename $r).osm.pbf" "https://download.geofabrik.de/$r/$(basename $r)-latest.osm.pbf"
@@ -56,9 +56,13 @@ jobs:
             sleep 5
           done
           docker compose logs --tail 50; exit 1
+      # shell: bash is -eo pipefail: a check failing into "| tee" fails the step.
       - name: Checks
+        shell: bash
         run: python3 tools/livecheck/restrictions.py http://localhost:8080 maps/low.geojson maps/heavy.geojson maps/hazmat.geojson | tee checks.txt
       - name: carbon-cost with the truck's limits
+        if: always()
+        shell: bash
         run: |
           export SOOTCASE_URL=http://localhost:8080
           # Pinneberg to Harburg: the A7 Elbe tunnel is barred to dangerous goods.

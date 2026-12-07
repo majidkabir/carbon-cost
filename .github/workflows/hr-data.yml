@@ -2,7 +2,7 @@ name: Croatia data
 # Fetches HAC's toll price lists and Croatia's OpenStreetMap toll booths
 # and motorway junctions, builds the table (tools/hr/build.py), converts it
 # to ORCT, compares it with tariffs/data, and pushes it all to the hr-out
-# branch. Push to the hr-data branch to run it.
+# branch. Daily at 02:37 UTC, or push to the hr-data branch to run it.
 on:
   push:
     branches: [hr-data]
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && break; [ $i = 5 ] && exit 1; sleep 30; done
+      - run: for i in 1 2 3 4 5; do { sudo apt-get update -qq || true; } && sudo apt-get install -y -qq osmium-tool && break; [ $i = 5 ] && exit 1; sleep 30; done
       - name: Fetch
         run: |
           mkdir -p out
@@ -30,6 +30,8 @@ jobs:
       - name: Build, convert to ORCT and compare
         # The table (tools/hr/build.py) becomes an ORCT dataset right away;
         # only that is kept (tariffs/data/hr).
+        # bash: -eo pipefail, so a command failing into "| tee" fails the step.
+        shell: bash
         run: |
           mkdir -p out/tables
           python3 tools/hr/build.py out/hr-prices.json out/hr-booths.json out/hr-table.json out/bina-istra.json | tee out/build-report.txt

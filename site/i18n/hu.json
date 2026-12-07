@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 az üzemanyagban",
  "nav.tolls": "Kamionok útdíja",
  "nav.countries": "Kamionok útdíja országonként:",
+ "nav.skip": "Ugrás a tartalomhoz",
  "cta.price": "Számolja ki az útját",
  "cta.trip": "Számolja ki az útját: {from} – {to}",
  "foot.text": "A díjtételek a jogszabályokból és a hivatalos díjszabásokból származnak; megismételhető munkafolyamatok állítják elő és ellenőrzik őket ORCT-díjtáblaként, és a jogszabályok változásakor frissülnek. Az oldal állapota: {date} Nem jogi tanácsadás: a fizetendő összeget a jogszabály és az útdíjszedő feltételei határozzák meg.",

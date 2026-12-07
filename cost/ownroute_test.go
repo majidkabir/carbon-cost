@@ -8,8 +8,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/majidkabir/carbon-cost/ferries"
+	"github.com/majidkabir/carbon-cost/rates"
 	"github.com/majidkabir/carbon-cost/sootcase"
 	"github.com/majidkabir/sootcase/pkg/borders"
 )
@@ -157,15 +159,199 @@ func TestOwnPathFerry(t *testing.T) {
 		notes := ownPath(ix, &fd, &res, path)
 		l := res.Legs[0]
 		fkm := l.RouteParts["ferry"]
-		if fkm < 18 || fkm > 20 || len(l.Parts) != 1 || l.Parts[0].DistanceKm != fkm || l.CountryKm["DK"] < 100 || l.CountryKm["DE"] < 100 ||
-			math.Abs(l.CountryKm["DK"]+l.CountryKm["DE"]+fkm-l.DistanceKm) > 0.01 {
+		// The parts in the path's order: road, the ferry, road.
+		if fkm < 18 || fkm > 20 || len(l.Parts) != 3 || l.Parts[1].Kind != "ferry" || l.Parts[1].DistanceKm != fkm || l.CountryKm["DK"] < 100 || l.CountryKm["DE"] < 100 ||
+			math.Abs(l.CountryKm["DK"]+l.CountryKm["DE"]+fkm-l.DistanceKm) > 0.01 || math.Abs(l.Parts[0].DistanceKm+l.Parts[1].DistanceKm+l.Parts[2].DistanceKm-l.DistanceKm) > 0.01 {
 			t.Fatalf("leg %+v", l)
 		}
-		if took := len(soot.Parts) > 0; took != (l.Parts[0].TTWKg > 0) || took == strings.Contains(strings.Join(notes, " "), "doesn't take") {
+		if took := len(soot.Parts) > 0; took != (l.Parts[1].TTWKg > 0) || took == strings.Contains(strings.Join(notes, " "), "doesn't take") {
 			t.Errorf("parts %+v, notes %q", l.Parts, notes)
 		}
 		if l.TTWKg != 250 {
 			t.Errorf("TTW %v", l.TTWKg)
+		}
+	}
+}
+
+// Belgium's tolls are set by region: its km as one country can't be priced.
+func TestCountryKmRegionalRefused(t *testing.T) {
+	set := all(t)
+	if err := checkRegional(set, map[string]float64{"BE": 100}); err == nil || !strings.Contains(err.Error(), "BE-VLG") {
+		t.Errorf("BE: %v; want refused, naming its regions", err)
+	}
+	if err := checkRegional(set, map[string]float64{"BE-VLG": 60, "NL": 40}); err != nil {
+		t.Errorf("BE-VLG, NL: %v", err)
+	}
+}
+
+// One cargo from the first stop to the last: its tonne-km stay on
+// Sootcase's route too, not the way driven.
+func TestOwnPathOneCargo(t *testing.T) {
+	var calls []sootcase.Shipment
+	var mu sync.Mutex
+	fake := fakeLegs(t, &calls, &mu)
+	defer fake.Close()
+	ix, err := borders.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := Calculator{Sootcase: sootcase.Client{BaseURL: fake.URL}, Tariffs: all(t), Borders: ix}
+	path := [][2]float64{{9, 52}, {9.5, 52.3}, {10, 52}}
+	r, err := c.Calculate(context.Background(), Request{Date: "2026-11-03", Truck: truck40, CargoKg: 10000,
+		From: sootcase.Location{Code: "S0"}, To: sootcase.Location{Code: "S1"}, Path: path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Shipments) != 1 || r.Shipments[0].DistanceKm != 100 {
+		t.Errorf("driven %.1f km: shipments %+v; want Sootcase's 100 km", pathKm(path), r.Shipments)
+	}
+}
+
+// A path's regions are its own, in order: Flanders driven before
+// midnight on 31 December 2025 is all at its 2025 table, Wallonia's km
+// after it at 2026's (Ghent to Tournai from 23:28).
+func TestOwnPathRegionsByDay(t *testing.T) {
+	var calls []sootcase.Shipment
+	var mu sync.Mutex
+	fake := fakeLegs(t, &calls, &mu)
+	defer fake.Close()
+	ix, err := borders.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := Calculator{Sootcase: sootcase.Client{BaseURL: fake.URL}, Tariffs: all(t), Borders: ix}
+	path := dense([][2]float64{{3.72, 51.05}, {3.62, 50.85}, {3.52, 50.72}, {3.39, 50.61}})
+	r, err := c.Calculate(context.Background(), Request{Date: "2025-12-31", Time: "23:28", AvgSpeedKmh: 70, Truck: truck40, CargoKg: 10000,
+		From: sootcase.Location{Code: "S0"}, To: sootcase.Location{Code: "S1"}, Path: path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.RegionKm["BE-VLG"] < 10 || r.RegionKm["BE-WAL"] < 10 {
+		t.Fatalf("region km %v", r.RegionKm)
+	}
+	var vlg2026 bool
+	for _, tb := range r.Provenance.Tables {
+		vlg2026 = vlg2026 || strings.HasSuffix(tb.File, "be-vlg-2026-01-01.orct.json")
+	}
+	km := map[string]float64{}
+	for _, l := range r.Lines {
+		if l.Region != "" {
+			km[l.Region] = math.Max(km[l.Region], l.Km)
+		}
+	}
+	// Flanders' km, all before midnight: one table's line of all of them.
+	if vlg2026 || math.Abs(km["BE-VLG"]-r.RegionKm["BE-VLG"]) > 0.5 {
+		t.Errorf("Flanders: lines' km %v of %v, its 2026 table used: %v", km, r.RegionKm, vlg2026)
+	}
+}
+
+// A ferry Sootcase's route takes that the ferry data doesn't know is a
+// ferry on the path too, where the path goes its way (Kalundborg–Ballen):
+// not road km.
+func TestOwnPathUnknownFerry(t *testing.T) {
+	ix, err := borders.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fd, err := ferries.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	route := [][2]float64{{11.20, 55.70}, {11.088, 55.679}, {10.646, 55.818}, {10.60, 55.83}}
+	km := func(p [][2]float64) float64 { return pathKm(p) }
+	road1, sea, road2 := km(route[:2]), km(route[1:3]), km(route[2:])
+	soot := sootcase.LegResult{DistanceKm: road1 + sea + road2, TTWKg: 80, Path: route, RouteParts: map[string]float64{"ferry": sea, "road": road1 + road2},
+		Parts: []sootcase.Part{{Kind: "road", DistanceKm: road1, TTWKg: 5}, {Kind: "ferry", DistanceKm: sea, TTWKg: 70}, {Kind: "road", DistanceKm: road2, TTWKg: 5}}}
+	res := sootcase.Result{Legs: []sootcase.LegResult{soot}}
+	path := dense(route)
+	ownPath(ix, &fd, &res, path)
+	l := res.Legs[0]
+	if math.Abs(l.RouteParts["ferry"]-sea) > 1 || l.CountryKm["DK"] > road1+road2+1 {
+		t.Errorf("ferry %.1f km (want %.1f), DK %.1f km (want %.1f)", l.RouteParts["ferry"], sea, l.CountryKm["DK"], road1+road2)
+	}
+	// The runs priced on the path have it too.
+	var ferry float64
+	for _, r := range legRuns(ix, &fd, l) {
+		if r.Kind == "ferry" {
+			ferry += r.Km
+		}
+	}
+	if math.Abs(ferry-sea) > 1 {
+		t.Errorf("runs: ferry %.1f km (want %.1f)", ferry, sea)
+	}
+}
+
+// Sootcase's route over a ferry the ferry data doesn't know: the runs
+// priced (and the map) have the ferry, not road in Denmark.
+func TestRouteUnknownFerry(t *testing.T) {
+	ix, err := borders.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fd, err := ferries.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	route := dense([][2]float64{{11.20, 55.70}, {11.088, 55.679}, {10.646, 55.818}, {10.60, 55.83}})
+	road1, sea, road2 := pathKm(dense([][2]float64{{11.20, 55.70}, {11.088, 55.679}})), pathKm(dense([][2]float64{{11.088, 55.679}, {10.646, 55.818}})), pathKm(dense([][2]float64{{10.646, 55.818}, {10.60, 55.83}}))
+	res := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: road1 + sea + road2, TTWKg: 80, WTWKg: 96, Path: route,
+		CountryKm: map[string]float64{"DK": road1 + road2}, RouteParts: map[string]float64{"ferry": sea, "road": road1 + road2},
+		Parts: []sootcase.Part{{Kind: "road", DistanceKm: road1, TTWKg: 5}, {Kind: "ferry", DistanceKm: sea, TTWKg: 70}, {Kind: "road", DistanceKm: road2, TTWKg: 5}}}}}
+	c := Calculator{Tariffs: all(t), Borders: ix, Ferries: &fd}
+	req := Request{Date: "2026-11-03", Truck: truck40, CargoKg: 20000}
+	out, err := c.priceRoute(res, &req, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ferry, dk float64
+	for _, r := range out.Route {
+		switch r.Kind {
+		case "ferry":
+			ferry += r.Km
+		case "road":
+			dk += r.Km
+		}
+	}
+	if math.Abs(ferry-sea) > 2 || dk > road1+road2+2 {
+		t.Errorf("route: ferry %.1f km (want %.1f), road %.1f km (want %.1f)", ferry, sea, dk, road1+road2)
+	}
+}
+
+// A path that doesn't take Sootcase's ferry, reaching its ports in the
+// other order, is priced without it (and doesn't panic).
+func TestOwnPathOtherWay(t *testing.T) {
+	route := [][2]float64{{0, 0}, {0, 0.1}, {0, 0.5}, {0, 0.6}}
+	r1, sea, r2 := pathKm(route[:2]), pathKm(route[1:3]), pathKm(route[2:])
+	parts := []sootcase.Part{{Kind: "road", DistanceKm: r1}, {Kind: "ferry", DistanceKm: sea}, {Kind: "road", DistanceKm: r2}}
+	path := [][2]float64{{0, 0.5}, {0.3, 0.4}, {0.3, 0.2}, {0, 0.1}}
+	if s := sootFerrySpans(route, r1+sea+r2, parts, path); len(s) != 0 {
+		t.Errorf("spans %v", s)
+	}
+}
+
+// From 26 March 2027 trucks over 3.5 t and under 12 t pay the Eurovignette:
+// Luxembourg's at its rate (RGD 21 May 2019 art. 1er, 3°), Sweden's
+// listed as missing (no kronor amounts yet), not "no toll".
+func TestEurovignetteUnder12t(t *testing.T) {
+	c := Calculator{Tariffs: all(t)}
+	small := rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}
+	for _, tc := range []struct {
+		cc, date string
+		eur      float64
+		complete bool
+	}{{"LU", "2027-04-01", 5, false}, {"LU", "2027-03-25", 0, true}, {"SE", "2027-04-01", 0, false}, {"SE", "2027-03-25", 0, true}} { // LU's day priced, the trip's other days unknown (km by country)
+		r, err := c.Calculate(context.Background(), Request{Date: tc.date, Truck: small, CargoKg: 2000, LPer100Km: 20, FuelCountry: "AT", CountryKm: map[string]float64{tc.cc: 50}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var eur float64
+		for _, l := range r.Lines {
+			if l.Charge == RoadToll {
+				eur += l.AmountEUR
+			}
+		}
+		if eur != tc.eur || r.Complete != tc.complete {
+			t.Errorf("%s %s: EUR %.2f complete %v, want %.2f %v (missing %+v)", tc.cc, tc.date, eur, r.Complete, tc.eur, tc.complete, r.Missing)
 		}
 	}
 }

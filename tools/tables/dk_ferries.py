@@ -281,8 +281,15 @@ def main(fetched, out):
                     pages.append((text(os.path.join(fetched, src + ".html")), url))
                 except OSError:
                     print(f"{cfg['op']}: {src} wasn't fetched")
-            for pg, url in pages:
-                (vf, vt), b, items = aeroefaergerne(pg)
+            for k, (pg, url) in enumerate(pages):
+                try:
+                    (vf, vt), b, items = aeroefaergerne(pg)
+                except SystemExit as e:
+                    if k == 0:
+                        raise
+                    # The next period's page laid out otherwise: not built, the run goes on.
+                    print(f"::warning title=Ærøfærgerne's next prices::{url}: {e}; not built")
+                    continue
                 law = (f"Ærøfærgerne's prices from {vf} to {vt} per single trip for a truck with driver on {routes}: "
                        + "; ".join(f"{'per metre over 19 m' if k == 'over 19' else k.replace('indtil', 'up to') + ' m'} DKK {p:.2f} including VAT of {v:.2f}"
                                    for k, p, v in items)

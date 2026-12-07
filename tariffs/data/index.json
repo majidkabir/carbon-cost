@@ -82,6 +82,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/at/2027-01-01",
+   "scheme": "at",
+   "country": "AT",
+   "file": "at/at-2027-01-01.orct.json",
+   "name": "Austrian HGV toll (GO-Maut)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "39c3d012f6a16e1c6ba5494e17d1e26a64d0389197022c14e217c04b8e4d26b2",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/at-felbertauern/2026-01-01",
    "scheme": "at-felbertauern",
    "country": "AT",
@@ -915,6 +926,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "1570a010e3c39c5fa68ab0351ceed96b6743abc87db286688ca5c268d00ed80c",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/dk-fanoelinjen/2027-01-01",
+   "scheme": "dk-fanoelinjen",
+   "country": "DK",
+   "file": "dk/dk-fanoelinjen-2027-01-01.orct.json",
+   "name": "FANØLINJEN's ferries Esbjerg–Nordby, trucks",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "f04776f6e68dd44902e5a64038a172e9010613c83b0be741745038456dfebb14",
    "coverage": "complete"
   },
   {
@@ -1793,8 +1815,19 @@
    "file": "gb/gb-tyne-tunnels-2025-05-01.orct.json",
    "name": "Tyne Tunnels toll",
    "valid_from": "2025-05-01",
+   "valid_to": "2026-04-30",
+   "sha256": "34b66fe46bc3dd70efab6baeac14a12d3eaae70ce87a051cdeb7966f25bb3021",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/gb-tyne-tunnels/2026-05-01",
+   "scheme": "gb-tyne-tunnels",
+   "country": "GB",
+   "file": "gb/gb-tyne-tunnels-2026-05-01.orct.json",
+   "name": "Tyne Tunnels toll",
+   "valid_from": "2026-05-01",
    "valid_to": null,
-   "sha256": "62788b917457a319332e55bd752af907102982bfa7b2cde88a3f5c884d593174",
+   "sha256": "f3ddd6c4a17f97d8b8efb061e33b24a12f5b0fa792caa180b6ce9d45c6321f3d",
    "coverage": "complete"
   },
   {
@@ -2730,6 +2763,17 @@
    "valid_from": "2026-02-01",
    "valid_to": "2026-12-31",
    "sha256": "4df881ea199ca96bf7bcb55af62766904948fe442fee22f6d87b0c566e7c2cea",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/pl/2027-01-01",
+   "scheme": "pl",
+   "country": "PL",
+   "file": "pl/pl-2027-01-01.orct.json",
+   "name": "Polish electronic toll (e-TOLL)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "b72b4ed5160c3b7a47a1dc40c4b2f855ccca00468bbb13b585ff1649057e6962",
    "coverage": "complete"
   },
   {

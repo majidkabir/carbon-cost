@@ -25,6 +25,7 @@ YEARS = [  # (file, valid_from, valid_to, title, BGBl, RIS URL)
     ("at-mtv-2024", "2025-01-01", "2025-12-31", "Mauttarifverordnung 2024", "BGBl. II Nr. 410/2024", "https://ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2024_II_410/BGBLA_2024_II_410.pdf"),
     ("at-mtv-2025", "2026-01-01", "2026-12-31", "Mauttarifverordnung 2025", "BGBl. II Nr. 298/2025", "https://ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2025_II_298/BGBLA_2025_II_298.html", "1 January 2026",
      [{"title": "WKO: Lkw- und Bus-Maut in Österreich 2026 (totals per tariff group)", "url": "https://www.wko.at/wien/transport-verkehr/kc-m-lkw-und-bus-maut-in-oesterreich-2026.pdf"}]),
+    ("at-mtv-2026", "2027-01-01", "2027-12-31", "Mauttarifverordnung 2026", "BGBl. II Nr. 331/2026", "https://ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2026_II_331/BGBLA_2026_II_331.pdf", "1 January 2027"),
 ]
 AXLES = [{"min_axles": 2, "max_axles": 2}, {"min_axles": 3, "max_axles": 3}, {"min_axles": 4}]
 

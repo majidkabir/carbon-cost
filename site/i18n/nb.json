@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 i drivstoff",
  "nav.tolls": "Bompenger for lastebiler",
  "nav.countries": "Bompenger for lastebiler etter land:",
+ "nav.skip": "Gå til innhold",
  "cta.price": "Beregn turen din",
  "cta.trip": "Beregn turen din: {from} – {to}",
  "foot.text": "Satser fra lovene og de offisielle takstene, bygget og kontrollert av gjentakbare arbeidsflyter som ORCT-takstabeller og oppdatert når lovene endres; siden er oppdatert per {date}. Ikke juridisk rådgivning: hva som skal betales, avgjøres av loven og innkreverens vilkår.",

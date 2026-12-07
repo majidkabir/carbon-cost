@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 i bränsle",
  "nav.tolls": "Vägavgifter för lastbilar",
  "nav.countries": "Vägavgifter för lastbilar per land:",
+ "nav.skip": "Hoppa till innehållet",
  "cta.price": "Beräkna din resa",
  "cta.trip": "Beräkna din resa: {from} – {to}",
  "foot.text": "Avgifter från lagarna och de officiella taxorna, sammanställda och kontrollerade av upprepningsbara arbetsflöden som ORCT-taxetabeller och uppdaterade när lagarna ändras; sidan är uppdaterad per {date}. Inte juridisk rådgivning: vad som ska betalas avgörs av lagen och avgiftsupptagarens villkor.",

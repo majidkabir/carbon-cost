@@ -4862,3 +4862,60 @@ func TestDenmarkSegments(t *testing.T) {
 		}
 	}
 }
+
+// From 5 January 2027 trucks of 3.501-11.999 kg pay the vejafgift
+// (lovforslag L 40): 100 km of a 7.5 t truck of CO2 class 1 is 78 kr.,
+// of class 4 41 kr.; a zero-emission one of 4.250 kg pays nothing (and
+// nothing is missing), one of 4.251 kg 13 kr.; the day before, a 7.5 t
+// truck pays none.
+func TestDenmarkSmallTrucks2027(t *testing.T) {
+	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 100, CountryKm: map[string]float64{"DK": 100}}}}
+	for _, c := range []struct {
+		day   int
+		mass  int
+		class int
+		want  float64
+	}{{5, 7500, 1, 78}, {5, 7500, 4, 41}, {5, 4250, 5, 0}, {5, 4251, 5, 13}, {4, 7500, 1, 0}, {5, 3500, 1, 0}} {
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, noFuel: true, Truck: rates.Truck{MaxMassKg: c.mass, Axles: 2, Euro: 6, CO2Class: c.class}}, time.Date(2027, 1, c.day, 12, 0, 0, 0, time.UTC))
+		if err != nil {
+			t.Fatal(err)
+		}
+		dkk := 0.0
+		for _, l := range r.Lines {
+			if l.Charge == RoadToll && l.Country == "DK" {
+				dkk += l.Amount
+			}
+		}
+		if math.Abs(dkk-c.want) > 1e-6 || len(r.Missing) > 0 {
+			t.Errorf("1/%d %d kg class %d: %v kr., want %v; missing %v", c.day, c.mass, c.class, dkk, c.want, r.Missing)
+		}
+	}
+}
+
+// § 4 stk. 5 by the trip's timing: segment A, 1,500 km (a ferry, no
+// segments) and A again is 21 hours at 70 km/h: once; 1,800 km is 26
+// hours: twice; 1,000 km with the driver's rests (Reg. 561/2006) is 27
+// hours: twice.
+func TestDenmarkSegmentAgainAfter24Hours(t *testing.T) {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	w.Write([]byte(`{"country":"DK","mw":[],"nat":[],"segs":[[1200000,5570000,1201000,5570000]],"seg_of":[0],"seg_m":[630],"seg_zone":[0]}`))
+	w.Close()
+	rx, err := roads.FromFS(fstest.MapFS{"data/dk.json.gz": {Data: b.Bytes()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	along := Run{Kind: "road", Country: "DK", Km: 0.5, Points: [][2]float64{{12.001, 55.7}, {12.008, 55.7}}}
+	for _, c := range []struct {
+		km   float64
+		rest bool
+		want float64
+	}{{1500, false, 0.63}, {1800, false, 1.26}, {1000, true, 1.26}} {
+		runs := []Run{along, {Kind: "ferry", Km: c.km}, along}
+		req := Request{DriverRest: c.rest}
+		k := RoadKmAt(rx, runs, func(pos float64) float64 { return elapsedH(req, pos) })["DK"]
+		if math.Abs(k.National-c.want) > 1e-9 {
+			t.Errorf("%v km between (rests %v): %v tolled km, want %v", c.km, c.rest, k.National, c.want)
+		}
+	}
+}

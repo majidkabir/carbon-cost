@@ -381,7 +381,7 @@ def tyne(fetched, out):
     pts = [middle(e) for _, e in bores.values()]
     stamp = d.get("osm3s", {}).get("timestamp_osm_base", "")[:10]
     orders = []
-    for y, si in ((2023, "2023/413"), (2024, "2024/479"), (2025, "2025/449")):
+    for y, si in ((2023, "2023/413"), (2024, "2024/479"), (2025, "2025/449"), (2026, "2026/403")):
         o = text(os.path.join(fetched, f"gb-tyne-{y}.html"))
         since = re.search(r"come into force on (\d+)(?:st|nd|rd|th) (\w+) (\d{4})", o)
         m = re.search(r"Class 3 Mechanically propelled vehicle other than a vehicle in Classes 1 and 2 £([\d.]+) Class 3 permit holder after discount £([\d.]+)", o)
@@ -395,7 +395,7 @@ def tyne(fetched, out):
             continue
         t = {"country": "GB", "currency": "GBP", "valid_from": max(vf, "2024-01-01"), "crossings": True, "osm_extract": stamp,
              "name": "Tyne Tunnels toll",
-             "law": f"Tyne and Wear Act 1976 s. 13 and the River Tyne (Tunnels) Order 2005: the River Tyne (Tunnels) (Revision of Toll{'s' if y == 2023 else ''}) Order {y} (S.I. {si}), in force from {vf}: class 3 (vehicles other than motorcycles and those up to 3.5 t) per passage either way; with `etc` the permit holder's price after discount.",
+             "law": f"Tyne and Wear Act 1976 s. 13 and the River Tyne (Tunnels) Order 2005: the River Tyne (Tunnels) (Revision of Toll{'s' if y in (2023, 2026) else ''}) Order {y} (S.I. {si}), in force from {vf}: class 3 (vehicles other than motorcycles and those up to 3.5 t) per passage either way; with `etc` the permit holder's price after discount.",
              "sources": [{"title": f"S.I. {si}, the River Tyne (Tunnels) Revision of Toll Order {y}", "url": f"https://www.legislation.gov.uk/uksi/{si}/made"}],
              "vehicles": "Vehicles over 3.5 t (class 3)", "min_kg": 3501,
              "tolled_roads": "The Tyne Tunnels (A19, Jarrow-Howdon), free-flow, either way.",

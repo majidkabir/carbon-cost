@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 sui carburanti",
  "nav.tolls": "Pedaggi per camion",
  "nav.countries": "Pedaggi per camion per paese:",
+ "nav.skip": "Vai al contenuto",
  "cta.price": "Calcola il tuo viaggio",
  "cta.trip": "Calcola il tuo viaggio: {from} – {to}",
  "foot.text": "Tariffe tratte dalle leggi e dai tariffari ufficiali, costruite e verificate da workflow ripetibili come tabelle tariffarie ORCT e aggiornate quando le leggi cambiano; pagina aggiornata al {date}. Non è una consulenza legale: ciò che è dovuto lo stabiliscono la legge e le condizioni del gestore del pedaggio.",

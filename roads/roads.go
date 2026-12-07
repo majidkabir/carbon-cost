@@ -171,10 +171,12 @@ func load(fsys fs.FS) (*Index, error) {
 			LeftOut []string  `json:"left_out"`
 			Network string    `json:"network"`
 			// Toll segments (Denmark): each one's lines, the segment
-			// each line is of, its listed length in metres, and 1 where
-			// it is in an environmental zone.
+			// each line is of and 1 where it counts only driven the way
+			// it runs, its listed length in metres, and 1 where it is in
+			// an environmental zone.
 			Segs    [][]int32 `json:"segs"`
 			SegOf   []int     `json:"seg_of"`
+			SegDir  []int     `json:"seg_dir"`
 			SegM    []float64 `json:"seg_m"`
 			SegZone []int     `json:"seg_zone"`
 		}
@@ -209,7 +211,7 @@ func load(fsys fs.FS) (*Index, error) {
 		}
 		ix.countries[strings.ToUpper(d.Country)] = g
 		if len(d.SegM) > 0 {
-			sg, err := newSegGrid(d.Segs, d.SegOf, d.SegM, d.SegZone)
+			sg, err := newSegGrid(d.Segs, d.SegOf, d.SegDir, d.SegM, d.SegZone)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", f, err)
 			}

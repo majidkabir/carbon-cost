@@ -28,6 +28,7 @@ import (
 	"github.com/majidkabir/carbon-cost/ferries"
 	"github.com/majidkabir/carbon-cost/fx"
 	"github.com/majidkabir/carbon-cost/tariffs"
+	"github.com/majidkabir/carbon-cost/theme"
 )
 
 //go:embed templates/*.html
@@ -233,6 +234,10 @@ type Head struct {
 	L                                                  *Loc
 	Lang                                               string
 	Alternates                                         []alt // the page in other languages (hreflang)
+	// Sootcase's look (package theme): its stylesheet, and its header
+	// before and after the language picker.
+	Theme      template.CSS
+	TopA, TopB template.HTML
 }
 
 type link struct{ Name, Href string }
@@ -242,7 +247,9 @@ type alt struct{ Lang, Name, Href, Path string }
 
 func (s *Site) mkHead(l *Loc, path, title, desc string, ld any, crumbs ...link) Head {
 	h := Head{Title: title, Description: desc, Canonical: s.base + path, Image: s.base + path + ".png", Prefix: s.prefix, Path: path,
-		Crumbs: crumbs, LD: ld, L: l, Lang: l.Code}
+		Crumbs: crumbs, LD: ld, L: l, Lang: l.Code, Theme: template.CSS(theme.CSS)}
+	a, b := theme.HeaderParts(l.Code, theme.Origin(s.base), s.base)
+	h.TopA, h.TopB = template.HTML(a), template.HTML(b)
 	var items []map[string]any
 	for i, c := range crumbs {
 		items = append(items, map[string]any{"@type": "ListItem", "position": i + 1, "name": c.Name, "item": s.base + strings.TrimPrefix(c.Href, s.prefix)})

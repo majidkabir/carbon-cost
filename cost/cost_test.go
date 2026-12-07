@@ -544,6 +544,26 @@ func TestPrice_AustriaSections(t *testing.T) {
 	}
 }
 
+// TestAustria2027: the Mauttarifverordnung 2026 (BGBl. II Nr. 331/2026)
+// from 1 January 2027, 4+ axles, EURO VI, CO2 class 1, per km: 47.57
+// infrastructure + 1.00 air and noise + 10.70 CO2 = 59.27 cents.
+func TestAustria2027(t *testing.T) {
+	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 100, CountryKm: map[string]float64{"AT": 100}}}}
+	r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: truck40}, time.Date(2027, 3, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	perKm := 0.0
+	for _, l := range r.Lines {
+		if l.Country == "AT" && l.Charge == RoadToll && l.RateUnit == "EUR/km" {
+			perKm += l.Rate
+		}
+	}
+	if math.Abs(perKm-0.5927) > 1e-6 {
+		t.Errorf("AT 2027: EUR %.4f/km, want 0.5927: %+v", perKm, r.Lines)
+	}
+}
+
 // Basel - Chiasso style trip: 280 km in Switzerland, 40 t Euro VI. LSVA is
 // 2.39 Rappen per tonne-km (SVAV Art. 8): 0.0239 x 40 x 280 = CHF 267.68.
 func TestSwitzerland(t *testing.T) {
@@ -635,6 +655,28 @@ func TestCzechiaPoland(t *testing.T) {
 	for _, l := range r.Lines {
 		if l.Country == "PL" && l.Road == "motorway" && l.Rate != 0.70 {
 			t.Errorf("PL 10 t Euro III %+v", l)
+		}
+	}
+	// 2027 (M.P. 2026 poz. 1185): 12 t or more, min. EURO 5, 0.58 PLN/km
+	// on A/S roads; 10 t Euro III 0.73.
+	d27 := time.Date(2027, 3, 3, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		truck rates.Truck
+		rate  float64
+	}{{truck40, 0.58}, {rates.Truck{MaxMassKg: 10000, Axles: 2, Euro: 3, CO2Class: 1}, 0.73}} {
+		req.Truck = tc.truck
+		r, _ = Price(trip, all(t), req, d27)
+		n := 0
+		for _, l := range r.Lines {
+			if l.Country == "PL" && l.Road == "motorway" && l.Km > 0 {
+				n++
+				if l.Rate != tc.rate {
+					t.Errorf("PL 2027 %+v: %+v, want %.2f", tc.truck, l, tc.rate)
+				}
+			}
+		}
+		if n == 0 {
+			t.Errorf("PL 2027 %+v: no motorway line", tc.truck)
 		}
 	}
 }
@@ -1948,9 +1990,10 @@ func TestTunnelsAndBridges(t *testing.T) {
 		{"Dartford tunnels northbound", [][2]float64{{0.2517, 51.4593}, {0.2626, 51.4702}}, Request{}, 10.0},
 		{"Dartford bridge southbound", [][2]float64{{0.2667, 51.4768}, {0.258914, 51.464813}, {0.2458, 51.4548}}, Request{ETC: true}, 8.57},
 		{"Dartford at night", [][2]float64{{0.2517, 51.4593}, {0.2626, 51.4702}}, Request{Time: "23:00"}, 0},
-		// Tyne Tunnels, class 3: GBP 5.00 (permit 4.50), each bore its way.
-		{"Tyne Tunnel northbound", [][2]float64{{-1.4827, 54.9791}, {-1.486078, 54.984689}, {-1.4843, 54.9906}}, Request{}, 5.95},
-		{"New Tyne Tunnel southbound", [][2]float64{{-1.4844, 54.9918}, {-1.484379, 54.988309}, {-1.4850, 54.9848}, {-1.4821, 54.9788}}, Request{ETC: true}, 5.36},
+		// Tyne Tunnels, class 3 from 1 May 2026 (S.I. 2026/403): GBP 5.20
+		// (permit 4.68), each bore its way.
+		{"Tyne Tunnel northbound", [][2]float64{{-1.4827, 54.9791}, {-1.486078, 54.984689}, {-1.4843, 54.9906}}, Request{}, 6.19},
+		{"New Tyne Tunnel southbound", [][2]float64{{-1.4844, 54.9918}, {-1.484379, 54.988309}, {-1.4850, 54.9848}, {-1.4821, 54.9788}}, Request{ETC: true}, 5.57},
 		// Westerscheldetunnel, category 4 (over 12 m): EUR 25, T-Tag 15.
 		{"Westerscheldetunnel", [][2]float64{{3.7557, 51.43}, {3.7557, 51.45}}, Request{}, 25},
 		{"Westerscheldetunnel T-Tag", [][2]float64{{3.7557, 51.45}, {3.7557, 51.43}}, Request{ETC: true}, 15},
@@ -4000,6 +4043,8 @@ func TestDanishFerries(t *testing.T) {
 		{"Bøjden-Fynshav, 12 m lorry, 2027", "ALSLINJEN", fynshav, length(12), d27, 721 / 1.25},
 		{"Esbjerg-Nordby, semi-trailer", "FANØLINJEN", nordby, truck40, d26, 1625 / 1.25},
 		{"Esbjerg-Nordby, road train", "FANØLINJEN", nordby, length(18.75), d26, 1805 / 1.25},
+		{"Esbjerg-Nordby, semi-trailer, 2027", "FANØLINJEN", nordby, truck40, d27, 1780 / 1.25},
+		{"Esbjerg-Nordby, road train, 2027", "FANØLINJEN", nordby, length(18.75), d27, 1980 / 1.25},
 		{"Spodsbjerg-Tårs, semi-trailer", "LANGELANDSLINJEN", tars, truck40, d26, 1330 / 1.25},
 		{"Spodsbjerg-Tårs, 25.25 m", "LANGELANDSLINJEN", tars, length(25.25), d26, 1993 / 1.25},
 		{"Aarhus-Odden, semi-trailer", "MOLSLINJEN", aarhus, truck40, d26, 1500},

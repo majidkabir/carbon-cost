@@ -155,8 +155,10 @@ func TestAustriaTotals(t *testing.T) {
 	if got, _, _ := rateOf(t, "AT", rates.Truck{MaxMassKg: 40000, Axles: 4, Euro: 6, CO2Class: 4}, "2026-06-01", ""); math.Abs(got-0.5091) > 1e-9 {
 		t.Errorf("AT class 4: %v, want 0.5091", got)
 	}
-	if found(t, "AT", "2027-01-01") != "" {
-		t.Error("AT 2027: no dataset until the 2027 ordinance is published")
+	// From 1 January 2027, the Mauttarifverordnung 2026 (BGBl. II Nr.
+	// 331/2026): A, CO2 class 1, 4+ axles, 47.57 + 1.00 + 10.70 ct/km.
+	if got, _, _ := rateOf(t, "AT", truck40, "2027-01-01", ""); math.Abs(got-0.5927) > 1e-9 {
+		t.Errorf("AT 2027: %v, want 0.5927", got)
 	}
 }
 

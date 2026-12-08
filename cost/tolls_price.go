@@ -157,6 +157,13 @@ func (p *pricer) priceArea(ds *tariffs.Dataset, a area, route *track) error {
 		return nil
 	}
 	p.addSources(ds)
+	if byRoute && oneRate && rk.Segments && !slices.ContainsFunc(p.out.TollSegments, func(t TollSegment) bool { return t.Country == cc }) {
+		// The segments the km came from, for a map: once a country, and
+		// only for a truck the toll charges.
+		for _, t := range rk.Toll {
+			p.out.TollSegments = append(p.out.TollSegments, TollSegment{Country: cc, ID: t.ID, Km: t.Km, Zone: t.Zone, Count: t.Count, Lines: t.Lines})
+		}
+	}
 	b := &batch{ds: ds}
 	secs, secKm := p.sectionsOn(ds, route)
 	var dayM *lineMeta

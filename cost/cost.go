@@ -535,6 +535,10 @@ type Response struct {
 	// Route is the route split by country, for a map (Calculate with
 	// Borders set).
 	Route []Run `json:"route,omitempty"`
+	// TollSegments are the toll segments the route enters where a toll
+	// charges its law's segments (Denmark's vejafgift), each once with the
+	// times it counted, for a map: what the toll's km came from.
+	TollSegments []TollSegment `json:"toll_segments,omitempty"`
 	// Provenance names the data and assumptions the result rests on.
 	Provenance Provenance `json:"provenance"`
 }
@@ -2452,4 +2456,16 @@ func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL fl
 		}
 	}
 	return ms
+}
+
+// TollSegment is a toll segment the route enters: the country, its ID in
+// the toll's law, its listed km, whether the law puts it in an
+// environmental zone, the times it counted and its lines ([lon, lat]).
+type TollSegment struct {
+	Country string         `json:"country"`
+	ID      string         `json:"id,omitempty"`
+	Km      float64        `json:"km"`
+	Zone    bool           `json:"zone,omitempty"`
+	Count   int            `json:"count"`
+	Lines   [][][2]float64 `json:"lines"`
 }

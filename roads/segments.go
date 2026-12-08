@@ -38,6 +38,21 @@ type SegKm struct {
 	// Route all the stretches' km.
 	Entered       int
 	Driven, Route float64
+	// Segs are the segments entered, each once, in the order first
+	// entered.
+	Segs []TollSeg
+}
+
+// TollSeg is a toll segment a route entered: its ID in the law (where the
+// data has them), its listed km, whether the law puts it in an
+// environmental zone, how many times it counted and its lines, each
+// [lon, lat] points.
+type TollSeg struct {
+	ID    string         `json:"id,omitempty"`
+	Km    float64        `json:"km"`
+	Zone  bool           `json:"zone,omitempty"`
+	Count int            `json:"count"`
+	Lines [][][2]float64 `json:"lines"`
 }
 
 type segPiece struct {
@@ -52,13 +67,17 @@ type segGrid struct {
 	cells map[[2]int32][]segPiece
 	m     []float64
 	zone  []bool
+	ids   []string
+	// lines are the lines, lineOf each segment's.
+	lines  [][]int32
+	lineOf [][]int
 }
 
-func newSegGrid(lines [][]int32, of, dir []int, m []float64, zone []int) (*segGrid, error) {
-	if len(lines) != len(of) || len(zone) != len(m) || (dir != nil && len(dir) != len(lines)) {
-		return nil, fmt.Errorf("toll segments: %d lines, %d seg_of, %d seg_dir, %d seg_m, %d seg_zone", len(lines), len(of), len(dir), len(m), len(zone))
+func newSegGrid(lines [][]int32, of, dir []int, m []float64, zone []int, ids []string) (*segGrid, error) {
+	if len(lines) != len(of) || len(zone) != len(m) || (dir != nil && len(dir) != len(lines)) || (ids != nil && len(ids) != len(m)) {
+		return nil, fmt.Errorf("toll segments: %d lines, %d seg_of, %d seg_dir, %d seg_m, %d seg_zone, %d seg_id", len(lines), len(of), len(dir), len(m), len(zone), len(ids))
 	}
-	g := &segGrid{cells: map[[2]int32][]segPiece{}, m: m, zone: make([]bool, len(m))}
+	g := &segGrid{cells: map[[2]int32][]segPiece{}, m: m, zone: make([]bool, len(m)), ids: ids, lines: lines, lineOf: make([][]int, len(m))}
 	for i, z := range zone {
 		g.zone[i] = z == 1
 	}
@@ -66,6 +85,7 @@ func newSegGrid(lines [][]int32, of, dir []int, m []float64, zone []int) (*segGr
 		if of[j] < 0 || of[j] >= len(m) {
 			return nil, fmt.Errorf("toll segments: line %d of segment %d", j, of[j])
 		}
+		g.lineOf[of[j]] = append(g.lineOf[of[j]], j)
 		for i := 0; i+3 < len(l); i += 2 {
 			s := segPiece{a: pt{l[i], l[i+1]}, b: pt{l[i+2], l[i+3]}, id: int32(of[j]), dir: dir != nil && dir[j] == 1}
 			a, b := s.a.deg(), s.b.deg()
@@ -151,11 +171,18 @@ func (ix *Index) SegmentsTimed(country string, parts [][][2]float64, hours func(
 	g := ix.segs[strings.ToUpper(country)]
 	last, lastH := int32(-1), 0.0 // the segment last entered, and when it counted
 	run, runM := int32(-1), 0.0
+	at := map[int32]int{} // each segment entered: its place in k.Segs
 	enter := func(id int32, h float64) {
 		if id == last && (hours == nil || h-lastH < 24) {
 			return
 		}
 		last, lastH = id, h
+		if i, ok := at[id]; ok {
+			k.Segs[i].Count++
+		} else {
+			at[id] = len(k.Segs)
+			k.Segs = append(k.Segs, g.seg(id))
+		}
 		k.Entered++
 		k.Tolled += g.m[id] / 1000
 		if g.zone[id] {
@@ -168,7 +195,7 @@ func (ix *Index) SegmentsTimed(country string, parts [][][2]float64, hours func(
 		for i := 1; i < len(pts); i++ {
 			cum[i] = cum[i-1] + haversine(pts[i-1], pts[i])
 		}
-		at := func(km float64) float64 {
+		hAt := func(km float64) float64 {
 			if hours == nil {
 				return 0
 			}
@@ -199,10 +226,27 @@ func (ix *Index) SegmentsTimed(country string, parts [][][2]float64, hours func(
 				}
 				runM += step
 				if runM >= math.Min(enterM, g.m[id]/2) {
-					enter(id, at(cum[i-1]+t1*(cum[i]-cum[i-1])))
+					enter(id, hAt(cum[i-1]+t1*(cum[i]-cum[i-1])))
 				}
 			}
 		}
 	}
 	return k, true
+}
+
+// seg is segment id as entered once.
+func (g *segGrid) seg(id int32) TollSeg {
+	t := TollSeg{Km: g.m[id] / 1000, Zone: g.zone[id], Count: 1}
+	if g.ids != nil {
+		t.ID = g.ids[id]
+	}
+	for _, j := range g.lineOf[id] {
+		l := g.lines[j]
+		pts := make([][2]float64, 0, len(l)/2)
+		for i := 0; i+1 < len(l); i += 2 {
+			pts = append(pts, pt{l[i], l[i+1]}.deg())
+		}
+		t.Lines = append(t.Lines, pts)
+	}
+	return t
 }

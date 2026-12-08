@@ -124,6 +124,8 @@ def main():
         bad.append(f"roadA/roadB: two roads, undirected, got {by.get('roadA')} {by.get('roadB')} {dirs}")
     if dirs.get("direct") != 0 or dirs.get("detour") != 0 or dirs.get("curve") != 0:
         bad.append(f"undirected: {dirs}")
+    if out["seg_id"] != [s[0] for s in segs]:
+        bad.append(f"seg_id {out['seg_id']}")
     if out["seg_m"] != [s[3] for s in segs] or out["seg_zone"] != [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]:
         bad.append(f"seg_m {out['seg_m']}, seg_zone {out['seg_zone']}")
 

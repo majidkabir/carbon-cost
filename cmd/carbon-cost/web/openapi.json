@@ -1150,6 +1150,13 @@
       },
       "type": "array"
      },
+     "toll_segments": {
+      "description": "TollSegments are the toll segments the route enters where a toll charges its law's segments (Denmark's vejafgift), each once with the times it counted, for a map: what the toll's km came from.",
+      "items": {
+       "$ref": "#/components/schemas/TollSegment"
+      },
+      "type": "array"
+     },
      "total_eur": {
       "description": "TotalEUR is the charges' sum, in euros.",
       "type": "number"
@@ -1687,6 +1694,48 @@
      "name",
      "scheme",
      "valid_from"
+    ],
+    "type": "object"
+   },
+   "TollSegment": {
+    "additionalProperties": false,
+    "description": "TollSegment is a toll segment the route enters: the country, its ID in the toll's law, its listed km, whether the law puts it in an environmental zone, the times it counted and its lines ([lon, lat]).",
+    "properties": {
+     "count": {
+      "type": "integer"
+     },
+     "country": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "km": {
+      "type": "number"
+     },
+     "lines": {
+      "items": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array"
+     },
+     "zone": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "count",
+     "country",
+     "km",
+     "lines"
     ],
     "type": "object"
    },

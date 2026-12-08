@@ -4905,6 +4905,28 @@ func TestDenmarkSegments(t *testing.T) {
 		if !strings.Contains(note, "enters 2 of the tolled road segments") || !strings.Contains(note, "0.6 km of them in environmental zones") {
 			t.Errorf("notes: %s", note)
 		}
+		// The segments the km came from, once each (across the versions too).
+		if len(r.TollSegments) != 2 || r.TollSegments[0].Country != "DK" || r.TollSegments[0].Km != 0.63 || r.TollSegments[0].Zone ||
+			!r.TollSegments[1].Zone || r.TollSegments[1].Count != 1 || len(r.TollSegments[1].Lines) != 1 {
+			t.Errorf("%s: toll segments %+v", c.date.Format(time.DateOnly), r.TollSegments)
+		}
+	}
+	// A truck the version doesn't charge (7.5 t before 5 January 2027): none
+	// listed; across midnight into L 40's rates, once.
+	for _, c := range []struct {
+		date time.Time
+		at   string
+		n    int
+	}{{time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC), "", 0}, {time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), "23:59", 2}} {
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at}, c.date)
+		if err != nil || len(r.TollSegments) != c.n {
+			t.Errorf("7.5 t %s %s: %v, toll segments %+v, want %d", c.date.Format(time.DateOnly), c.at, err, r.TollSegments, c.n)
+		}
+	}
+	// A tolled_share given: the km aren't the segments', none listed.
+	r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, roadKm: rk, TolledShare: map[string]float64{"DK": 0.5}}, time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(r.TollSegments) != 0 {
+		t.Errorf("tolled_share: %v, toll segments %+v", err, r.TollSegments)
 	}
 }
 

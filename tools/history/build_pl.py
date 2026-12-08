@@ -9,7 +9,8 @@ motorways and expressways) and 2 (class GP and G), each with rows for
 vehicles over 3.5 t and under 12 t, 12 t or more (permissible total mass
 with the trailer), and buses, by EURO class (max. EURO 2, EURO 3, EURO 4,
 min. EURO 5). The 2026 rates held until Dz.U. 2026 poz. 33 replaced them
-on 1 February 2026.
+on 1 February 2026; from 2027 the year's obwieszczenie sets the rates
+on that network.
 """
 import json, os, re, subprocess, sys
 
@@ -17,6 +18,7 @@ YEARS = [  # (file, valid_from, valid_to, M.P. reference, URL)
     ("pl-mp-2023-1459", "2024-01-01", "2024-12-31", "M.P. 2023 poz. 1459 (obwieszczenie of 20 December 2023)", "https://eli.gov.pl/eli/MP/2023/1459/ogl/pol/pdf"),
     ("pl-mp-2024-1037", "2025-01-01", "2025-12-31", "M.P. 2024 poz. 1037", "https://eli.gov.pl/api/acts/MP/2024/1037/text/O/M20241037.pdf"),
     ("pl-mp-2025-1244", "2026-01-01", "2026-01-31", "M.P. 2025 poz. 1244 (obwieszczenie of 3 December 2025)", "https://eli.gov.pl/api/acts/MP/2025/1244/text/O/M20251244.pdf"),
+    ("pl-mp-2026-1185", "2027-01-01", "2027-12-31", "M.P. 2026 poz. 1185 (obwieszczenie of 24 November 2026)", "https://eli.gov.pl/api/acts/MP/2026/1185/text/I/M20261185.pdf"),
 ]
 EURO = [[0, 1, 2], [3], [4], None]  # min. EURO 5: any other class
 
@@ -78,7 +80,7 @@ def main(fetched, out):
             "sources": [{"title": f"Monitor Polski: {ref}", "url": url}],
             "vehicles": "Motor vehicles and combinations over 3.5 t permissible total mass (with trailer), and buses",
             "min_kg": 3501,
-            "tolled_roads": "e-TOLL sections of national roads: motorways and expressways (class A, S) and main roads (GP, G). Not included: the concession motorway sections (A1 Rusocin-Toruń, A2 Świecko-Konin, A4 Katowice-Kraków), charged by their operators.",
+            "tolled_roads": "e-TOLL sections of national roads: motorways and expressways (class A, S) and main roads (GP, G)" + (", as Dz. U. 2026 poz. 33 set them from 1 February 2026 (about 5,870 km)" if frm > "2026-02-01" else "") + ". Not included: the concession motorway sections (A1 Rusocin-Toruń, A2 Świecko-Konin, A4 Katowice-Kraków), charged by their operators.",
             "motorway_share": 1,
             "rows": rows,
         }

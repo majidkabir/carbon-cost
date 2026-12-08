@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 no combustível",
  "nav.tolls": "Portagens de camiões",
  "nav.countries": "Portagens de camiões por país:",
+ "nav.skip": "Saltar para o conteúdo",
  "cta.price": "Calcule a sua viagem",
  "cta.trip": "Calcule a sua viagem: {from} – {to}",
  "foot.text": "Tarifas retiradas das leis e dos tarifários oficiais, construídas e verificadas por fluxos de trabalho repetíveis como tabelas tarifárias ORCT e atualizadas quando as leis mudam; página atualizada a {date}. Não é aconselhamento jurídico: o que é devido é determinado pela lei e pelas condições do cobrador da portagem.",

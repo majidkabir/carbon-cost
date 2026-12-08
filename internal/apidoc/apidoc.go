@@ -20,7 +20,7 @@ import (
 
 // sources are the packages whose types the API uses: import path suffix
 // and directory under the module root.
-var sources = map[string]string{"cost": "cost", "rates": "rates", "sootcase": "sootcase", "tariffs": "tariffs", "main": "cmd/carbon-cost"}
+var sources = map[string]string{"cost": "cost", "rates": "rates", "sootcase": "sootcase", "tariffs": "tariffs", "dkaddr": "dkaddr", "main": "cmd/carbon-cost"}
 
 type typeDecl struct {
 	pkg  string
@@ -81,6 +81,8 @@ func Generate(root, version string) ([]byte, error) {
 	bres, _ := ref("main.BatchResponse")
 	sum, _ := ref("tariffs.Summary")
 	place, _ := ref("sootcase.Place")
+	dkAddr, _ := ref("dkaddr.Address")
+	dkPlace, _ := ref("dkaddr.Place")
 	errSchema := map[string]any{"type": "object", "properties": map[string]any{"error": map[string]any{"type": "string", "description": "What was wrong, naming the field."}}, "required": []string{"error"}}
 	g.schemas["Error"] = errSchema
 	errRef := map[string]any{"$ref": "#/components/schemas/Error"}
@@ -182,6 +184,25 @@ func Generate(root, version string) ([]byte, error) {
 				"responses": map[string]any{
 					"200": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"places": map[string]any{"type": "array", "items": place}}}, "Up to 8 places, best first."),
 					"502": errs["502"],
+				},
+			}},
+			"/v1/dk/addresses": map[string]any{"get": map[string]any{
+				"summary":     "Find a Danish address (the Danish Address Register, through Klimadatastyrelsen's Adressevælger)",
+				"operationId": "dkAddresses",
+				"parameters":  []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string", "minLength": 3, "maxLength": 73}, "description": "The address or its start, e.g. Vestergade 1 København."}},
+				"responses": map[string]any{
+					"200": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"addresses": map[string]any{"type": "array", "items": dkAddr}}}, "Up to 8 addresses, best first; none for fewer than 3 or more than 73 characters."),
+					"502": jsonBody(errRef, "Adressevælger failed."),
+				},
+			}},
+			"/v1/dk/addresses/{id}": map[string]any{"get": map[string]any{
+				"summary":     "A Danish address's position: its access point (adgangspunkt) in WGS 84",
+				"operationId": "dkAddress",
+				"parameters":  []any{map[string]any{"name": "id", "in": "path", "required": true, "schema": map[string]any{"type": "string", "format": "uuid"}, "description": "The DAR husnummer id from /v1/dk/addresses."}},
+				"responses": map[string]any{
+					"200": jsonBody(dkPlace, "The address and its position."),
+					"400": jsonBody(errRef, "The id isn't a DAR id."),
+					"502": jsonBody(errRef, "Adressevælger failed, or has no position for the address."),
 				},
 			}},
 		},

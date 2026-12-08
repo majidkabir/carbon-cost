@@ -117,6 +117,12 @@
    "what": "Obwieszczenie Ministra Infrastruktury z 3 grudnia 2025 r. (M.P. 2025 poz. 1244): electronic toll rates for 2026 (before Dz.U. 2026 poz. 33)"
   },
   {
+   "id": "pl-mp-2026-1185",
+   "table": "pl-2027-01-01",
+   "url": "https://eli.gov.pl/api/acts/MP/2026/1185/text/I/M20261185.pdf",
+   "what": "Obwieszczenie Ministra Infrastruktury z 24 listopada 2026 r. (M.P. 2026 poz. 1185): electronic toll rates for 2027"
+  },
+  {
    "id": "at-mtv-2024",
    "table": "at-2025-01-01",
    "url": "https://gw-world.com/fileadmin/Corporate_Documents/BGBLA_2024_II_410.pdf",
@@ -235,6 +241,12 @@
    "table": "be-*",
    "url": "https://viapass.be/en/news/kilometer-charge-changes-planned-from-july-1-2026-1.html",
    "what": "Viapass: changes from 1 July 2026 (the current grid, for comparison)"
+  },
+  {
+   "id": "at-mtv-2026",
+   "table": "at-2027-01-01",
+   "url": "https://ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2026_II_331/BGBLA_2026_II_331.pdf",
+   "what": "Mauttarifverordnung 2026, BGBl. II Nr. 331/2026 (Ausgegeben am 25. November 2026, in force 1 January 2027), the signed BGBl PDF (RIS)"
   },
   {
    "id": "at-mtv-2023",

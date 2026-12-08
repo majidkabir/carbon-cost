@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 al combustible",
  "nav.tolls": "Peatges de camions",
  "nav.countries": "Peatges de camions per país:",
+ "nav.skip": "Vés al contingut",
  "cta.price": "Calcula el teu viatge",
  "cta.trip": "Calcula el teu viatge: {from} – {to}",
  "foot.text": "Tarifes preses de les lleis i de les tarifes oficials, elaborades i comprovades per fluxos de treball repetibles com a taules tarifàries ORCT i actualitzades quan canvien les lleis; pàgina actualitzada a {date}. No és assessorament jurídic: el que es deu ho determinen la llei i les condicions del cobrador del peatge.",

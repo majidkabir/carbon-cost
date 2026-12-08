@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 din combustibil",
  "nav.tolls": "Taxe de drum pentru camioane",
  "nav.countries": "Taxe de drum pentru camioane pe țări:",
+ "nav.skip": "Salt la conținut",
  "cta.price": "Calculați-vă cursa",
  "cta.trip": "Calculați-vă cursa: {from} – {to}",
  "foot.text": "Tarife preluate din legi și din tarifele oficiale, construite și verificate de fluxuri de lucru repetabile ca tabele tarifare ORCT și actualizate când legile se schimbă; pagină actualizată la {date}. Nu este consultanță juridică: ce se datorează stabilesc legea și condițiile colectorului taxei.",

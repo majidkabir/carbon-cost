@@ -3,6 +3,7 @@
  "site.kicker.fuel": "carbon-cost · CO2 v palive",
  "nav.tolls": "Mýto pre nákladné vozidlá",
  "nav.countries": "Mýto pre nákladné vozidlá podľa krajiny:",
+ "nav.skip": "Prejsť na obsah",
  "cta.price": "Vypočítajte si jazdu",
  "cta.trip": "Vypočítajte si jazdu: {from} – {to}",
  "foot.text": "Sadzby zo zákonov a úradných cenníkov, zostavené a overené opakovateľnými workflowmi ako tarifné tabuľky ORCT a aktualizované pri zmene zákonov; stav stránky k {date}. Nejde o právne poradenstvo: čo treba zaplatiť, určuje zákon a podmienky prevádzkovateľa mýtneho systému.",

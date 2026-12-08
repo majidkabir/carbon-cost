@@ -126,8 +126,13 @@ func TestPages(t *testing.T) {
 	if code, img := get(t, h, "/tolls.png"); code != 200 || !strings.HasPrefix(img, "\x89PNG") {
 		t.Errorf("/tolls.png: %d", code)
 	}
+	// Sootcase's look: its header, with the page's language picker in it.
+	if _, de := get(t, h, "/tolls/de"); !strings.Contains(de, `<header class="top" id="sc-top">`) || !strings.Contains(de, `<details class="i18n-langs">`) ||
+		!strings.Contains(de, `aria-current="page">Truck carbon cost</a>`) || !strings.Contains(de, "--paper: #EEF1F4") {
+		t.Error("/tolls/de: not on Sootcase's look")
+	}
 	_, sm := get(t, h, "/sitemap.xml")
-	for _, want := range []string{"<loc>https://example.org/carbon-cost/tolls/de</loc>", "<loc>https://example.org/carbon-cost/tolls</loc>", "<loc>https://example.org/carbon-cost/</loc>"} {
+	for _, want := range []string{"<loc>https://example.org/carbon-cost/tolls/de</loc>", "<loc>https://example.org/carbon-cost/tolls</loc>", "<loc>https://example.org/carbon-cost/</loc>", "<loc>https://example.org/carbon-cost/vejafgift</loc>"} {
 		if !strings.Contains(sm, want) {
 			t.Errorf("sitemap lacks %s", want)
 		}

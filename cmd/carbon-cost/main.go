@@ -36,12 +36,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/majidkabir/carbon-cost/cost"
+	"github.com/majidkabir/carbon-cost/dkaddr"
 	"github.com/majidkabir/carbon-cost/ferries"
 	"github.com/majidkabir/carbon-cost/fx"
 	"github.com/majidkabir/carbon-cost/roads"
 	"github.com/majidkabir/carbon-cost/site"
 	"github.com/majidkabir/carbon-cost/sootcase"
 	"github.com/majidkabir/carbon-cost/tariffs"
+	"github.com/majidkabir/carbon-cost/theme"
 	"github.com/majidkabir/sootcase/pkg/borders"
 )
 
@@ -926,7 +928,9 @@ func serve(args []string) error {
 	addr := fs.String("addr", envOr("ADDR", ":8090"), "listen address (env ADDR)")
 	tiles := fs.String("tiles", envOr("TILE_URL", DefaultTiles), "map tile URL template, {z}/{x}/{y}; \"none\" for no base map (env TILE_URL)")
 	public := fs.String("public-url", envOr("PUBLIC_URL", site.DefaultBase), "the service's public URL, for the toll pages' links, canonical URLs and sitemap (env PUBLIC_URL)")
+	addrToken := fs.String("adressevaelger-token", envOr("ADRESSEVAELGER_TOKEN", ""), "token for Klimadatastyrelsen's Adressevælger, which finds the Danish addresses of /vejafgift; blank: the shared token it documents until it has user accounts (env ADRESSEVAELGER_TOKEN)")
 	fs.Parse(args)
+	addresses.Token = *addrToken
 	c, err := calculator(sc)
 	if err != nil {
 		return err
@@ -953,6 +957,11 @@ var vejafgiftHTML string
 
 //go:embed web/leaflet
 var leafletFS embed.FS
+
+// addresses finds Danish addresses for the vejafgift page:
+// Klimadatastyrelsen's Adressevælger, with serve's -adressevaelger-token
+// if given, else the shared token it documents until it has user accounts.
+var addresses = &dkaddr.Client{}
 
 // DefaultTiles is OpenStreetMap's standard tile layer. Its usage policy
 // (https://operations.osmfoundation.org/policies/tiles/) allows light use
@@ -996,8 +1005,15 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		imgSrc += " " + u.Scheme + "://" + host
 	}
 	tj, _ := json.Marshal(tiles)
-	page := strings.Replace(indexHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
 	pub := html.EscapeString(strings.TrimRight(public, "/"))
+	// Sootcase's look: its stylesheet, header and navigation (package theme).
+	origin := theme.Origin(public)
+	themed := func(p string) string {
+		return strings.NewReplacer("<!--theme-->", "<style>"+theme.CSS+"</style>",
+			"<!--top-->", theme.Header("en", origin, strings.TrimRight(public, "/"), ""),
+			"<!--topscript-->", theme.Script(origin, strings.TrimRight(public, "/"))).Replace(p)
+	}
+	page := themed(strings.Replace(indexHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1))
 	page = strings.Replace(page, "<!--meta-->", `<link rel="canonical" href="`+pub+`/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="carbon-cost: what a truck trip pays for carbon and tolls">
@@ -1013,7 +1029,8 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		w.Write([]byte(page))
 	})
 	// The Danish page for the vejafgift of 3.5-12 t trucks per delivery.
-	vej := strings.Replace(vejafgiftHTML, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
+	vej := themed(vejafgiftHTML)
+	vej = strings.Replace(vej, "const TILES = \"\";", "const TILES = "+string(tj)+";", 1)
 	vej = strings.Replace(vej, "<!--meta-->", `<link rel="canonical" href="`+pub+`/vejafgift">`, 1)
 	mux.HandleFunc("GET /vejafgift", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -1058,6 +1075,31 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		}
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		writeJSON(w, http.StatusOK, map[string]any{"places": ps})
+	})
+	// Danish addresses for the vejafgift page (package dkaddr).
+	mux.HandleFunc("GET /v1/dk/addresses", func(w http.ResponseWriter, r *http.Request) {
+		as, err := addresses.Search(r.Context(), r.URL.Query().Get("q"), 8)
+		switch {
+		case errors.Is(err, dkaddr.ErrBadInput):
+			writeJSON(w, http.StatusOK, map[string]any{"addresses": []dkaddr.Address{}})
+		case err != nil:
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		default:
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+			writeJSON(w, http.StatusOK, map[string]any{"addresses": as})
+		}
+	})
+	mux.HandleFunc("GET /v1/dk/addresses/{id}", func(w http.ResponseWriter, r *http.Request) {
+		p, err := addresses.Resolve(r.Context(), r.PathValue("id"))
+		switch {
+		case errors.Is(err, dkaddr.ErrBadInput):
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		case err != nil:
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		default:
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			writeJSON(w, http.StatusOK, p)
+		}
 	})
 	mux.HandleFunc("POST /v1/carbon-cost/batch", func(w http.ResponseWriter, r *http.Request) {
 		// Each trip is read on its own: one whose JSON is wrong has its

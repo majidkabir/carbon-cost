@@ -349,14 +349,14 @@ def ask_overpass(url, prefer=None):
             except Exception as e:
                 last = f"{host}: {e}"
                 break
-            if status == 200 and not overpass_failed(status, body):
+            if status == 200 and not overpass_failed(status, body, query):
                 stale = overpass_stale(body)
                 if not stale:
                     return status, body, host + "?" + query
                 last = f"{host}: its data is of {stale}"
                 break
-            last = f"{host}: {status} " + ((json.loads(body).get("remark") or "")[:200] if overpass_failed(status, body) else "")
-            if status not in (429, 502, 503, 504) and not overpass_failed(status, body):
+            last = f"{host}: {status} " + (overpass_remark(body)[:200] if overpass_failed(status, body, query) else "")
+            if status not in (429, 502, 503, 504) and not overpass_failed(status, body, query):
                 break
     raise RuntimeError(f"Overpass: no instance answered (last: {last})")
 
@@ -376,13 +376,26 @@ def overpass_stale(body):
     return base[:10] if datetime.datetime.now(datetime.timezone.utc) - day > datetime.timedelta(days=STALE_DAYS) else ""
 
 
-def overpass_failed(status, body):
+def overpass_remark(body):
+    """An Overpass answer's remark, or its error line when the answer is an
+    HTML page (an instance answers a JSON query that way, with status 200,
+    when its database is down: "runtime error: open64 ... osm3s_osm_base")."""
+    try:
+        return json.loads(body).get("remark") or ""
+    except ValueError:
+        m = re.search(rb"Error</strong>:?\s*([^<]+)", body) or re.search(rb"(runtime error[^<]*)", body)
+        return m.group(1).decode("utf-8", "replace").strip() if m else "not JSON"
+
+
+def overpass_failed(status, body, query=""):
     if status != 200:
         return False
     try:
         d = json.loads(body)
     except ValueError:
-        return False
+        # A JSON query answered by anything but JSON (an instance's error
+        # page) failed; a CSV or XML query's answer isn't JSON.
+        return "out%3Ajson" in query or "out:json" in query
     # A remark with elements is an answer cut short (a runtime error or a
     # timeout part way): incomplete, so failed too.
     r = d.get("remark") or ""

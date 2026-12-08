@@ -127,6 +127,171 @@ const ANSWER = {
     $("mass").value = "7500"; $("go").click(); await tick();
     check($("msg").textContent === "truck: bad" && $("out").hidden, "server error shown: " + $("msg").textContent);
   }
+  // Stops by address: the list from v1/dk/addresses, a pick placed at its
+  // position from v1/dk/addresses/{id}, named by its text; a stale list
+  // (typed on since) isn't shown; nothing found is said.
+  {
+    const ADDR = { addresses: [{ id: "0a3f507b-24a4-32b8-e044-0003ba298018", text: "Vestergade 1, 1456 København K" }, { id: "0a3f5089-e3c7-32b8-e044-0003ba298018", text: "Vestergade 1, 5000 Odense C" }] };
+    const { w, sent } = page((url) => {
+      if (url.startsWith("v1/dk/addresses?q=Vesterg")) return { json: url.includes("Vestergade%201") ? ADDR : { addresses: [] } };
+      if (url === "v1/dk/addresses/0a3f5089-e3c7-32b8-e044-0003ba298018") return { json: { id: "0a3f5089-e3c7-32b8-e044-0003ba298018", text: "Vestergade 1, 5000 Odense C", lat: 55.395745, lon: 10.384152 } };
+      if (url.startsWith("v1/dk/addresses?q=Nowhere")) return { json: { addresses: [] } };
+      return { json: ANSWER };
+    });
+    const $ = (id) => w.document.getElementById(id);
+    const type = async (v) => { $("addr").value = v; $("addr").dispatchEvent(new w.Event("input")); await new Promise((r) => setTimeout(r, 320)); };
+    await type("Vestergade 1");
+    const opts = [...$("addrlist").querySelectorAll("li")].map((li) => li.textContent);
+    check(!$("addrlist").hidden && opts.length === 2 && opts[1] === "Vestergade 1, 5000 Odense C", "address list: " + JSON.stringify(opts));
+    // Down to the second, Enter.
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown" }));
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+    await tick();
+    const st = w.eval("stops");
+    check(st.length === 1 && st[0].lat === 55.395745 && st[0].name === "Vestergade 1, 5000 Odense C" && $("addr").value === "" && $("addrlist").hidden, "picked: " + JSON.stringify(st));
+    check($("stops").querySelector("input").value === "Vestergade 1, 5000 Odense C", "the stop named by its address");
+    await type("Nowhere 99");
+    check($("addrlist").hidden && $("msg").textContent === "Ingen adresse fundet.", "nothing found: " + $("msg").textContent);
+    // Typed on while a search is out: its late list isn't shown.
+    let release;
+    const orig = w.fetch;
+    w.fetch = async (u, o) => { if (String(u).includes("Vestergade%201")) await new Promise((r) => { release = r; }); return orig(u, o); };
+    $("addr").value = "Vestergade 1"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320)); // the search is sent, unanswered
+    $("addr").value = "Ve"; $("addr").dispatchEvent(new w.Event("input"));
+    release(); await tick();
+    check($("addrlist").hidden && $("addr").value === "Ve", "a late list not shown");
+    // A pick while a newer search waits for its debounce: the pick stands,
+    // no list opens after it, and text typed after the pick is kept.
+    w.fetch = orig;
+    await type("Vestergade 1");
+    $("addr").value = "Vestergade 10"; $("addr").dispatchEvent(new w.Event("input"));
+    $("addrlist").querySelectorAll("li")[1].dispatchEvent(new w.Event("pointerdown"));
+    $("addr").value = "Vestergade 10x";
+    await new Promise((r) => setTimeout(r, 320));
+    const st2 = w.eval("stops");
+    check(st2.length === 2 && st2[1].name === "Vestergade 1, 5000 Odense C" && $("addrlist").hidden && $("addr").value === "Vestergade 10x", "pick with a search pending: " + st2.length + " " + $("addr").value);
+    w.eval("stops.splice(1)"); w.eval("drawStops()");
+    w.eval("addStop(55.68, 12.57)");
+    $("go").click(); await tick();
+    const b = sent.find((x) => x.url === "v1/carbon-cost").body;
+    check(b.stops[0].name === "Vestergade 1, 5000 Odense C" && b.stops[0].lat === 55.395745, "depot by address in the request: " + JSON.stringify(b.stops[0]));
+  }
+  // A street with no number yet ("KÅLAGER"): its streets are listed; a pick
+  // searches its house numbers, the caret where the number goes.
+  {
+    const STREETS = { addresses: [{ id: "54eaa229-9558-4e87-8a6f-f90554f43436", text: "Kålagervej, 2300 København S", street: "Kålagervej", postcode: "2300", city: "København S", next: "Kålagervej , 2300 København S" }] };
+    const NUMS = { addresses: [{ id: "0a3f507b-0000-32b8-e044-0003ba298018", text: "Kålagervej 1, 2300 København S" }] };
+    const { w } = page((url) => {
+      if (url === "v1/dk/addresses?q=" + encodeURIComponent("KÅLAGER")) return { json: STREETS };
+      if (url === "v1/dk/addresses?q=" + encodeURIComponent("Kålagervej , 2300 København S")) return { json: NUMS };
+      return { json: { addresses: [] } };
+    });
+    const $ = (id) => w.document.getElementById(id);
+    $("addr").value = "KÅLAGER"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320));
+    check($("addrlist").textContent === "Kålagervej, 2300 København S …" && !$("addrlist").hidden, "streets listed: " + $("addrlist").textContent + " / " + $("msg").textContent);
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+    await new Promise((r) => setTimeout(r, 320));
+    check($("addr").value === "Kålagervej , 2300 København S" && $("addr").selectionStart === 11 && $("addrlist").textContent === "Kålagervej 1, 2300 København S",
+      "street picked, its numbers listed: " + $("addr").value + " @" + $("addr").selectionStart + " " + $("addrlist").textContent);
+  }
+  // Typed on (a search out, unanswered), then the street still listed
+  // picked: the late answer for the typed text isn't shown.
+  {
+    const STREETS = { addresses: [{ id: "54eaa229-9558-4e87-8a6f-f90554f43436", text: "Kålagervej, 2300 København S", next: "Kålagervej , 2300 København S" }] };
+    let release;
+    const { w } = page((url) => (url.includes(encodeURIComponent("Kålagervej , 2300")) ? { json: { addresses: [] } } : { json: STREETS }));
+    const $ = (id) => w.document.getElementById(id);
+    $("addr").value = "KÅLAGER"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320));
+    const orig = w.fetch;
+    w.fetch = async (u, o) => { if (String(u).includes("KÅLAGERV") || String(u).includes(encodeURIComponent("KÅLAGERV"))) await new Promise((r) => { release = r; }); return orig(u, o); };
+    $("addr").value = "KÅLAGERV"; $("addr").dispatchEvent(new w.Event("input"));
+    await new Promise((r) => setTimeout(r, 320)); // its search is out
+    $("addr").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" })); // the street still listed
+    release(); await tick();
+    check($("addrlist").hidden, "late street list not shown: " + $("addrlist").textContent);
+  }
+  // The stops on the map: badges drawn in the page (D, 1, 2…), not
+  // Leaflet's pin images.
+  {
+    const icons = [];
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7 }), tileLayer: () => ({ addTo() {} }),
+    divIcon: (o) => o, marker: (ll, o) => { const m = { addTo() { return this; }, on(e, f) { this[e] = f; }, remove() {}, getLatLng: () => ({ lat: 55.7, lng: 12.6 }) }; icons.push(o.icon); markers.push(m); return m; },
+      polyline: (pts) => { lines.push(pts); return { addTo() { return this; }, remove() {} }; } };
+    const lines = [], markers = [];
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously", beforeParse(w) { w.L = L; } });
+    dom.window.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    const last = icons.slice(-2);
+    check(last.length === 2 && last[0] && /depot/.test(last[0].className) && last[0].html === "<span>D</span>" && last[1].html === "<span>1</span>" && !last[1].iconUrl,
+      "badges: " + JSON.stringify(last));
+    // The order driven, back to the depot: depot, 1, depot.
+    check(JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.69, 12.55], [55.68, 12.57]]), "order line: " + JSON.stringify(lines[lines.length - 1]));
+    dom.window.document.getElementById("back").checked = false; dom.window.document.getElementById("back").dispatchEvent(new dom.window.Event("change"));
+    check(JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.69, 12.55]]), "no way back: " + JSON.stringify(lines[lines.length - 1]));
+    // A marker dragged: the stop moves, the line follows.
+    markers[markers.length - 1].dragend();
+    check(JSON.stringify(dom.window.eval("stops.map(s => [s.lat, s.lon])")) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]) &&
+      JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]), "dragged: " + JSON.stringify(lines[lines.length - 1]));
+  }
+  // After pricing, the map shows the answer's route (not straight lines);
+  // stops moved since: the route goes, the dashed order line is back.
+  {
+    const drawn = [];
+    let removed = 0;
+    const mk = () => ({ addTo() { return this; }, on(e, f) { this[e] = f; }, remove() { removed++; }, getLatLng: () => ({ lat: 55.7, lng: 12.6 }) });
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7, fitBounds() { drawn.push("fit"); } }), tileLayer: () => ({ addTo() {} }),
+      divIcon: (o) => o, marker: () => { const m = mk(); markers.push(m); return m; },
+      polyline: (pts, o) => { const l = { pts, o, bindTooltip(f) { this.tip = f; return this; }, addTo(g) { if (g && g.lines) g.lines.push(this); else drawn.push(this); return this; }, remove() { this.gone = true; } }; return l; },
+      featureGroup: () => ({ lines: [], addTo() { drawn.push(this); return this; }, remove() { this.gone = true; }, getBounds() { return {}; } }) };
+    const markers = [];
+    const routed = { ...ANSWER, route: [{ kind: "road", country: "DK", km: 12, points: [[12.57, 55.68], [12.56, 55.685], [12.55, 55.69]] }, { kind: "road", country: "DK", km: 1, points: [[12.55, 55.69], [12.57, 55.68]] }],
+      toll_segments: [{ country: "DK", id: "101_0001", km: 0.63, count: 2, lines: [[[12.57, 55.68], [12.565, 55.682]]] },
+        { country: "DK", id: "101_0002", km: 1.4, zone: true, count: 1, lines: [[[12.565, 55.682], [12.56, 55.685]], [[12.5651, 55.682], [12.5601, 55.685]]] }] };
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously",
+      beforeParse(w) { w.L = L; w.fetch = async () => ({ ok: true, status: 200, json: async () => routed }); } });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click(); await tick();
+    const group = drawn.filter((x) => x.lines).at(-1);
+    check(group && !group.gone && group.lines.length === 5 && JSON.stringify(group.lines[0].pts) === JSON.stringify([[55.68, 12.57], [55.685, 12.56], [55.69, 12.55]]) && !group.lines[0].o.dashArray,
+      "the priced route drawn: " + JSON.stringify(group && group.lines.map((l) => l.pts)));
+    // Over it the segments entered, each line, zone ones in their colour.
+    const segs = group.lines.slice(2);
+    check(group.lines[0].o.color === "#8C96A3" && segs[0].o.color === "#1F5E8C" && segs[1].o.color === "#D9480F" && segs[2].o.color === "#D9480F"
+      && JSON.stringify(segs[0].pts) === JSON.stringify([[55.68, 12.57], [55.682, 12.565]]), "the tolled segments drawn: " + JSON.stringify(segs.map((l) => [l.o.color, l.pts])));
+    check(segs[0].tip() === "Segment 101_0001: 0,63 km, talt 2 gange" && segs[1].tip() === "Segment 101_0002: 1,4 km, miljøzone", "segment tooltips: " + segs[0].tip() + " | " + segs[1].tip());
+    check(!$("legend").hidden, "the legend shown with the route");
+    const dashed = drawn.filter((x) => x.o && x.o.dashArray === "6 6");
+    check(dashed.length && dashed.at(-1).gone, "no straight order line over the route");
+    check(drawn.includes("fit"), "the map fits the route");
+    $("lang").value = "en"; $("lang").dispatchEvent(new w.Event("change"));
+    check(!group.gone, "the route stays on a language change");
+    check(segs[1].tip() === "Segment 101_0002: 1.4 km, environmental zone" && $("legend").textContent.includes("environmental zone"), "tooltips and legend in English: " + segs[1].tip());
+    markers.at(-1).dragend();
+    const after = drawn.filter((x) => x.o && x.o.dashArray === "6 6").at(-1);
+    check(group.gone && after && !after.gone && $("legend").hidden, "a stop moved: the route and legend go, the order line is back");
+  }
+  // A round that pays no vejafgift (a 7.5 t truck before 2027): the route,
+  // no segments, no legend.
+  {
+    const drawn = [];
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7, fitBounds() {} }), tileLayer: () => ({ addTo() {} }),
+      divIcon: (o) => o, marker: () => ({ addTo() { return this; }, on() {}, remove() {} }),
+      polyline: (pts, o) => ({ pts, o, bindTooltip() { return this; }, addTo(g) { if (g && g.lines) g.lines.push(this); return this; }, remove() {} }),
+      featureGroup: () => ({ lines: [], addTo() { drawn.push(this); return this; }, remove() {}, getBounds() { return {}; } }) };
+    const free = { ...ANSWER, lines: (ANSWER.lines || []).filter((l) => !(l.charge === "road_toll" && l.country === "DK")), missing: [],
+      route: [{ kind: "road", country: "DK", km: 2, points: [[12.57, 55.68], [12.55, 55.69]] }],
+      toll_segments: [{ country: "DK", id: "101_0001", km: 0.63, count: 1, lines: [[[12.57, 55.68], [12.565, 55.682]]] }] };
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously",
+      beforeParse(w) { w.L = L; w.fetch = async () => ({ ok: true, status: 200, json: async () => free }); } });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click(); await tick();
+    const g = drawn.at(-1);
+    check(g && g.lines.length === 1 && $("legend").hidden, "no vejafgift: only the route, no segments or legend: " + (g && g.lines.length));
+  }
   // While a round is priced, Beregn waits (one answer at a time).
   {
     const { w, sent } = page(() => ({ json: ANSWER }));
@@ -158,7 +323,18 @@ const ANSWER = {
     check(p2.w.document.getElementById("go").textContent === "Calculate", "a browser in English gets English");
     const p3 = page(() => ({ json: ANSWER }), "http://localhost/vejafgift");
     p3.w.document.getElementById("go").click(); await tick();
-    check(p3.w.document.getElementById("msg").textContent === "Click the depot and at least one delivery on the map.", "English message: " + p3.w.document.getElementById("msg").textContent);
+    check(p3.w.document.getElementById("msg").textContent === "Give the depot and at least one delivery (an address or a click on the map).", "English message: " + p3.w.document.getElementById("msg").textContent);
+  }
+  // On the site's header (the server puts Sootcase's in): the picker sits
+  // in its tools and the header is relabelled in the page's language.
+  {
+    const themed = html.replace("<!--top-->", '<header id="sc-top"><div class="top-tools" id="top-tools"></div></header>')
+      .replace("<!--topscript-->", "<script>window.sootcaseTop = (c) => { window._top = c; };</script>");
+    const dom = new JSDOM(themed, { url: "http://localhost/vejafgift?lang=en", runScripts: "dangerously" });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    check($("top-tools").contains($("lang")) && w._top === "en", "picker in the header, header in English: " + w._top);
+    $("lang").value = "da"; $("lang").dispatchEvent(new w.Event("change"));
+    check(w._top === "da" && $("lang").getAttribute("aria-label") === "Sprog", "header relabelled: " + w._top);
   }
   // Every key has both languages.
   {

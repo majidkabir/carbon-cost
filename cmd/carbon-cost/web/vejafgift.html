@@ -8,47 +8,54 @@
 <!--meta-->
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
+<!--theme-->
 <style>
-  :root { --ink: #1d2327; --muted: #5f6b73; --line: #dde3e7; --bg: #f6f8f9; --accent: #1f6f5c; --warn: #9a5b00; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 0 0 8px; }
-  .sub { color: var(--muted); margin: 0 0 16px; }
-  .box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-  input, select { font: inherit; color: var(--ink); padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
-  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 10px; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  .sub { color: var(--ink); font-size: 1.05rem; max-width: 80ch; margin: 0 0 18px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  input, select { width: 100%; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: .95rem; }
   .check input { width: auto; }
   [hidden] { display: none !important; }
-  button { font: inherit; cursor: pointer; border-radius: 6px; }
-  #go { font-weight: 600; color: #fff; background: var(--accent); border: 0; padding: 9px 18px; }
   #go:disabled { opacity: .6; cursor: wait; }
-  button.small { color: var(--accent); background: #fff; border: 1px solid var(--line); padding: 4px 9px; font-size: 13px; }
-  #map { height: 380px; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  td.n, th.n { text-align: right; white-space: nowrap; }
-  #stops input { padding: 4px 6px; }
-  .big { font-size: 26px; font-weight: 700; }
-  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 12px; }
-  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  .kpi small { color: var(--muted); display: block; }
-  .msg { color: var(--warn); }
-  .notes { color: var(--muted); font-size: 13px; }
-  a { color: var(--accent); }
+  button.small { padding: 4px 10px; font-size: .85rem; }
+  #map { height: 400px; border-radius: 6px; border: 1px solid var(--rule); margin: 10px 0; background: var(--paper); }
+  td, th { padding: 6px 8px; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #stops input { padding: 6px 8px; }
+  .big { font-size: 1.6rem; font-weight: 600; display: block; }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-bottom: 12px; }
+  .kpi { background: var(--paper); border-radius: 6px; padding: 12px 16px; }
+  .kpi small { color: var(--muted); display: block; font-size: .9rem; }
+  .msg { color: var(--error); font-weight: 600; }
+  .notes { color: var(--muted); font-size: .9rem; }
+  .leaflet-container { font: inherit; }
+  .pin { display: grid; place-items: center; }
+  .pin span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: var(--sheet);
+    font-weight: 600; font-size: 15px; border: 2px solid var(--sheet); box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: grab; }
+  .pin.depot span { background: var(--green); border-radius: 6px; }
+  .addr { position: relative; margin-bottom: 4px; }
+  #legend span { display: inline-block; width: 22px; height: 5px; border-radius: 3px; vertical-align: middle; margin: 0 6px 0 14px; }
+  #legend span:first-child { margin-left: 0; }
+  #addrlist { position: absolute; z-index: 1000; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none;
+    background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 300px; overflow-y: auto; }
+  #addrlist li { padding: 7px 12px; cursor: pointer; color: var(--ink); }
+  #addrlist li[aria-selected="true"], #addrlist li:hover { background: var(--hl); }
 </style>
 </head>
 <body>
-<main>
-<p style="text-align:right;margin:0"><label class="check" style="display:inline-flex"><span data-t="lang">Sprog</span>
-  <select id="lang" style="width:auto"><option value="da">Dansk</option><option value="en">English</option></select></label></p>
+<a class="skip" href="#main" data-t="skip">Spring til indhold</a>
+<div class="wrap">
+<!--top-->
+<main id="main">
+<select id="lang" aria-label="Sprog"><option value="da">Dansk</option><option value="en">English</option></select>
 <h1 data-t="h1">Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
-<p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener" data-t="bill">lovforslag L 40</a>, <span data-t="reading">3. behandling 18. december 2026</span>). <span data-t="sub2">Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.</span></p>
+<p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener" data-t="bill">lovforslag L 40</a>, <span data-t="reading">3. behandling 18. december 2026</span>). <span data-t="sub2">Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.</span></p>
 
-<div class="box">
+<div class="panel">
   <h2 data-t="truck">Lastbilen</h2>
   <div class="grid" id="truck">
     <label><span data-t="mass">Tilladt totalvægt, kg</span> <input id="mass" type="number" min="3501" max="60000" step="1" value="7500"></label>
@@ -66,20 +73,24 @@
   </div>
 </div>
 
-<div class="box">
+<div class="panel">
   <h2 data-t="round">Runden</h2>
-  <p class="notes" style="margin:0" data-t="click">Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
+  <label class="addr"><span data-t="addr">Tilføj et stop efter adresse (første er depotet)</span>
+    <input id="addr" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrlist" data-tp="addrPh" placeholder="fx Vestergade 1, København">
+    <ul id="addrlist" role="listbox" hidden></ul></label>
+  <p class="notes" style="margin:8px 0 0" data-t="click">Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.</p>
   <div id="map"></div>
+  <p id="legend" class="notes" hidden><span style="background:#8C96A3"></span><b data-t="legRoute">Ruten</b><span style="background:#1F5E8C"></span><b data-t="legToll">Afgiftsbelagt segment (hele længden betales)</b><span style="background:#D9480F"></span><b data-t="legZone">Segment i miljøzone (+50 %)</b></p>
   <table>
     <thead><tr><th data-t="stop">Stop</th><th data-t="nameOpt">Navn (valgfrit)</th><th class="n" data-t="kg">Vægt, kg</th><th></th></tr></thead>
     <tbody id="stops"></tbody>
   </table>
   <p class="check" style="margin:10px 0"><label class="check"><input id="back" type="checkbox" checked> <span data-t="back">Lastbilen kører tilbage til depotet</span></label></p>
   <p class="notes" style="margin:0 0 10px" data-t="weights">Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.</p>
-  <button id="go" type="button" data-t="calc">Beregn</button> <span id="msg" class="msg" role="status"></span>
+  <button id="go" type="button" class="btn primary" data-t="calc">Beregn</button> <span id="msg" class="msg" role="status"></span>
 </div>
 
-<div class="box" id="out" hidden>
+<div class="panel" id="out" hidden>
   <h2 data-t="result">Resultat</h2>
   <div class="kpis">
     <div class="kpi"><small data-t="kTotal">Vejafgift for runden</small><span class="big" id="total"></span></div>
@@ -95,8 +106,10 @@
   <div class="notes" id="notes"></div>
 </div>
 
-<p class="notes"><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</p>
+<footer><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</footer>
 </main>
+</div>
+<!--topscript-->
 <script>
 const TILES = "";
 const START = "2027-01-05"; // § 3, stk. 2: the 3.5-12 t trucks from this day
@@ -105,21 +118,24 @@ const $ = (id) => document.getElementById(id);
 // Every string shown, in Danish and English.
 const STR = {
   da: {
-    title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog",
+    title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog", skip: "Spring til indhold",
     h1: "Vejafgift pr. levering for lastbiler fra 3,5 ton",
     sub1: "Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet",
     bill: "lovforslag L 40", reading: "3. behandling 18. december 2026",
-    sub2: "Klik din rute ind på kortet og se, hvad runden koster, pr. levering og pr. år.",
+    sub2: "Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.",
     truck: "Lastbilen", mass: "Tilladt totalvægt, kg", co2: "CO2-emissionsklasse", co2_1: "1 (de fleste diesellastbiler)", co2_4: "4 (lavemission)", co2_5: "5 (nulemission, fx el)",
     date: "Dato for kørslen", perYearL: "Runder om året", round: "Runden",
-    click: "Klik på kortet: første klik er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.",
+    click: "Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.",
     stop: "Stop", nameOpt: "Navn (valgfrit)", kg: "Vægt, kg", back: "Lastbilen kører tilbage til depotet",
     weights: "Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.",
     calc: "Beregn", result: "Resultat", kTotal: "Vejafgift for runden", kDrop: "Pr. levering (gennemsnit)", kYear: "Pr. år",
     delivery: "Levering", kmDepot: "Km fra depot", share: "Andel", vej: "Vejafgift",
     foot: "Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).",
+    addr: "Tilføj et stop efter adresse (første er depotet)", addrPh: "fx Vestergade 1, København", noAddr: "Ingen adresse fundet.", addrFail: "Adressesøgningen svarer ikke; klik stoppet på kortet.",
+    legRoute: "Ruten", legToll: "Afgiftsbelagt segment (hele længden betales)", legZone: "Segment i miljøzone (+50 %)",
+    segTip: "Segment{id}: {km} km{z}{n}", segZone: ", miljøzone", segTimes: ", talt {n} gange",
     oss: "Åben kildekode (MIT):", depot: "Depot", drop: "Levering {n}", name: "Navn", remove: "Fjern",
-    needStops: "Klik depotet og mindst én levering ind på kortet.",
+    needStops: "Angiv depotet og mindst én levering (adresse eller klik på kortet).",
     badMass: "Tilladt totalvægt: 3.501-60.000 kg (under 3.501 kg betales ingen vejafgift).",
     needDate: "Angiv datoen.", badKg: "Vægt: et tal i kg over 0.",
     someKg: "Angiv vægt for alle leveringer, eller for ingen (så vejer de lige meget).",
@@ -131,21 +147,24 @@ const STR = {
     otherGone: " Nogle af turens andre afgifter kunne ikke beregnes (se noterne).", notes: "Beregningens noter (engelsk):",
   },
   en: {
-    title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language",
+    title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language", skip: "Skip to content",
     h1: "Danish road toll (vejafgift) per delivery for trucks from 3.5 t",
     sub1: "From 5 January 2027, goods trucks of 3.5-12 t pay Denmark's km-based, CO2-differentiated road toll on the tolled road network",
     bill: "bill L 40", reading: "third reading 18 December 2026",
-    sub2: "Click your round on the map to see what it costs, per delivery and per year.",
+    sub2: "Type the addresses or click them on the map to see what the round costs, per delivery and per year.",
     truck: "The truck", mass: "Permissible maximum mass, kg", co2: "CO2 emission class", co2_1: "1 (most diesel trucks)", co2_4: "4 (low-emission)", co2_5: "5 (zero-emission, e.g. electric)",
     date: "Date driven", perYearL: "Rounds per year", round: "The round",
-    click: "Click on the map: the first click is the depot, the next ones the deliveries in the order driven. Drag a marker to move it.",
+    click: "Or click on the map: the first stop is the depot, the next ones the deliveries in the order driven. Drag a marker to move it. After Calculate, the map shows the route the toll was worked out on.",
     stop: "Stop", nameOpt: "Name (optional)", kg: "Weight, kg", back: "The truck drives back to the depot",
     weights: "Weight: each delivery pays its share of the round's toll by tonne-km (weight × km from the depot), as EN ISO 14083 does. Give a weight for every delivery, or for none: then they weigh the same.",
     calc: "Calculate", result: "Result", kTotal: "Road toll for the round", kDrop: "Per delivery (average)", kYear: "Per year",
     delivery: "Delivery", kmDepot: "Km from depot", share: "Share", vej: "Road toll",
     foot: "The rates are the bill's (L 40 § 1, nos. 3-6) until the law is adopted. The toll is worked out as § 4 of the Danish road toll act says: the whole listed length of each tolled road segment (annex 1) the route enters (the same segment again within 24 hours with no other in between counts once), and the environmental-zone surcharge on the segments the annex puts in zones. Routes: OpenStreetMap (© OpenStreetMap contributors).",
+    addr: "Add a stop by address (the first is the depot)", addrPh: "e.g. Vestergade 1, København", noAddr: "No address found.", addrFail: "The address search isn't answering; click the stop on the map.",
+    legRoute: "The route", legToll: "Tolled segment (its whole length is paid)", legZone: "Segment in an environmental zone (+50%)",
+    segTip: "Segment{id}: {km} km{z}{n}", segZone: ", environmental zone", segTimes: ", counted {n} times",
     oss: "Open source (MIT):", depot: "Depot", drop: "Delivery {n}", name: "Name", remove: "Remove",
-    needStops: "Click the depot and at least one delivery on the map.",
+    needStops: "Give the depot and at least one delivery (an address or a click on the map).",
     badMass: "Permissible maximum mass: 3,501-60,000 kg (no road toll under 3,501 kg).",
     needDate: "Give the date.", badKg: "Weight: a number of kg over 0.",
     someKg: "Give a weight for every delivery, or for none (then they weigh the same).",
@@ -170,10 +189,15 @@ const kr = (v) => lang === "da"
   : "DKK " + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (v) => v.toLocaleString(loc(), { maximumFractionDigits: 1 });
 
+// The language picker sits in the site header's tools.
+if ($("top-tools")) $("top-tools").prepend($("lang"));
 function translate() {
+  if (window.sootcaseTop) window.sootcaseTop(lang);
+  $("lang").setAttribute("aria-label", T("lang"));
   document.documentElement.lang = lang;
   document.title = T("title");
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-tp]")) el.placeholder = T(el.dataset.tp);
   $("lang").value = lang;
 }
 $("lang").addEventListener("change", () => {
@@ -238,7 +262,9 @@ function summary(r, nDrops) {
   return { dkk, km, zone, perDrop: nDrops ? dkk / nDrops : 0, drops, otherEUR: other, roadKm: (r.country_km || {}).DK || 0, missing };
 }
 
-let map = null, markers = [];
+let map = null, markers = [], order = null, routeLayer = null, routeKey = "";
+// The stops and the way back, to tell whether the route shown is theirs.
+const stopsKey = () => JSON.stringify([stops.map((s) => [s.lat, s.lon]), $("back").checked]);
 function drawStops() {
   const tb = $("stops");
   tb.replaceChildren();
@@ -258,22 +284,103 @@ function drawStops() {
       c.append(kg);
     }
     const rm = document.createElement("button");
-    rm.type = "button"; rm.className = "small"; rm.textContent = T("remove");
+    rm.type = "button"; rm.className = "btn small"; rm.textContent = T("remove");
     rm.addEventListener("click", () => { stops.splice(i, 1); drawStops(); });
     td(rm);
     tb.append(tr);
   });
   if (!map) return;
   markers.forEach((m) => m.remove());
+  // The route the result was priced on, while the stops are those it was
+  // priced for; else the order driven, depot to depot when the truck
+  // drives back: a dashed line between the stops.
+  if (order) order.remove();
+  order = null;
+  const priced = routeLayer && stopsKey() === routeKey;
+  if (routeLayer && !priced) { routeLayer.remove(); routeLayer = null; $("legend").hidden = true; }
+  const pts = stops.map((s) => [s.lat, s.lon]);
+  if ($("back").checked && pts.length > 1) pts.push(pts[0]);
+  if (!priced && pts.length > 1) order = L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map);
   markers = stops.map((s, i) => {
-    const m = L.marker([s.lat, s.lon], { draggable: true, title: i === 0 ? T("depot") : T("drop", { n: i }) }).addTo(map);
-    m.bindTooltip(i === 0 ? "D" : String(i), { permanent: true, direction: "top" });
-    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; });
+    // A badge drawn in the page (D for the depot, the delivery's number),
+    // not Leaflet's pin images.
+    const icon = L.divIcon({ className: "pin" + (i === 0 ? " depot" : ""), html: "<span>" + (i === 0 ? "D" : String(i)) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] });
+    const m = L.marker([s.lat, s.lon], { draggable: true, icon, title: (i === 0 ? T("depot") : T("drop", { n: i })) + (s.name ? ": " + s.name : "") }).addTo(map);
+    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; drawStops(); });
     return m;
   });
 }
 
-function addStop(lat, lon) { stops.push({ lat, lon, name: "", kg: "" }); drawStops(); }
+function addStop(lat, lon, name = "") { stops.push({ lat, lon, name, kg: "" }); drawStops(); }
+
+// Stops by address: the Danish Address Register through the server
+// (v1/dk/addresses), each pick placed at the address's access point.
+{
+  const input = $("addr"), list = $("addrlist");
+  let timer = null, aseq = 0, items = [], sel = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); items = []; sel = -1; };
+  const mark = () => [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === sel ? "true" : "false"));
+  async function pick(a) {
+    // The search typed on before the pick is dropped.
+    clearTimeout(timer);
+    close();
+    if (a.next) {
+      // A street: search its house numbers, the number typed before the comma.
+      input.value = a.next;
+      const at = a.next.indexOf(" ,") + 1;
+      input.focus();
+      input.setSelectionRange(at, at);
+      search();
+      return;
+    }
+    const n = ++aseq, typed = input.value;
+    try {
+      const resp = await fetch("v1/dk/addresses/" + encodeURIComponent(a.id));
+      const p = await resp.json();
+      if (n !== aseq) return;
+      if (!resp.ok) { say("addrFail"); return; }
+      addStop(p.lat, p.lon, p.text);
+      if (input.value === typed) input.value = ""; // not what was typed since
+      say("");
+      if (map) map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
+    } catch { if (n === aseq) say("addrFail"); }
+  }
+  input.addEventListener("input", search);
+  function search() {
+    // Any answer still out is for older text.
+    clearTimeout(timer);
+    aseq++;
+    const q = input.value.trim();
+    if (q.length < 3) { close(); return; }
+    timer = setTimeout(async () => {
+      const n = ++aseq;
+      try {
+        const resp = await fetch("v1/dk/addresses?q=" + encodeURIComponent(q));
+        const body = await resp.json();
+        if (n !== aseq) return;
+        if (!resp.ok) { close(); say("addrFail"); return; }
+        items = body.addresses || [];
+      } catch { if (n === aseq) { close(); say("addrFail"); } return; }
+      list.replaceChildren();
+      items.forEach((a, i) => {
+        const li = document.createElement("li");
+        li.id = "addr-" + i; li.setAttribute("role", "option"); li.textContent = a.text + (a.next ? " …" : "");
+        li.addEventListener("pointerdown", (e) => { e.preventDefault(); pick(a); });
+        list.append(li);
+      });
+      sel = items.length ? 0 : -1; mark();
+      list.hidden = !items.length; input.setAttribute("aria-expanded", items.length ? "true" : "false");
+      say(items.length ? "" : "noAddr");
+    }, 250);
+  }
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden || !items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; mark(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (sel >= 0) pick(items[sel]); }
+    else if (e.key === "Escape") close();
+  });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+}
 
 if (typeof L !== "undefined") {
   map = L.map("map").setView([55.9, 10.8], 7);
@@ -284,7 +391,7 @@ translate();
 drawStops();
 
 function options() {
-  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0 };
+  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0, key: stopsKey() };
 }
 
 // The key of what's wrong with the form ("" nothing).
@@ -310,6 +417,12 @@ async function go() {
     if (n !== seq) return;
     if (!resp.ok) { if (r.error) { say(""); $("msg").textContent = r.error; } else say("failed"); return; }
     shown = [r, st, o];
+    if (o.key === stopsKey()) {
+      // The segments only where the round pays vejafgift (or its rate is
+      // missing), not for a truck it doesn't charge.
+      const s = summary(r, st.length - 1);
+      drawRoute(r, o.key, s.dkk > 0 || s.missing.length > 0);
+    }
     show(r, st, o);
     say("");
   } catch {
@@ -319,6 +432,41 @@ async function go() {
   }
 }
 $("go").addEventListener("click", go);
+$("back").addEventListener("change", drawStops);
+
+// The route the round was priced on (the answer's route: each country's
+// road, ferries dashed) and over it the tolled segments the vejafgift's
+// km came from (the answer's toll_segments: each one's whole line, those
+// in environmental zones in their own colour), the stops' badges on top.
+function drawRoute(r, key, paid) {
+  if (!map) return;
+  if (routeLayer) routeLayer.remove();
+  routeLayer = null;
+  $("legend").hidden = true;
+  const runs = (r.route || []).filter((run) => (run.points || []).length > 1);
+  if (!runs.length) return;
+  routeLayer = L.featureGroup();
+  for (const run of runs) {
+    L.polyline(run.points.map(([lon, lat]) => [lat, lon]), { color: "#8C96A3", weight: 5, opacity: 0.9, dashArray: run.kind === "road" ? null : "8 8", interactive: false }).addTo(routeLayer);
+  }
+  let segs = 0;
+  for (const sg of paid ? r.toll_segments || [] : []) {
+    if (sg.country !== "DK") continue;
+    // In the language shown when it is opened.
+    const tip = () => T("segTip", { id: sg.id ? " " + sg.id : "", km: sg.km.toLocaleString(loc(), { maximumFractionDigits: 2 }),
+      z: sg.zone ? T("segZone") : "", n: sg.count > 1 ? T("segTimes", { n: sg.count }) : "" });
+    for (const line of sg.lines || []) {
+      if (line.length < 2) continue;
+      L.polyline(line.map(([lon, lat]) => [lat, lon]), { color: sg.zone ? "#D9480F" : "#1F5E8C", weight: 6, opacity: 0.9 }).bindTooltip(tip, { sticky: true }).addTo(routeLayer);
+      segs++;
+    }
+  }
+  routeLayer.addTo(map);
+  $("legend").hidden = segs === 0;
+  routeKey = key;
+  drawStops();
+  map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+}
 
 function show(r, st, o) {
   const s = summary(r, st.length - 1);

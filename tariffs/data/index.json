@@ -2058,7 +2058,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "66cac911bf93f30795f05c13c153a0be2b41a83c18f3eeac9c5e2010e78529c9",
+   "sha256": "c1f50c6d5a6342d995cc0c217b2174f3861569150358577ce1f46dfba6652b34",
    "coverage": "complete"
   },
   {
@@ -2069,7 +2069,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "b9058509e6884ad721e5f5425ca42fd1c581f2c1966f046b9b83a53f8673ab58",
+   "sha256": "a3cdc61fbb284d92eaf3cb679799fc59334eccc7551d25ba75b5532b8f653b2e",
    "coverage": "complete"
   },
   {
@@ -3092,7 +3092,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "fb139f48a35c80aa0d693af5e118ddc979c38a064286a31caa3d44798c85fa88",
+   "sha256": "e5f150ebb8601612bfa9110b40cecef007859fb837f2c74a872ecb2fcedcb6e0",
    "coverage": "complete"
   },
   {
@@ -3103,7 +3103,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "a0c5704408f3d1a6fa75a95fbd0e899ddc67ef7ee234d5096179291bdeb28df8",
+   "sha256": "09fe393a99501668ae56a48c95a8fc49035d32684ad5aa195f670cdd1b2d675b",
    "coverage": "complete"
   },
   {

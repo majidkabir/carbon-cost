@@ -4912,13 +4912,16 @@ func TestDenmarkSegments(t *testing.T) {
 		}
 	}
 	// A truck the version doesn't charge (7.5 t before 5 January 2027): none
-	// listed; across midnight into L 40's rates, once.
+	// listed; across midnight into L 40's rates (a timed trip: its DK
+	// section's km by the hour), once.
+	timed := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 2.26, CountryKm: map[string]float64{"DK": 2.26}, Path: path,
+		CountrySections: []sootcase.CountrySection{{Country: "DK", FromKm: 0, ToKm: 2.26}}}}}
 	for _, c := range []struct {
 		date time.Time
 		at   string
 		n    int
 	}{{time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC), "", 0}, {time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), "23:59", 2}} {
-		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at}, c.date)
+		r, err := Price(timed, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at}, c.date)
 		if err != nil || len(r.TollSegments) != c.n {
 			t.Errorf("7.5 t %s %s: %v, toll segments %+v, want %d", c.date.Format(time.DateOnly), c.at, err, r.TollSegments, c.n)
 		}

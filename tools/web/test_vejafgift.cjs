@@ -235,6 +235,35 @@ const ANSWER = {
     check(JSON.stringify(dom.window.eval("stops.map(s => [s.lat, s.lon])")) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]) &&
       JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]), "dragged: " + JSON.stringify(lines[lines.length - 1]));
   }
+  // After pricing, the map shows the answer's route (not straight lines);
+  // stops moved since: the route goes, the dashed order line is back.
+  {
+    const drawn = [];
+    let removed = 0;
+    const mk = () => ({ addTo() { return this; }, on(e, f) { this[e] = f; }, remove() { removed++; }, getLatLng: () => ({ lat: 55.7, lng: 12.6 }) });
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7, fitBounds() { drawn.push("fit"); } }), tileLayer: () => ({ addTo() {} }),
+      divIcon: (o) => o, marker: () => { const m = mk(); markers.push(m); return m; },
+      polyline: (pts, o) => { const l = { pts, o, addTo(g) { if (g && g.lines) g.lines.push(this); else drawn.push(this); return this; }, remove() { this.gone = true; } }; return l; },
+      featureGroup: () => ({ lines: [], addTo() { drawn.push(this); return this; }, remove() { this.gone = true; }, getBounds() { return {}; } }) };
+    const markers = [];
+    const routed = { ...ANSWER, route: [{ kind: "road", country: "DK", km: 12, points: [[12.57, 55.68], [12.56, 55.685], [12.55, 55.69]] }, { kind: "road", country: "DK", km: 1, points: [[12.55, 55.69], [12.57, 55.68]] }] };
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously",
+      beforeParse(w) { w.L = L; w.fetch = async () => ({ ok: true, status: 200, json: async () => routed }); } });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click(); await tick();
+    const group = drawn.filter((x) => x.lines).at(-1);
+    check(group && !group.gone && group.lines.length === 2 && JSON.stringify(group.lines[0].pts) === JSON.stringify([[55.68, 12.57], [55.685, 12.56], [55.69, 12.55]]) && !group.lines[0].o.dashArray,
+      "the priced route drawn: " + JSON.stringify(group && group.lines.map((l) => l.pts)));
+    const dashed = drawn.filter((x) => x.o && x.o.dashArray === "6 6");
+    check(dashed.length && dashed.at(-1).gone, "no straight order line over the route");
+    check(drawn.includes("fit"), "the map fits the route");
+    $("lang").value = "en"; $("lang").dispatchEvent(new w.Event("change"));
+    check(!group.gone, "the route stays on a language change");
+    markers.at(-1).dragend();
+    const after = drawn.filter((x) => x.o && x.o.dashArray === "6 6").at(-1);
+    check(group.gone && after && !after.gone, "a stop moved: the route goes, the order line is back");
+  }
   // While a round is priced, Beregn waits (one answer at a time).
   {
     const { w, sent } = page(() => ({ json: ANSWER }));

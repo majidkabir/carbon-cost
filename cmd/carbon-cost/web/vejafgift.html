@@ -76,7 +76,7 @@
   <label class="addr"><span data-t="addr">Tilføj et stop efter adresse (første er depotet)</span>
     <input id="addr" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrlist" data-tp="addrPh" placeholder="fx Vestergade 1, København">
     <ul id="addrlist" role="listbox" hidden></ul></label>
-  <p class="notes" style="margin:8px 0 0" data-t="click">Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
+  <p class="notes" style="margin:8px 0 0" data-t="click">Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.</p>
   <div id="map"></div>
   <table>
     <thead><tr><th data-t="stop">Stop</th><th data-t="nameOpt">Navn (valgfrit)</th><th class="n" data-t="kg">Vægt, kg</th><th></th></tr></thead>
@@ -122,7 +122,7 @@ const STR = {
     sub2: "Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.",
     truck: "Lastbilen", mass: "Tilladt totalvægt, kg", co2: "CO2-emissionsklasse", co2_1: "1 (de fleste diesellastbiler)", co2_4: "4 (lavemission)", co2_5: "5 (nulemission, fx el)",
     date: "Dato for kørslen", perYearL: "Runder om året", round: "Runden",
-    click: "Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.",
+    click: "Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.",
     stop: "Stop", nameOpt: "Navn (valgfrit)", kg: "Vægt, kg", back: "Lastbilen kører tilbage til depotet",
     weights: "Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.",
     calc: "Beregn", result: "Resultat", kTotal: "Vejafgift for runden", kDrop: "Pr. levering (gennemsnit)", kYear: "Pr. år",
@@ -149,7 +149,7 @@ const STR = {
     sub2: "Type the addresses or click them on the map to see what the round costs, per delivery and per year.",
     truck: "The truck", mass: "Permissible maximum mass, kg", co2: "CO2 emission class", co2_1: "1 (most diesel trucks)", co2_4: "4 (low-emission)", co2_5: "5 (zero-emission, e.g. electric)",
     date: "Date driven", perYearL: "Rounds per year", round: "The round",
-    click: "Or click on the map: the first stop is the depot, the next ones the deliveries in the order driven. Drag a marker to move it.",
+    click: "Or click on the map: the first stop is the depot, the next ones the deliveries in the order driven. Drag a marker to move it. After Calculate, the map shows the route the toll was worked out on.",
     stop: "Stop", nameOpt: "Name (optional)", kg: "Weight, kg", back: "The truck drives back to the depot",
     weights: "Weight: each delivery pays its share of the round's toll by tonne-km (weight × km from the depot), as EN ISO 14083 does. Give a weight for every delivery, or for none: then they weigh the same.",
     calc: "Calculate", result: "Result", kTotal: "Road toll for the round", kDrop: "Per delivery (average)", kYear: "Per year",
@@ -255,7 +255,9 @@ function summary(r, nDrops) {
   return { dkk, km, zone, perDrop: nDrops ? dkk / nDrops : 0, drops, otherEUR: other, roadKm: (r.country_km || {}).DK || 0, missing };
 }
 
-let map = null, markers = [], order = null;
+let map = null, markers = [], order = null, routeLayer = null, routeKey = "";
+// The stops and the way back, to tell whether the route shown is theirs.
+const stopsKey = () => JSON.stringify([stops.map((s) => [s.lat, s.lon]), $("back").checked]);
 function drawStops() {
   const tb = $("stops");
   tb.replaceChildren();
@@ -282,12 +284,16 @@ function drawStops() {
   });
   if (!map) return;
   markers.forEach((m) => m.remove());
-  // The order driven, depot to depot when the truck drives back: a dashed
-  // line between the stops (not the road route).
+  // The route the result was priced on, while the stops are those it was
+  // priced for; else the order driven, depot to depot when the truck
+  // drives back: a dashed line between the stops.
   if (order) order.remove();
+  order = null;
+  const priced = routeLayer && stopsKey() === routeKey;
+  if (routeLayer && !priced) { routeLayer.remove(); routeLayer = null; }
   const pts = stops.map((s) => [s.lat, s.lon]);
   if ($("back").checked && pts.length > 1) pts.push(pts[0]);
-  order = pts.length > 1 ? L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map) : null;
+  if (!priced && pts.length > 1) order = L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map);
   markers = stops.map((s, i) => {
     // A badge drawn in the page (D for the depot, the delivery's number),
     // not Leaflet's pin images.
@@ -378,7 +384,7 @@ translate();
 drawStops();
 
 function options() {
-  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0 };
+  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0, key: stopsKey() };
 }
 
 // The key of what's wrong with the form ("" nothing).
@@ -404,6 +410,7 @@ async function go() {
     if (n !== seq) return;
     if (!resp.ok) { if (r.error) { say(""); $("msg").textContent = r.error; } else say("failed"); return; }
     shown = [r, st, o];
+    if (o.key === stopsKey()) drawRoute(r, o.key);
     show(r, st, o);
     say("");
   } catch {
@@ -414,6 +421,24 @@ async function go() {
 }
 $("go").addEventListener("click", go);
 $("back").addEventListener("change", drawStops);
+
+// The route the round was priced on (the answer's route: each country's
+// road, ferries dashed), the stops' badges on top.
+function drawRoute(r, key) {
+  if (!map) return;
+  if (routeLayer) routeLayer.remove();
+  routeLayer = null;
+  const runs = (r.route || []).filter((run) => (run.points || []).length > 1);
+  if (!runs.length) return;
+  routeLayer = L.featureGroup();
+  for (const run of runs) {
+    L.polyline(run.points.map(([lon, lat]) => [lat, lon]), { color: "#1F5E8C", weight: 5, opacity: 0.85, dashArray: run.kind === "road" ? null : "8 8", interactive: false }).addTo(routeLayer);
+  }
+  routeLayer.addTo(map);
+  routeKey = key;
+  drawStops();
+  map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+}
 
 function show(r, st, o) {
   const s = summary(r, st.length - 1);

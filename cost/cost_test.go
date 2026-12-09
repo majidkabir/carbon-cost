@@ -1645,6 +1645,66 @@ func TestNetherlands2027(t *testing.T) {
 	}
 }
 
+// Passages are timed by Sootcase's driving time leg by leg, spread over
+// each leg's km; avg_speed_kmh given, at it; a leg without a time: 70.
+func TestLegClock(t *testing.T) {
+	// Two legs of about 10 km each: a slow city one (30 min), a fast one (6).
+	a, b := [][2]float64{{12, 55}, {12, 55.09}}, [][2]float64{{12, 55.09}, {12, 55.18}}
+	res := sootcase.Result{Legs: []sootcase.LegResult{{DurationH: 0.5, Path: a}, {DurationH: 0.1, Path: b}}}
+	c := legClock(res)
+	k1 := newTrack(a).cum[1]
+	if len(c) != 2 || c[0].km != k1 || math.Abs(c[1].km-k1-newTrack(b).cum[1]) > 1e-9 || math.Abs(c[1].h-0.6) > 1e-9 {
+		t.Fatalf("clock %+v", c)
+	}
+	req := Request{clock: c}
+	for _, x := range []struct{ km, h float64 }{{0, 0}, {k1 / 2, 0.25}, {k1, 0.5}, {k1 * 1.5, 0.55}, {k1 * 2, 0.6}, {k1 * 2.5, 0.75}} {
+		if got := driveH(req, x.km); math.Abs(got-x.h) > 1e-9 {
+			t.Errorf("%.2f km: %v h, want %v", x.km, got, x.h)
+		}
+	}
+	// Places by Sootcase's km (12 and 8 km legs) are put on the path leg
+	// by leg: Sootcase's km 16 is half way along the second leg's path.
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 12, 8
+	req.clock = legClock(res)
+	for _, x := range []struct{ skm, km float64 }{{0, 0}, {6, k1 / 2}, {12, k1}, {16, k1 * 1.5}, {20, k1 * 2}, {25, k1 * 2.5}} {
+		if got := req.onPath(x.skm); math.Abs(got-x.km) > 1e-9 {
+			t.Errorf("Sootcase's km %v: path km %v, want %v", x.skm, got, x.km)
+		}
+	}
+	if got := (Request{}).onPath(16); got != 16 {
+		t.Errorf("no clock: %v", got)
+	}
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 0, 0
+	req.AvgSpeedKmh = 50
+	if got := req.onPath(16); got != 16 {
+		t.Errorf("avg_speed_kmh: %v", got)
+	}
+	if got := driveH(req, 10); got != 0.2 {
+		t.Errorf("avg_speed_kmh 50: %v h", got)
+	}
+	res.Legs[1].DurationH = 0
+	if c := legClock(res); c != nil {
+		t.Errorf("a leg without a time: clock %+v", c)
+	}
+	if got := driveH(Request{}, 7); got != 0.1 {
+		t.Errorf("no clock: %v h", got)
+	}
+	// Priced: the provenance says so; and a departure at 23:50 crosses
+	// midnight by Sootcase's time (30 min), not at 70 km/h (9 min).
+	res.Legs[1].DurationH = 0.1
+	for i := range res.Legs {
+		res.Legs[i].DistanceKm, res.Legs[i].CountryKm = k1, map[string]float64{"DK": k1}
+	}
+	r, err := Price(res, all(t), Request{CargoKg: 1000, Truck: truck40, Time: "08:00"}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(r.Provenance.Assumed) == 0 || !strings.HasPrefix(r.Provenance.Assumed[0], "station passage times: each leg's driving time from Sootcase") {
+		t.Errorf("%v: assumed %v", err, r.Provenance.Assumed)
+	}
+	at, _ := passage(Request{Time: "23:50", clock: c}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC), k1, "DK")
+	if at.Format("2006-01-02 15:04") != "2026-11-04 00:20" {
+		t.Errorf("passage %v", at)
+	}
+}
+
 // Driving time to elapsed time under Regulation 561/2006: a 45-minute
 // break after 4.5 hours, an 11-hour rest after 9.
 func TestWithRest(t *testing.T) {

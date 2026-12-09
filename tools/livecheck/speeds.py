@@ -27,7 +27,7 @@ LEGS = [
     ("Copenhagen - Hamburg (no ferries)", (55.6761, 12.5683), (53.5511, 9.9937), True),
     ("Ferry: Esbjerg - Nordby (Fano)", (55.4765, 8.4594), (55.4440, 8.4060), False),
 ]
-TRUCKS = ["rigid_7_5t", "rigid_7_5_12t", "artic_34_40t"]
+TRUCKS = ["rigid_3_5_7_5t", "rigid_7_5_12t", "artic_34_40t"]
 
 
 def calc(frm, to, vt, avoid_ferries):

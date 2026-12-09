@@ -747,7 +747,7 @@
       "type": "integer"
      },
      "avg_speed_kmh": {
-      "description": "AvgSpeedKmh is the average speed for those times, 5-130, default DefaultAvgSpeedKmh.",
+      "description": "AvgSpeedKmh is the average speed for those times, 5-130; default Sootcase's driving time leg by leg, or DefaultAvgSpeedKmh where it gives none (a path given, country_km).",
       "type": "number"
      },
      "cargo_kg": {
@@ -926,7 +926,7 @@
       "type": "array"
      },
      "time": {
-      "description": "Time is the local departure time (HH:MM) on Date. Each toll station is reached that much later as its km along the route take at AvgSpeedKmh; that time prices congestion taxes and the hours a toll system or station is free. Without it congestion taxes aren't priced and hours aren't checked.",
+      "description": "Time is the local departure time (HH:MM) on Date. Each toll station is reached that much later as its km along the route take: each leg's driving time from Sootcase (at truck speeds) spread evenly over the leg's km, or AvgSpeedKmh; that time prices congestion taxes and the hours a toll system or station is free. Without it congestion taxes aren't priced and hours aren't checked.",
       "type": "string"
      },
      "to": {

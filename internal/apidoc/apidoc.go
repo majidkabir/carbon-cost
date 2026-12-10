@@ -77,6 +77,18 @@ func Generate(root, version string) ([]byte, error) {
 		return nil, err
 	}
 	res, _ := ref("cost.Response")
+	uex, err := ref("cost.UsageExport")
+	if err != nil {
+		return nil, err
+	}
+	upreq, err := ref("cost.UsagePriceRequest")
+	if err != nil {
+		return nil, err
+	}
+	upres, err := ref("cost.UsagePrice")
+	if err != nil {
+		return nil, err
+	}
 	breq, _ := ref("main.BatchRequest")
 	bres, _ := ref("main.BatchResponse")
 	sum, _ := ref("tariffs.Summary")
@@ -160,6 +172,41 @@ func Generate(root, version string) ([]byte, error) {
 					"413": jsonBody(errRef, "The body is over 8 MiB."),
 				},
 			}},
+			"/v1/carbon-cost/usage": map[string]any{"post": map[string]any{
+				"summary": "Export a trip's ORCT usage",
+				"description": "Takes the request of POST /v1/carbon-cost and prices it the same way, then answers with the ORCT usage of its road tolls, ferry fares, area charges and CO2 prices on fuel: " +
+					"every event and quantity carbon-cost passes to ORCT, one usage in the order passed (grouped by dataset), with each use's line (events_meta, quantities_meta), the datasets it names with their SHA-256, " +
+					"the charges priced without an ORCT dataset (outside_usage), and the usage priced on the trip's date (statement). Store it and price it on other dates with POST /v1/carbon-cost/usage/price. " +
+					"A trip priced with more than one vehicle (a fare by the load on board, each leg of a round at its own load) is refused with 422.",
+				"operationId": "exportUsage",
+				"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": req}}},
+				"responses": func() map[string]any {
+					r := with(jsonBody(uex, "The trip's usage."))
+					r["422"] = jsonBody(errRef, "The trip is priced with more than one vehicle: one ORCT usage can't hold it.")
+					return r
+				}(),
+			}},
+			"/v1/carbon-cost/usage/price": map[string]any{"post": map[string]any{
+				"summary": "Price a stored usage on another date",
+				"description": "Moves every use by the same days so the earliest event's local day is date (each keeping its local time), names each in the table of its scheme in force then " +
+					"(the same object, found as carbon-cost finds it; one gone is ORCT's unknown_object issue, a day with no table a no_dataset issue, both making complete false), and prices it with ORCT. " +
+					"Never routes. Rates: the ECB's euro rates of date (or of the last ECB day before it) for the totals' currencies, from this release's rates, else the ECB's published history; never today's for another day.",
+				"operationId": "priceUsage",
+				"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": upreq}}},
+				"responses": map[string]any{
+					"200": jsonBody(upres, "The usage priced on date."),
+					"400": jsonBody(errRef, "The request is wrong: its JSON, the date, a dataset not in this release."),
+					"413": errs["413"],
+					"502": jsonBody(errRef, "An ECB rate the date needs isn't to be had (not published yet, or the ECB unreachable)."),
+				},
+			}},
+			"/v1/rates/index.json": map[string]any{"get": map[string]any{
+				"summary":     "The ORCT feed of the datasets (ORCT 0.3 clause 11)",
+				"operationId": "ratesFeed",
+				"responses": map[string]any{
+					"200": jsonBody(map[string]any{"type": "object", "description": "The feed: each dataset's id, scheme, file, valid_from, valid_to and the SHA-256 of its file."}, "The feed."),
+				},
+			}},
 			"/v1/rates": map[string]any{"get": map[string]any{
 				"summary":     "List the rate datasets (ORCT)",
 				"operationId": "listRates",
@@ -218,6 +265,18 @@ func Generate(root, version string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
+// orctSchemas are ORCT 0.3's documents and values (spec clause 9).
+var orctSchemas = map[string]map[string]any{
+	"Usage":     {"type": "object", "description": "An ORCT 0.3 usage (spec 9.1; schema/orct-usage-0.3.schema.json of https://github.com/majidkabir/orct): the vehicle, payment, events (km and overlays as numbers) and quantities (values as decimal strings)."},
+	"Statement": {"type": "object", "description": "An ORCT 0.3 charge statement (spec 9.2; schema/orct-statement-0.3.schema.json of https://github.com/majidkabir/orct): complete, lines, totals, issues; amounts as decimal strings."},
+	"Dec":       {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$", "description": "A decimal, as ORCT writes it."},
+	"Total": {"type": "object", "properties": map[string]any{"currency": map[string]any{"type": "string"}, "amount": map[string]any{"type": "string"}},
+		"required": []string{"currency", "amount"}, "description": "A statement's total in one currency (ORCT 9.2)."},
+	"Issue": {"type": "object", "properties": map[string]any{"code": map[string]any{"type": "string"}, "message": map[string]any{"type": "string"},
+		"dataset": map[string]any{"type": "string"}, "charge": map[string]any{"type": "string"}}, "required": []string{"code", "message"},
+		"description": "Something left unpriced or uncertain (ORCT 9.2's issue codes, and no_dataset: no table of a use's scheme in force on its new day)."},
+}
+
 // ref is a reference to the named type's schema, made the first time.
 func (g *gen) ref(full string) (map[string]any, error) {
 	if n, ok := g.names[full]; ok {
@@ -265,6 +324,17 @@ func (g *gen) schemaOf(td typeDecl, e ast.Expr) (map[string]any, error) {
 		pkg := t.X.(*ast.Ident).Name
 		if pkg == "json" && t.Sel.Name == "RawMessage" {
 			return map[string]any{}, nil
+		}
+		if pkg == "orct" {
+			// ORCT's own documents, as its schemas give them.
+			if s, ok := orctSchemas[t.Sel.Name]; ok {
+				out := map[string]any{}
+				for k, v := range s {
+					out[k] = v
+				}
+				return out, nil
+			}
+			return nil, fmt.Errorf("apidoc: no schema for orct.%s", t.Sel.Name)
 		}
 		return g.ref(pkg + "." + t.Sel.Name)
 	case *ast.StarExpr:

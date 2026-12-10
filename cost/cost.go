@@ -189,13 +189,15 @@ type Request struct {
 	// default today there (CET if not known).
 	Date string `json:"date,omitempty"`
 	// Time is the local departure time (HH:MM) on Date. Each toll station
-	// is reached that much later as its km along the route take at
-	// AvgSpeedKmh; that time prices congestion taxes and the hours a
-	// toll system or station is free. Without it congestion taxes aren't
-	// priced and hours aren't checked.
+	// is reached that much later as its km along the route take: each
+	// leg's driving time from Sootcase (at truck speeds) spread evenly
+	// over the leg's km, or AvgSpeedKmh; that time prices congestion
+	// taxes and the hours a toll system or station is free. Without it
+	// congestion taxes aren't priced and hours aren't checked.
 	Time string `json:"time,omitempty"`
-	// AvgSpeedKmh is the average speed for those times, 5-130, default
-	// DefaultAvgSpeedKmh.
+	// AvgSpeedKmh is the average speed for those times, 5-130; default
+	// Sootcase's driving time leg by leg, or DefaultAvgSpeedKmh where it
+	// gives none (a path given, country_km).
 	AvgSpeedKmh float64 `json:"avg_speed_kmh,omitempty"`
 	// DriverRest adds a single driver's breaks and daily rests to those
 	// times (Regulation (EC) No 561/2006, Arts. 7 and 8): 45 minutes after
@@ -350,6 +352,11 @@ type Request struct {
 	// roadNetwork names, by country, the law whose tolled sections its road
 	// classes are.
 	roadNetwork map[string]string
+	// clock is Sootcase's driving time leg by leg along the route (set
+	// from its result; nil where a leg has none).
+	clock []clockPt
+	// wantUsage: record the usage the pricer passes to ORCT (Usage).
+	wantUsage bool
 	// spans are each country's stretches of the route, as [from, to] km
 	// along it, set by Calculate from the route split by country.
 	spans map[string][][2]float64
@@ -535,8 +542,14 @@ type Response struct {
 	// Route is the route split by country, for a map (Calculate with
 	// Borders set).
 	Route []Run `json:"route,omitempty"`
+	// TollSegments are the toll segments the route enters where a toll
+	// charges its law's segments (Denmark's vejafgift), each once with the
+	// times it counted, for a map: what the toll's km came from.
+	TollSegments []TollSegment `json:"toll_segments,omitempty"`
 	// Provenance names the data and assumptions the result rests on.
 	Provenance Provenance `json:"provenance"`
+	// usage is what the pricer passed to ORCT, when asked (wantUsage).
+	usage *usageRec
 }
 
 // Missing is a charge the trip meets that the result leaves out.
@@ -664,6 +677,10 @@ type Calculator struct {
 	Now  func() time.Time // default time.Now
 	// Version is the release, for the response's provenance.
 	Version string
+	// FXHistory gives the ECB's rates of a day, or of the last ECB day
+	// before it, from the ECB's published history (fx.History), for a
+	// stored usage priced after this release's own rates; nil: none.
+	FXHistory func(context.Context, time.Time) (fx.Rates, error)
 }
 
 // MaxKg is the most a truck, its cargo or a shipment may weigh, in kg:
@@ -777,6 +794,7 @@ func (c Calculator) Calculate(ctx context.Context, req Request) (Response, error
 // priceRoute prices a trip on the route Sootcase gave (res): its runs by
 // country and road class, then the charges.
 func (c Calculator) priceRoute(res sootcase.Result, req *Request, date time.Time) (Response, error) {
+	req.clock = legClock(res)
 	var runs []Run
 	if c.Borders != nil {
 		// Leg by leg: a crossing taken out and back is one on each leg,
@@ -1169,6 +1187,9 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	if len(res.Legs) == 0 {
 		return Response{}, &sootcase.Failed{Err: errors.New("returned no legs")}
 	}
+	if req.clock == nil {
+		req.clock = legClock(res)
+	}
 	out := Response{Date: date.Format(time.DateOnly), CountryKm: map[string]float64{}, TTWKg: res.TTWKg, WTWKg: res.WTWKg}
 	if len(req.shipTTW) > 0 {
 		out.TTWKg, out.WTWKg = 0, 0
@@ -1228,7 +1249,10 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 		}
 	}
 	if req.Time != "" {
-		if req.AvgSpeedKmh == 0 {
+		switch {
+		case req.AvgSpeedKmh == 0 && req.clock != nil:
+			out.Provenance.Assumed = append(out.Provenance.Assumed, "station passage times: each leg's driving time from Sootcase (at truck speeds) spread evenly over its km")
+		case req.AvgSpeedKmh == 0:
 			out.Provenance.Assumed = append(out.Provenance.Assumed, fmt.Sprintf("avg_speed_kmh: %d (station passage times)", DefaultAvgSpeedKmh))
 		}
 		if req.DriverRest {
@@ -1304,6 +1328,13 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	req.banStops = checkBans(&out, res, req, date)
 	p := newPricer(req, date, &out, add)
 	p.set = set
+	if req.wantUsage {
+		out.usage = &usageRec{}
+		for _, l := range res.Legs {
+			out.usage.path = append(out.usage.path, l.Path...)
+		}
+		p.rec = out.usage
+	}
 	// Road tolls, area by area: countries, or their regions where tolls
 	// are set by region.
 	for _, a := range areas(&out, set) {
@@ -1427,10 +1458,10 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	}
 	if t0, ok := passage(req, date, 0, req.origin); ok && tripKm > 0 {
 		start := time.Date(ETS2Start.Year(), ETS2Start.Month(), ETS2Start.Day(), 0, 0, 0, 0, t0.Location())
-		if t1, _ := passage(req, date, tripKm, req.origin); t0.Before(start) && !t1.Before(start) {
+		if t1, _ := passage(req, date, req.onPath(tripKm), req.origin); t0.Before(start) && !t1.Before(start) {
 			lo, hi := 0.0, tripKm
 			for i := 0; i < 40; i++ {
-				if mid := (lo + hi) / 2; func() bool { t, _ := passage(req, date, mid, req.origin); return t.Before(start) }() {
+				if mid := (lo + hi) / 2; func() bool { t, _ := passage(req, date, req.onPath(mid), req.origin); return t.Before(start) }() {
 					lo = mid
 				} else {
 					hi = mid
@@ -1678,7 +1709,7 @@ func crossedOn(res sootcase.Result, req Request, trip time.Time, p ferryPart) ti
 	if cc == "" {
 		cc = req.origin
 	}
-	if t, ok := passage(req, trip, before+p.pos, cc); ok {
+	if t, ok := passage(req, trip, req.onPath(before+p.pos), cc); ok {
 		y, m, d := t.Date()
 		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	}
@@ -2019,7 +2050,7 @@ func priceFerryETS(out *Response, res sootcase.Result, fd *ferries.Data, set *ta
 			for _, l := range res.Legs[:p.leg] {
 				before += l.DistanceKm
 			}
-			if t, ok := passage(req, trip, before+pos, cc); ok {
+			if t, ok := passage(req, trip, req.onPath(before+pos), cc); ok {
 				return t
 			}
 			return trip
@@ -2300,17 +2331,13 @@ func passage(req Request, date time.Time, pos float64, country string) (time.Tim
 	}
 	var h, m int
 	fmt.Sscanf(req.Time, "%d:%d", &h, &m)
-	v := req.AvgSpeedKmh
-	if v <= 0 {
-		v = DefaultAvgSpeedKmh
-	}
 	here := zone(country)
 	from := zone(req.origin)
 	if req.origin == "" {
 		from = here
 	}
 	start := time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, from)
-	hours := pos / v
+	hours := driveH(req, pos)
 	if req.DriverRest {
 		hours = withRest(hours)
 	}
@@ -2324,18 +2351,92 @@ func passage(req Request, date time.Time, pos float64, country string) (time.Tim
 }
 
 // elapsedH is the hours from the start until the trip is pos km along,
-// as passage times them (avg_speed_kmh, and the rests with driver_rest;
-// the waits for driving bans aren't known yet where road km are counted).
+// as passage times them (driveH, and the rests with driver_rest; the
+// waits for driving bans aren't known yet where road km are counted).
 func elapsedH(req Request, pos float64) float64 {
-	v := req.AvgSpeedKmh
-	if v <= 0 {
-		v = DefaultAvgSpeedKmh
-	}
-	h := pos / v
+	h := driveH(req, pos)
 	if req.DriverRest {
 		h = withRest(h)
 	}
 	return h
+}
+
+// clockPt is where a leg ends along the route, in km of its path (as the
+// route's runs and track are) and in Sootcase's km (as its sections and
+// parts are), and the hours of driving to it.
+type clockPt struct{ km, skm, h float64 }
+
+// legClock is Sootcase's driving time leg by leg along the route: nil
+// unless every leg has a driving time and a path (a path given takes
+// avg_speed_kmh; country_km has none).
+func legClock(res sootcase.Result) []clockPt {
+	var out []clockPt
+	km, skm, h := 0.0, 0.0, 0.0
+	for _, l := range res.Legs {
+		if l.DurationH <= 0 || len(l.Path) < 2 {
+			return nil
+		}
+		t := newTrack(l.Path)
+		pk := t.cum[len(t.cum)-1]
+		km += pk
+		if l.DistanceKm > 0 {
+			skm += l.DistanceKm
+		} else {
+			skm += pk
+		}
+		h += l.DurationH
+		out = append(out, clockPt{km, skm, h})
+	}
+	if km <= 0 {
+		return nil
+	}
+	return out
+}
+
+// driveH is the hours of driving until the trip is pos km along: with
+// avg_speed_kmh, at that speed; else each leg's driving time from Sootcase
+// spread evenly over its km (past the last, the trip's average pace); else
+// at DefaultAvgSpeedKmh.
+func driveH(req Request, pos float64) float64 {
+	if req.AvgSpeedKmh <= 0 && len(req.clock) > 0 {
+		prev := clockPt{}
+		for _, c := range req.clock {
+			if pos <= c.km {
+				if c.km <= prev.km {
+					return prev.h
+				}
+				return prev.h + (pos-prev.km)/(c.km-prev.km)*(c.h-prev.h)
+			}
+			prev = c
+		}
+		return pos * prev.h / prev.km
+	}
+	v := req.AvgSpeedKmh
+	if v <= 0 {
+		v = DefaultAvgSpeedKmh
+	}
+	return pos / v
+}
+
+// onPath is the path km of a place sootKm along the route by Sootcase's
+// km (its sections, legs and parts), leg by leg: where passage times are
+// read off req.clock. Without a clock, sootKm (the two told apart only
+// leg by leg; at one speed, as before).
+func (req Request) onPath(sootKm float64) float64 {
+	if req.AvgSpeedKmh > 0 || len(req.clock) == 0 {
+		return sootKm
+	}
+	prev := clockPt{}
+	for _, c := range req.clock {
+		if sootKm <= c.skm {
+			if c.skm <= prev.skm {
+				return prev.km
+			}
+			return prev.km + (sootKm-prev.skm)/(c.skm-prev.skm)*(c.km-prev.km)
+		}
+		prev = c
+	}
+	return sootKm * prev.km / prev.skm
 }
 
 // withRest turns hours of driving into hours elapsed for one driver under
@@ -2452,4 +2553,16 @@ func lapsed(set *tariffs.Set, req Request, out *Response, route *track, fuelL fl
 		}
 	}
 	return ms
+}
+
+// TollSegment is a toll segment the route enters: the country, its ID in
+// the toll's law, its listed km, whether the law puts it in an
+// environmental zone, the times it counted and its lines ([lon, lat]).
+type TollSegment struct {
+	Country string         `json:"country"`
+	ID      string         `json:"id,omitempty"`
+	Km      float64        `json:"km"`
+	Zone    bool           `json:"zone,omitempty"`
+	Count   int            `json:"count"`
+	Lines   [][][2]float64 `json:"lines"`
 }

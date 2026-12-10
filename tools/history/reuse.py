@@ -39,6 +39,16 @@ def stale(entry, now):
     return days if days > STALE_DAYS and not CAPTURE.search(entry.get("url", "")) else None
 
 
+def same_source(asked, url):
+    """Whether a copy asked of `asked` is the source at `url`: the same URL,
+    or the same Overpass query asked of another instance (fetch.py asks the
+    next one when the first doesn't answer, and records the one asked)."""
+    if asked == url:
+        return True
+    a, b = asked.split("/api/interpreter?", 1), url.split("/api/interpreter?", 1)
+    return len(a) == 2 and len(b) == 2 and a[1] == b[1]
+
+
 def main(sources, out, prev, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     srcs = json.load(open(sources, encoding="utf-8"))["sources"]
@@ -53,7 +63,7 @@ def main(sources, out, prev, now=None):
     for sid, url in ids.items():
         if any(f.startswith(sid + ".") and v.get("status") == 200 for f, v in cur.items()):
             continue
-        hit = [v for f, v in old.items() if f.startswith(sid + ".") and v.get("status") == 200 and v.get("url") == url]
+        hit = [v for f, v in old.items() if f.startswith(sid + ".") and v.get("status") == 200 and same_source(v.get("url", ""), url)]
         # Not a copy without what the source expects, nor a bot check's
         # page saved with 200: it would be kept run after run.
         held = lambda f: (lambda b: all(x.encode() in b for x in expect.get(sid, [])) and not bot_page(b))(open(os.path.join(prev, f), "rb").read())

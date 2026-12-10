@@ -170,7 +170,7 @@ func checkBans(out *Response, res sootcase.Result, req Request, date time.Time) 
 	}
 	hours := tripHoursFor(out, req)
 	if t0, ok := passage(req, date, 0, ""); ok {
-		t1, _ := passage(req, date, end, "")
+		t1, _ := passage(req, date, req.onPath(end), "")
 		hours = max(hours, t1.Sub(t0).Hours())
 	}
 	if hours > maxBanDays*24 {
@@ -259,8 +259,9 @@ func checkBans(out *Response, res sootcase.Result, req Request, date time.Time) 
 			continue
 		}
 		loc := zone(s.country)
-		t0, timed := passage(req, date, s.from, s.country)
-		t1, _ := passage(req, date, s.to, s.country)
+		// (Sections in Sootcase's km, times off the path's.)
+		t0, timed := passage(req, date, req.onPath(s.from), s.country)
+		t1, _ := passage(req, date, req.onPath(s.to), s.country)
 		if !timed {
 			// No departure time: the days the trip may take.
 			t0 = time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, loc)
@@ -326,13 +327,13 @@ func checkBans(out *Response, res sootcase.Result, req Request, date time.Time) 
 			lo, hi := s.from, s.to
 			for i := 0; i < 40; i++ {
 				mid := (lo + hi) / 2
-				if t, _ := passage(req, date, mid, s.country); t.Add(shiftNow).Before(stop) {
+				if t, _ := passage(req, date, req.onPath(mid), s.country); t.Add(shiftNow).Before(stop) {
 					lo = mid
 				} else {
 					hi = mid
 				}
 			}
-			stops = append(stops, banStop{hi, waitH})
+			stops = append(stops, banStop{req.onPath(hi), waitH})
 			wait += waitH
 			cursor = next.To
 		}

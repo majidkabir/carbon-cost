@@ -235,6 +235,63 @@ const ANSWER = {
     check(JSON.stringify(dom.window.eval("stops.map(s => [s.lat, s.lon])")) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]) &&
       JSON.stringify(lines[lines.length - 1]) === JSON.stringify([[55.68, 12.57], [55.7, 12.6]]), "dragged: " + JSON.stringify(lines[lines.length - 1]));
   }
+  // After pricing, the map shows the answer's route (not straight lines);
+  // stops moved since: the route goes, the dashed order line is back.
+  {
+    const drawn = [];
+    let removed = 0;
+    const mk = () => ({ addTo() { return this; }, on(e, f) { this[e] = f; }, remove() { removed++; }, getLatLng: () => ({ lat: 55.7, lng: 12.6 }) });
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7, fitBounds() { drawn.push("fit"); } }), tileLayer: () => ({ addTo() {} }),
+      divIcon: (o) => o, marker: () => { const m = mk(); markers.push(m); return m; },
+      polyline: (pts, o) => { const l = { pts, o, bindTooltip(f) { this.tip = f; return this; }, addTo(g) { if (g && g.lines) g.lines.push(this); else drawn.push(this); return this; }, remove() { this.gone = true; } }; return l; },
+      featureGroup: () => ({ lines: [], addTo() { drawn.push(this); return this; }, remove() { this.gone = true; }, getBounds() { return {}; } }) };
+    const markers = [];
+    const routed = { ...ANSWER, route: [{ kind: "road", country: "DK", km: 12, points: [[12.57, 55.68], [12.56, 55.685], [12.55, 55.69]] }, { kind: "road", country: "DK", km: 1, points: [[12.55, 55.69], [12.57, 55.68]] }],
+      toll_segments: [{ country: "DK", id: "101_0001", km: 0.63, count: 2, lines: [[[12.57, 55.68], [12.565, 55.682]]] },
+        { country: "DK", id: "101_0002", km: 1.4, zone: true, count: 1, lines: [[[12.565, 55.682], [12.56, 55.685]], [[12.5651, 55.682], [12.5601, 55.685]]] }] };
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously",
+      beforeParse(w) { w.L = L; w.fetch = async () => ({ ok: true, status: 200, json: async () => routed }); } });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click(); await tick();
+    const group = drawn.filter((x) => x.lines).at(-1);
+    check(group && !group.gone && group.lines.length === 5 && JSON.stringify(group.lines[0].pts) === JSON.stringify([[55.68, 12.57], [55.685, 12.56], [55.69, 12.55]]) && !group.lines[0].o.dashArray,
+      "the priced route drawn: " + JSON.stringify(group && group.lines.map((l) => l.pts)));
+    // Over it the segments entered, each line, zone ones in their colour.
+    const segs = group.lines.slice(2);
+    check(group.lines[0].o.color === "#8C96A3" && segs[0].o.color === "#1F5E8C" && segs[1].o.color === "#D9480F" && segs[2].o.color === "#D9480F"
+      && JSON.stringify(segs[0].pts) === JSON.stringify([[55.68, 12.57], [55.682, 12.565]]), "the tolled segments drawn: " + JSON.stringify(segs.map((l) => [l.o.color, l.pts])));
+    check(segs[0].tip() === "Segment 101_0001: 0,63 km, talt 2 gange" && segs[1].tip() === "Segment 101_0002: 1,4 km, miljøzone", "segment tooltips: " + segs[0].tip() + " | " + segs[1].tip());
+    check(!$("legend").hidden, "the legend shown with the route");
+    const dashed = drawn.filter((x) => x.o && x.o.dashArray === "6 6");
+    check(dashed.length && dashed.at(-1).gone, "no straight order line over the route");
+    check(drawn.includes("fit"), "the map fits the route");
+    $("lang").value = "en"; $("lang").dispatchEvent(new w.Event("change"));
+    check(!group.gone, "the route stays on a language change");
+    check(segs[1].tip() === "Segment 101_0002: 1.4 km, environmental zone" && $("legend").textContent.includes("environmental zone"), "tooltips and legend in English: " + segs[1].tip());
+    markers.at(-1).dragend();
+    const after = drawn.filter((x) => x.o && x.o.dashArray === "6 6").at(-1);
+    check(group.gone && after && !after.gone && $("legend").hidden, "a stop moved: the route and legend go, the order line is back");
+  }
+  // A round that pays no vejafgift (a 7.5 t truck before 2027): the route,
+  // no segments, no legend.
+  {
+    const drawn = [];
+    const L = { map: () => ({ setView() { return this; }, on() {}, getZoom: () => 7, fitBounds() {} }), tileLayer: () => ({ addTo() {} }),
+      divIcon: (o) => o, marker: () => ({ addTo() { return this; }, on() {}, remove() {} }),
+      polyline: (pts, o) => ({ pts, o, bindTooltip() { return this; }, addTo(g) { if (g && g.lines) g.lines.push(this); return this; }, remove() {} }),
+      featureGroup: () => ({ lines: [], addTo() { drawn.push(this); return this; }, remove() {}, getBounds() { return {}; } }) };
+    const free = { ...ANSWER, lines: (ANSWER.lines || []).filter((l) => !(l.charge === "road_toll" && l.country === "DK")), missing: [],
+      route: [{ kind: "road", country: "DK", km: 2, points: [[12.57, 55.68], [12.55, 55.69]] }],
+      toll_segments: [{ country: "DK", id: "101_0001", km: 0.63, count: 1, lines: [[[12.57, 55.68], [12.565, 55.682]]] }] };
+    const dom = new JSDOM(html, { url: "http://localhost/vejafgift?lang=da", runScripts: "dangerously",
+      beforeParse(w) { w.L = L; w.fetch = async () => ({ ok: true, status: 200, json: async () => free }); } });
+    const w = dom.window, $ = (id) => w.document.getElementById(id);
+    w.eval("addStop(55.68, 12.57); addStop(55.69, 12.55)");
+    $("go").click(); await tick();
+    const g = drawn.at(-1);
+    check(g && g.lines.length === 1 && $("legend").hidden, "no vejafgift: only the route, no segments or legend: " + (g && g.lines.length));
+  }
   // While a round is priced, Beregn waits (one answer at a time).
   {
     const { w, sent } = page(() => ({ json: ANSWER }));

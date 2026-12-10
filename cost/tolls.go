@@ -148,6 +148,8 @@ type pricer struct {
 	tickets []ticketSpan
 	// envDone: env_zone_km priced by one of the versions (byVersion).
 	envDone bool
+	// rec records the usages priced (Usage); nil: none.
+	rec *usageRec
 }
 
 func newPricer(req Request, date time.Time, out *Response, add func(Line) error) *pricer {
@@ -258,6 +260,13 @@ func (p *pricer) price(b *batch, src string, extra func(*Line, *orct.Line)) (*or
 		}
 	}
 	u := &orct.Usage{ORCTUsage: "0.3", Vehicle: p.vehicle, Payment: p.payment, Events: b.events, Quantities: b.quants}
+	if p.rec != nil {
+		tables := []*tariffs.Dataset{b.ds}
+		for _, v := range versions {
+			tables = append(tables, v)
+		}
+		p.rec.add(u, tables)
+	}
 	st := orct.Calculate(dss, u)
 	var lines []*Line
 	merged := map[string]*Line{}

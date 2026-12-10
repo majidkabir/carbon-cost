@@ -96,10 +96,13 @@ var pseudoVersion = regexp.MustCompile(`[-.]\d{14}-([0-9a-f]{12})(\+dirty)?$`)
 const usage = `carbon-cost prices the carbon and road charges of a truck trip.
 
 Commands:
-  calc    price one trip, or each row of a CSV file (-csv; -shipment-rows for a row per shipment)
-  report  add up priced CSV files by customer, month or any column (-by customer,month)
-  serve   run the HTTP API (POST /v1/carbon-cost, /batch, /csv, /report, GET /v1/rates, GET /v1/rates/{file})
-  rates   list the toll tables
+  calc         price one trip, or each row of a CSV file (-csv; -shipment-rows for a row per shipment)
+  usage        price one trip (calc's flags) and print its ORCT usage, to price again on other dates
+  usage-price  price a stored usage on a date (a JSON body of POST /v1/carbon-cost/usage/price)
+  report       add up priced CSV files by customer, month or any column (-by customer,month)
+  serve        run the HTTP API (POST /v1/carbon-cost, /batch, /csv, /report, /usage, /usage/price,
+               GET /v1/rates, GET /v1/rates/index.json, GET /v1/rates/{file})
+  rates        list the toll tables
 
 Run "carbon-cost <command> -h" for a command's flags.
 `
@@ -113,6 +116,10 @@ func main() {
 	switch os.Args[1] {
 	case "calc":
 		err = calc(os.Args[2:])
+	case "usage":
+		err = usageCmd(os.Args[2:])
+	case "usage-price":
+		err = usagePriceCmd(os.Args[2:])
 	case "serve":
 		err = serve(os.Args[2:])
 	case "rates":
@@ -157,11 +164,12 @@ func calculator(sc *sootcase.Client) (cost.Calculator, error) {
 		return cost.Calculator{}, err
 	}
 	fxCache := &fx.Cache{URL: os.Getenv("FX_URL")}
+	fxHistory := &fx.History{}
 	rx, err := roads.Default()
 	if err != nil {
 		return cost.Calculator{}, err
 	}
-	return cost.Calculator{Sootcase: *sc, Tariffs: set, Ferries: &fd, Borders: bix, Roads: rx, FX: fxCache.Get, FXOn: fx.OnDate, Version: buildVersion()}, nil
+	return cost.Calculator{Sootcase: *sc, Tariffs: set, Ferries: &fd, Borders: bix, Roads: rx, FX: fxCache.Get, FXOn: fx.OnDate, FXHistory: fxHistory.On, Version: buildVersion()}, nil
 }
 
 func parseCalc(args []string, errs flag.ErrorHandling) (cost.Request, calcOpts, error) {
@@ -537,6 +545,93 @@ func calc(args []string) error {
 	}
 	printResult(res, req.CostShareBy)
 	return nil
+}
+
+// usageCmd prices one trip as calc does and prints its ORCT usage (the
+// answer of POST /v1/carbon-cost/usage).
+func usageCmd(args []string) error {
+	req, opts, err := parseCalc(args, flag.ExitOnError)
+	if err != nil {
+		return err
+	}
+	if opts.csv != "" {
+		return errors.New("usage prices one trip: -csv isn't for it")
+	}
+	c, err := calculator(opts.sc)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	res, err := c.Usage(ctx, req)
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(res)
+}
+
+// usagePriceCmd prices a stored usage on a date: the file (- for stdin)
+// is a body of POST /v1/carbon-cost/usage/price, or usage's answer as it
+// was saved; -date and -include-quantities set those.
+func usagePriceCmd(args []string) error {
+	fs := flag.NewFlagSet("usage-price", flag.ExitOnError)
+	date := fs.String("date", "", "the date to price on, YYYY-MM-DD (default: the file's date, or an export's trip date)")
+	quants := fs.Bool("include-quantities", false, "price the usage's quantities (CO2 prices on fuel) too")
+	fs.Usage = func() {
+		fmt.Fprintln(fs.Output(), "usage: carbon-cost usage-price [-date YYYY-MM-DD] [-include-quantities] FILE|-")
+		fs.PrintDefaults()
+	}
+	fs.Parse(args)
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return errors.New("give one file, or - for stdin")
+	}
+	var b []byte
+	var err error
+	if fs.Arg(0) == "-" {
+		b, err = io.ReadAll(os.Stdin)
+	} else {
+		b, err = os.ReadFile(fs.Arg(0))
+	}
+	if err != nil {
+		return err
+	}
+	var in cost.UsagePriceRequest
+	if err := json.Unmarshal(b, &in); err != nil {
+		return fmt.Errorf("%s: %w", fs.Arg(0), err)
+	}
+	if in.Date == "" {
+		// An export as saved: its trip's date.
+		var ex struct {
+			Request struct {
+				Date string `json:"date"`
+			} `json:"request"`
+		}
+		json.Unmarshal(b, &ex)
+		in.Date = ex.Request.Date
+	}
+	if *date != "" {
+		in.Date = *date
+	}
+	if *quants {
+		in.IncludeQuantities = true
+	}
+	set, err := tariffs.Load()
+	if err != nil {
+		return err
+	}
+	c := cost.Calculator{Tariffs: set, FXOn: fx.OnDate, FXHistory: (&fx.History{}).On, Version: buildVersion()}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	res, err := c.PriceUsage(ctx, in)
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(res)
 }
 
 // location reads a code (DKCPH, CPH) or "lat,lon".
@@ -1050,6 +1145,15 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		w.Write(openAPI)
 	})
 	mux.HandleFunc("GET /v1/rates", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, c.Tariffs.Summaries()) })
+	mux.HandleFunc("GET /v1/rates/index.json", func(w http.ResponseWriter, _ *http.Request) {
+		b, ok := c.Tariffs.Feed()
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "no feed"})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(b)
+	})
 	mux.HandleFunc("GET /v1/rates/{cc}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		b, ok := c.Tariffs.Raw(r.PathValue("cc") + "/" + r.PathValue("file"))
 		if !ok {
@@ -1185,24 +1289,44 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 		http.NewResponseController(w).SetWriteDeadline(time.Now().Add(d + time.Minute))
 		res, err := c.Calculate(ctx, req)
 		if err != nil {
-			// Bad input (ours, or Sootcase refusing the request itself) is
-			// the caller's; Sootcase failing, limiting or refusing this
-			// server is a bad gateway (busy: unavailable).
-			status := http.StatusBadRequest
-			var he *sootcase.HTTPError
-			var fe *sootcase.Failed
-			switch {
-			case ctx.Err() == context.DeadlineExceeded && r.Context().Err() == nil:
-				status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute)%s", d,
-					map[bool]string{true: ": give fewer shipments", false: ": Sootcase may be slow, try again later"}[len(req.Shipments) > 1])
-			case errors.As(err, &he) && he.Status == http.StatusTooManyRequests:
-				status = http.StatusServiceUnavailable
-			case errors.As(err, &he) && !he.CallerError():
-				status = http.StatusBadGateway
-			case errors.As(err, &fe):
-				status = http.StatusBadGateway
+			status, err := tripError(ctx, r, d, req, err)
+			writeJSON(w, status, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+	// A trip's ORCT usage, priced again on other dates without routing
+	// (the toll index's frozen trips).
+	mux.HandleFunc("POST /v1/carbon-cost/usage", func(w http.ResponseWriter, r *http.Request) {
+		var req cost.Request
+		if !readJSON(w, r, &req) {
+			return
+		}
+		d := tripTime(len(req.Shipments))
+		ctx, cancel := context.WithTimeout(r.Context(), d)
+		defer cancel()
+		http.NewResponseController(w).SetWriteDeadline(time.Now().Add(d + time.Minute))
+		res, err := c.Usage(ctx, req)
+		if err != nil {
+			status, err := tripError(ctx, r, d, req, err)
+			if errors.As(err, new(cost.ManyVehiclesError)) {
+				status = http.StatusUnprocessableEntity
 			}
 			writeJSON(w, status, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("POST /v1/carbon-cost/usage/price", func(w http.ResponseWriter, r *http.Request) {
+		var in cost.UsagePriceRequest
+		if !readJSON(w, r, &in) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+		defer cancel()
+		res, err := c.PriceUsage(ctx, in)
+		if err != nil {
+			writeJSON(w, usagePriceStatus(err), map[string]string{"error": err.Error()})
 			return
 		}
 		writeJSON(w, http.StatusOK, res)
@@ -1265,6 +1389,38 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 func bodyStatus(err error) int {
 	if big := (*http.MaxBytesError)(nil); errors.As(err, &big) {
 		return http.StatusRequestEntityTooLarge
+	}
+	return http.StatusBadRequest
+}
+
+// tripError is the status of a trip that couldn't be priced: bad input
+// (ours, or Sootcase refusing the request itself) is the caller's;
+// Sootcase failing, limiting or refusing this server is a bad gateway
+// (busy: unavailable); past its time, a gateway timeout.
+func tripError(ctx context.Context, r *http.Request, d time.Duration, req cost.Request, err error) (int, error) {
+	status := http.StatusBadRequest
+	var he *sootcase.HTTPError
+	var fe *sootcase.Failed
+	switch {
+	case ctx.Err() == context.DeadlineExceeded && r.Context().Err() == nil:
+		status, err = http.StatusGatewayTimeout, fmt.Errorf("the trip took longer than %s to price (half a minute a shipment, at least a minute)%s", d,
+			map[bool]string{true: ": give fewer shipments", false: ": Sootcase may be slow, try again later"}[len(req.Shipments) > 1])
+	case errors.As(err, &he) && he.Status == http.StatusTooManyRequests:
+		status = http.StatusServiceUnavailable
+	case errors.As(err, &he) && !he.CallerError():
+		status = http.StatusBadGateway
+	case errors.As(err, &fe):
+		status = http.StatusBadGateway
+	}
+	return status, err
+}
+
+// usagePriceStatus is the status of a usage that couldn't be priced:
+// the caller's (400), or an ECB rate not to be had (502: the ECB
+// unreachable, or not published yet).
+func usagePriceStatus(err error) int {
+	if errors.Is(err, cost.ErrNoRate) {
+		return http.StatusBadGateway
 	}
 	return http.StatusBadRequest
 }

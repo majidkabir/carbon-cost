@@ -355,6 +355,8 @@ type Request struct {
 	// clock is Sootcase's driving time leg by leg along the route (set
 	// from its result; nil where a leg has none).
 	clock []clockPt
+	// wantUsage: record the usage the pricer passes to ORCT (Usage).
+	wantUsage bool
 	// spans are each country's stretches of the route, as [from, to] km
 	// along it, set by Calculate from the route split by country.
 	spans map[string][][2]float64
@@ -546,6 +548,8 @@ type Response struct {
 	TollSegments []TollSegment `json:"toll_segments,omitempty"`
 	// Provenance names the data and assumptions the result rests on.
 	Provenance Provenance `json:"provenance"`
+	// usage is what the pricer passed to ORCT, when asked (wantUsage).
+	usage *usageRec
 }
 
 // Missing is a charge the trip meets that the result leaves out.
@@ -673,6 +677,10 @@ type Calculator struct {
 	Now  func() time.Time // default time.Now
 	// Version is the release, for the response's provenance.
 	Version string
+	// FXHistory gives the ECB's rates of a day, or of the last ECB day
+	// before it, from the ECB's published history (fx.History), for a
+	// stored usage priced after this release's own rates; nil: none.
+	FXHistory func(context.Context, time.Time) (fx.Rates, error)
 }
 
 // MaxKg is the most a truck, its cargo or a shipment may weigh, in kg:
@@ -1320,6 +1328,13 @@ func PriceWith(res sootcase.Result, set *tariffs.Set, fd *ferries.Data, req Requ
 	req.banStops = checkBans(&out, res, req, date)
 	p := newPricer(req, date, &out, add)
 	p.set = set
+	if req.wantUsage {
+		out.usage = &usageRec{}
+		for _, l := range res.Legs {
+			out.usage.path = append(out.usage.path, l.Path...)
+		}
+		p.rec = out.usage
+	}
 	// Road tolls, area by area: countries, or their regions where tolls
 	// are set by region.
 	for _, a := range areas(&out, set) {

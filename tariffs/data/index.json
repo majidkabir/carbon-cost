@@ -3532,7 +3532,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-07-14",
-   "sha256": "dc0fdc771f684d496776da655e9be30c7dc95d658af43f58aa189aa389d2566c",
+   "sha256": "4913d4b5a68755267d6268830aebbcb7d4c1a3a4e4da088e35402de61de99264",
    "coverage": "partial"
   },
   {
@@ -3543,7 +3543,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2024-07-15",
    "valid_to": "2024-12-31",
-   "sha256": "1ff660d8ee954a2ef188ffcde615d2bf9e532cdbb9449bbef1a627b86d63e62c",
+   "sha256": "c18b0ff9da9b32f088d4ba7f34548b5d4e39e07e61dea2b492581eff64c2ea43",
    "coverage": "partial"
   },
   {
@@ -3554,7 +3554,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-06-30",
-   "sha256": "9d13e4cbd449b9c5313d002fd01961cabe84ba61dabf548606b20c09955c5f06",
+   "sha256": "992602ac44199fa9dc2370d39287607590f2fe48d8de4489453d83d131783ad9",
    "coverage": "partial"
   },
   {
@@ -3565,7 +3565,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-07-01",
    "valid_to": "2025-10-31",
-   "sha256": "b9cc89ca2a4338a65e0afdde3f2f90c69aab936ef7f46ae7137f5f8cf88fa3f0",
+   "sha256": "1fd31898e57a6bb2d7ecba4caa3288b4fcf0859b175b880c7acbe479acca2efd",
    "coverage": "partial"
   },
   {
@@ -3576,7 +3576,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-11-01",
    "valid_to": "2025-12-31",
-   "sha256": "01351e71094dad1f6692f01aab5a6c0652d2230d16b69bccd203f2f5b0e90528",
+   "sha256": "11bb634973eee178f55b9c928719225a0de68664f5fc17c5ce1e02f7c16ed085",
    "coverage": "partial"
   },
   {
@@ -3587,7 +3587,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-03-31",
-   "sha256": "5d18a615c41416680add2fdcab9e51ed144c6bca0cfa4e6d18f489cfeacb3bf6",
+   "sha256": "db3fd93c6fdf2754f53502a3114eaa91e6a26297a58b9e6975acefc701a07f70",
    "coverage": "partial"
   },
   {
@@ -3598,7 +3598,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-04-01",
    "valid_to": "2026-10-25",
-   "sha256": "81b1487b4bfd6621557d3d2fb995a5d8ac26117ca60da5a8b91130bcd6a07ba6",
+   "sha256": "99efd861e1be8d846f9f27540f3e1811c14e03105d7eebc9be72e0d9c718abb3",
    "coverage": "partial"
   },
   {
@@ -3609,7 +3609,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-10-26",
    "valid_to": null,
-   "sha256": "f386f9009f2aa0c52cf6f82de9319b8221648e7b3219c40a97b31097f40a684e",
+   "sha256": "fa1bb24bf71e064d46c309890f264ee932d7c11793b64e114a242784de3427ae",
    "coverage": "partial"
   },
   {

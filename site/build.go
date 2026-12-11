@@ -13,6 +13,7 @@ import (
 	"github.com/majidkabir/carbon-cost/cost"
 	"github.com/majidkabir/carbon-cost/rates"
 	"github.com/majidkabir/carbon-cost/tariffs"
+	"github.com/majidkabir/carbon-cost/theme"
 )
 
 // The pages are priced once a day (countryData, by the calculator's code)
@@ -999,6 +1000,9 @@ func (s *Site) buildLang(lang string, langs []string, cs []*country, data map[st
 		}
 		others = append(others, link{l.T(x.Title), s.prefix + s.pagePath(cl, x.Path)})
 	}
+	// The toll index on sootcase.org (majidkabir/toll-index), priced with
+	// carbon-cost: in the page's language where sootcase.org has it.
+	others = append(others, link{l.T("x.index.link"), theme.SitePage(lang, theme.Origin(s.base), "toll-index")})
 	for _, c := range cs {
 		v, row, cd := s.countryView(l, data[c.Code], day, today, year)
 		if !s.has(lang, c.Code) {

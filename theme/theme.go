@@ -142,6 +142,16 @@ func nav(code, origin, base string) (lang, []navItem) {
 	return l, items
 }
 
+// SitePage is a sootcase.org page in a language: in the language's folder
+// when sootcase.org has the language, else the English page.
+func SitePage(code, origin, path string) string {
+	pre := strings.TrimRight(origin, "/") + "/"
+	if _, ok := langs[code]; ok && code != "en" {
+		pre += code + "/"
+	}
+	return pre + strings.TrimLeft(path, "/")
+}
+
 const logo = `<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 22V17a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5" fill="none" stroke="currentColor" stroke-width="4"/><rect x="8" y="22" width="48" height="34" rx="7" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 47C27 47 25 34 33 34S41 30 46 31" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5.5"/><circle cx="18" cy="47" r="3.5" fill="currentColor"/><circle cx="46" cy="31" r="4" fill="var(--green)"/></svg>`
 
 // Header is sootcase.org's header for a carbon-cost page in a language:

@@ -113,6 +113,18 @@ func TestPages(t *testing.T) {
 	if _, de := get(t, h, "/de/tolls/de"); !strings.Contains(de, `href="/carbon-cost/tolls/ferry-ets">EU-ETS und UK-ETS auf Fährverbindungen</a>`) {
 		t.Errorf("/de/tolls/de: no link to the English ferry page")
 	}
+	// The toll index on sootcase.org, in the page's language where it has
+	// one (de), else in English (hu).
+	for p, want := range map[string]string{
+		"/tolls/de":          `<a href="https://example.org/toll-index">Monthly truck toll index for 16 European lanes</a>`,
+		"/de/tolls":          `<a href="https://example.org/de/toll-index">Monatlicher Lkw-Mautindex für 16 europäische Strecken</a>`,
+		"/hu/tolls/hu":       `<a href="https://example.org/toll-index">Havi kamionútdíj-index 16 európai útvonalon</a>`,
+		"/tolls/ets2-diesel": `href="https://example.org/toll-index"`,
+	} {
+		if _, body := get(t, h, p); !strings.Contains(body, want) {
+			t.Errorf("%s: no link to the toll index %s", p, want)
+		}
+	}
 	if _, ets := get(t, h, "/tolls/ets2-diesel"); !strings.Contains(ets, "€0.1201") {
 		t.Errorf("ets2: €45/t × 2.67 kg/l = €0.1201 per litre not shown")
 	}

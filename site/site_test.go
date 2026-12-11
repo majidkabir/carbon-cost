@@ -75,10 +75,10 @@ func TestPages(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<link rel="canonical" href="https://example.org/carbon-cost/tolls/de">`,
-		`<meta name="description" content="Germany truck toll 2026 (Lkw-Maut): a 40 t Euro VI truck pays €0.348 per km (CO2 part 45%).`,
+		`<meta name="description" content="Germany HGV and truck toll 2026 (Lkw-Maut): a 40 t Euro VI truck pays €0.348 per km (CO2 part 45%).`,
 		`"@type":"Dataset"`, `"contentUrl":"https://example.org/carbon-cost/v1/rates/de/de-2024-07-01.orct.json"`,
 		`<meta property="og:image" content="https://example.org/carbon-cost/tolls/de.png">`,
-		"Germany truck toll 2026 (Lkw-Maut): rates per km by weight, Euro and CO2 class",
+		"Germany HGV and truck toll 2026 (Lkw-Maut): rates per km by weight, Euro and CO2 class",
 		// 100 km at the 2024 rates (BFStrMG Anlage 1): 15.50 + 2.30 + 1.20 + 15.80.
 		"pays €34.80: infrastructure €15.50, air pollution €2.30, noise €1.20, CO2 €15.80.",
 		"pay no toll until 30 June 2031",

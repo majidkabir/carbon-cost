@@ -1335,7 +1335,7 @@ func handlerAt(c cost.Calculator, tiles, public string, warm bool) (http.Handler
 	if warm {
 		pages.Warm()
 	}
-	return recovered(mux), nil
+	return recovered(noindexAPI(mux)), nil
 }
 
 // tripTime is the time one trip of n shipments may take to price.
@@ -1343,6 +1343,19 @@ var tripTime = func(n int) time.Duration { return max(time.Minute, time.Duration
 
 // recovered answers a request that fails by a bug with a 500 saying so,
 // and logs it, not by dropping the connection.
+// noindexAPI keeps the API's answers and data files (/v1/: the datasets'
+// JSON, the feed, prices) out of search indexes: Google crawled the
+// datasets the toll pages link and listed 40 of them as "crawled, not
+// indexed". The toll pages stay indexable.
+func noindexAPI(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/v1/") {
+			w.Header().Set("X-Robots-Tag", "noindex")
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
 func recovered(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {

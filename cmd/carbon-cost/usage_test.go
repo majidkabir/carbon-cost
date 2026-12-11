@@ -96,3 +96,20 @@ func TestUsageEndpoints(t *testing.T) {
 		}
 	}
 }
+
+// The API's answers and data files aren't for search indexes; the toll
+// pages are.
+func TestNoindexAPI(t *testing.T) {
+	c, err := calculator(&sootcase.Client{BaseURL: "http://127.0.0.1:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := Handler(c, DefaultTiles)
+	for path, want := range map[string]string{"/v1/rates/index.json": "noindex", "/v1/rates": "noindex", "/tolls/de": ""} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if got := rec.Header().Get("X-Robots-Tag"); got != want || rec.Code != 200 {
+			t.Errorf("%s: %d, X-Robots-Tag %q, want %q", path, rec.Code, got, want)
+		}
+	}
+}

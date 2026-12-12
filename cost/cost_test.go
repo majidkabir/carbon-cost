@@ -1645,6 +1645,66 @@ func TestNetherlands2027(t *testing.T) {
 	}
 }
 
+// Passages are timed by Sootcase's driving time leg by leg, spread over
+// each leg's km; avg_speed_kmh given, at it; a leg without a time: 70.
+func TestLegClock(t *testing.T) {
+	// Two legs of about 10 km each: a slow city one (30 min), a fast one (6).
+	a, b := [][2]float64{{12, 55}, {12, 55.09}}, [][2]float64{{12, 55.09}, {12, 55.18}}
+	res := sootcase.Result{Legs: []sootcase.LegResult{{DurationH: 0.5, Path: a}, {DurationH: 0.1, Path: b}}}
+	c := legClock(res)
+	k1 := newTrack(a).cum[1]
+	if len(c) != 2 || c[0].km != k1 || math.Abs(c[1].km-k1-newTrack(b).cum[1]) > 1e-9 || math.Abs(c[1].h-0.6) > 1e-9 {
+		t.Fatalf("clock %+v", c)
+	}
+	req := Request{clock: c}
+	for _, x := range []struct{ km, h float64 }{{0, 0}, {k1 / 2, 0.25}, {k1, 0.5}, {k1 * 1.5, 0.55}, {k1 * 2, 0.6}, {k1 * 2.5, 0.75}} {
+		if got := driveH(req, x.km); math.Abs(got-x.h) > 1e-9 {
+			t.Errorf("%.2f km: %v h, want %v", x.km, got, x.h)
+		}
+	}
+	// Places by Sootcase's km (12 and 8 km legs) are put on the path leg
+	// by leg: Sootcase's km 16 is half way along the second leg's path.
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 12, 8
+	req.clock = legClock(res)
+	for _, x := range []struct{ skm, km float64 }{{0, 0}, {6, k1 / 2}, {12, k1}, {16, k1 * 1.5}, {20, k1 * 2}, {25, k1 * 2.5}} {
+		if got := req.onPath(x.skm); math.Abs(got-x.km) > 1e-9 {
+			t.Errorf("Sootcase's km %v: path km %v, want %v", x.skm, got, x.km)
+		}
+	}
+	if got := (Request{}).onPath(16); got != 16 {
+		t.Errorf("no clock: %v", got)
+	}
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 0, 0
+	req.AvgSpeedKmh = 50
+	if got := req.onPath(16); got != 16 {
+		t.Errorf("avg_speed_kmh: %v", got)
+	}
+	if got := driveH(req, 10); got != 0.2 {
+		t.Errorf("avg_speed_kmh 50: %v h", got)
+	}
+	res.Legs[1].DurationH = 0
+	if c := legClock(res); c != nil {
+		t.Errorf("a leg without a time: clock %+v", c)
+	}
+	if got := driveH(Request{}, 7); got != 0.1 {
+		t.Errorf("no clock: %v h", got)
+	}
+	// Priced: the provenance says so; and a departure at 23:50 crosses
+	// midnight by Sootcase's time (30 min), not at 70 km/h (9 min).
+	res.Legs[1].DurationH = 0.1
+	for i := range res.Legs {
+		res.Legs[i].DistanceKm, res.Legs[i].CountryKm = k1, map[string]float64{"DK": k1}
+	}
+	r, err := Price(res, all(t), Request{CargoKg: 1000, Truck: truck40, Time: "08:00"}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(r.Provenance.Assumed) == 0 || !strings.HasPrefix(r.Provenance.Assumed[0], "station passage times: each leg's driving time from Sootcase") {
+		t.Errorf("%v: assumed %v", err, r.Provenance.Assumed)
+	}
+	at, _ := passage(Request{Time: "23:50", clock: c}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC), k1, "DK")
+	if at.Format("2006-01-02 15:04") != "2026-11-04 00:20" {
+		t.Errorf("passage %v", at)
+	}
+}
+
 // Driving time to elapsed time under Regulation 561/2006: a 45-minute
 // break after 4.5 hours, an 11-hour rest after 9.
 func TestWithRest(t *testing.T) {
@@ -4905,6 +4965,30 @@ func TestDenmarkSegments(t *testing.T) {
 		if !strings.Contains(note, "enters 2 of the tolled road segments") || !strings.Contains(note, "0.6 km of them in environmental zones") {
 			t.Errorf("notes: %s", note)
 		}
+		// The segments the km came from, once each (across the versions too).
+		if len(r.TollSegments) != 2 || r.TollSegments[0].Country != "DK" || r.TollSegments[0].Km != 0.63 || r.TollSegments[0].Zone ||
+			!r.TollSegments[1].Zone || r.TollSegments[1].Count != 1 || len(r.TollSegments[1].Lines) != 1 {
+			t.Errorf("%s: toll segments %+v", c.date.Format(time.DateOnly), r.TollSegments)
+		}
+	}
+	// A truck the version doesn't charge (7.5 t before 5 January 2027): none
+	// listed; across midnight into L 40's rates (the DK km by the hour,
+	// spans as Calculate sets them), once.
+	for _, c := range []struct {
+		date time.Time
+		at   string
+		n    int
+	}{{time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC), "", 0}, {time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), "23:59", 2}} {
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at,
+			spans: map[string][][2]float64{"DK": {{0, 2.26}}}}, c.date)
+		if err != nil || len(r.TollSegments) != c.n {
+			t.Errorf("7.5 t %s %s: %v, toll segments %+v, want %d", c.date.Format(time.DateOnly), c.at, err, r.TollSegments, c.n)
+		}
+	}
+	// A tolled_share given: the km aren't the segments', none listed.
+	r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, roadKm: rk, TolledShare: map[string]float64{"DK": 0.5}}, time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(r.TollSegments) != 0 {
+		t.Errorf("tolled_share: %v, toll segments %+v", err, r.TollSegments)
 	}
 }
 

@@ -60,6 +60,8 @@ type Km struct {
 	Segments bool
 	Zone     float64
 	Entered  int
+	// Toll: the segments entered (Segments).
+	Toll []TollSeg
 }
 
 // Total is all the km.
@@ -179,6 +181,7 @@ func load(fsys fs.FS) (*Index, error) {
 			SegDir  []int     `json:"seg_dir"`
 			SegM    []float64 `json:"seg_m"`
 			SegZone []int     `json:"seg_zone"`
+			SegID   []string  `json:"seg_id"`
 		}
 		err = json.NewDecoder(zr).Decode(&d)
 		r.Close()
@@ -211,7 +214,7 @@ func load(fsys fs.FS) (*Index, error) {
 		}
 		ix.countries[strings.ToUpper(d.Country)] = g
 		if len(d.SegM) > 0 {
-			sg, err := newSegGrid(d.Segs, d.SegOf, d.SegDir, d.SegM, d.SegZone)
+			sg, err := newSegGrid(d.Segs, d.SegOf, d.SegDir, d.SegM, d.SegZone, d.SegID)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", f, err)
 			}

@@ -79,6 +79,30 @@ func (e *Event) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// MarshalJSON writes km and overlays as JSON numbers, as a usage has them
+// (9.1): the decimal's own digits, which read back as the same decimal.
+func (e Event) MarshalJSON() ([]byte, error) {
+	type alias struct {
+		Dataset  string                     `json:"dataset"`
+		Object   string                     `json:"object"`
+		Time     string                     `json:"time"`
+		Km       json.RawMessage            `json:"km,omitempty"`
+		Role     string                     `json:"role,omitempty"`
+		Overlays map[string]json.RawMessage `json:"overlays,omitempty"`
+	}
+	a := alias{Dataset: e.Dataset, Object: e.Object, Time: e.Time, Role: e.Role}
+	if e.Km != nil {
+		a.Km = json.RawMessage(e.Km.String())
+	}
+	if len(e.Overlays) > 0 {
+		a.Overlays = map[string]json.RawMessage{}
+		for k, v := range e.Overlays {
+			a.Overlays[k] = json.RawMessage(v.String())
+		}
+	}
+	return json.Marshal(a)
+}
+
 // numDec is a JSON number as the reference calculator reads it:
 // Decimal(str(float(x))).
 func numDec(n json.Number) (Dec, error) {

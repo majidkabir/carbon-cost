@@ -587,6 +587,26 @@
     ],
     "type": "object"
    },
+   "OutsideCharge": {
+    "additionalProperties": false,
+    "description": "OutsideCharge is a charge of the trip priced without an ORCT dataset.",
+    "properties": {
+     "charge": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "charge",
+     "reason"
+    ],
+    "type": "object"
+   },
    "Provenance": {
     "additionalProperties": false,
     "description": "Provenance is what a result was calculated from: enough to repeat it.",
@@ -747,7 +767,7 @@
       "type": "integer"
      },
      "avg_speed_kmh": {
-      "description": "AvgSpeedKmh is the average speed for those times, 5-130, default DefaultAvgSpeedKmh.",
+      "description": "AvgSpeedKmh is the average speed for those times, 5-130; default Sootcase's driving time leg by leg, or DefaultAvgSpeedKmh where it gives none (a path given, country_km).",
       "type": "number"
      },
      "cargo_kg": {
@@ -926,7 +946,7 @@
       "type": "array"
      },
      "time": {
-      "description": "Time is the local departure time (HH:MM) on Date. Each toll station is reached that much later as its km along the route take at AvgSpeedKmh; that time prices congestion taxes and the hours a toll system or station is free. Without it congestion taxes aren't priced and hours aren't checked.",
+      "description": "Time is the local departure time (HH:MM) on Date. Each toll station is reached that much later as its km along the route take: each leg's driving time from Sootcase (at truck speeds) spread evenly over the leg's km, or AvgSpeedKmh; that time prices congestion taxes and the hours a toll system or station is free. Without it congestion taxes aren't priced and hours aren't checked.",
       "type": "string"
      },
      "to": {
@@ -1147,6 +1167,13 @@
       "description": "Sources are the laws and data the result uses, each once.",
       "items": {
        "$ref": "#/components/schemas/RatesSource"
+      },
+      "type": "array"
+     },
+     "toll_segments": {
+      "description": "TollSegments are the toll segments the route enters where a toll charges its law's segments (Denmark's vejafgift), each once with the times it counted, for a map: what the toll's km came from.",
+      "items": {
+       "$ref": "#/components/schemas/TollSegment"
       },
       "type": "array"
      },
@@ -1690,6 +1717,48 @@
     ],
     "type": "object"
    },
+   "TollSegment": {
+    "additionalProperties": false,
+    "description": "TollSegment is a toll segment the route enters: the country, its ID in the toll's law, its listed km, whether the law puts it in an environmental zone, the times it counted and its lines ([lon, lat]).",
+    "properties": {
+     "count": {
+      "type": "integer"
+     },
+     "country": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "km": {
+      "type": "number"
+     },
+     "lines": {
+      "items": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array"
+     },
+     "zone": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "count",
+     "country",
+     "km",
+     "lines"
+    ],
+    "type": "object"
+   },
    "Trip": {
     "additionalProperties": false,
     "description": "Trip is the truck's trip: its legs between stops, what was on board, and the diesel it burned, on which the CO2 prices on fuel and ETS2 are charged.",
@@ -1785,6 +1854,382 @@
      "load_kg",
      "road_km",
      "to"
+    ],
+    "type": "object"
+   },
+   "UsageDataset": {
+    "additionalProperties": false,
+    "description": "UsageDataset is a dataset a usage names: its ORCT header's version (null without one), its file (GET /v1/rates/{file}) and the SHA-256 of the file's bytes.",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "version": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "file",
+     "id",
+     "sha256",
+     "version"
+    ],
+    "type": "object"
+   },
+   "UsageExport": {
+    "additionalProperties": false,
+    "description": "UsageExport is a trip's ORCT usage (POST /v1/carbon-cost/usage).",
+    "properties": {
+     "carbon_cost": {
+      "description": "CarbonCost is the release that exported it.",
+      "type": "string"
+     },
+     "complete": {
+      "description": "Complete is /v1/carbon-cost's for the trip.",
+      "type": "boolean"
+     },
+     "country_km": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object"
+     },
+     "datasets": {
+      "description": "Datasets are those the usage names, by id.",
+      "items": {
+       "$ref": "#/components/schemas/UsageDataset"
+      },
+      "type": "array"
+     },
+     "events_meta": {
+      "description": "EventsMeta[i] and QuantitiesMeta[i] say which line of /v1/carbon-cost Usage.Events[i] and Usage.Quantities[i] go to.",
+      "items": {
+       "$ref": "#/components/schemas/UseMeta"
+      },
+      "type": "array"
+     },
+     "outside_usage": {
+      "description": "OutsideUsage are the trip's charges priced without an ORCT dataset.",
+      "items": {
+       "$ref": "#/components/schemas/OutsideCharge"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Path is the route the usage came from: the one priced, legs one after the other ([lon, lat]); the request's own path when given.",
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "quantities_meta": {
+      "description": "EventsMeta[i] and QuantitiesMeta[i] say which line of /v1/carbon-cost Usage.Events[i] and Usage.Quantities[i] go to.",
+      "items": {
+       "$ref": "#/components/schemas/UseMeta"
+      },
+      "type": "array"
+     },
+     "region_km": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object"
+     },
+     "request": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Request"
+       }
+      ],
+      "description": "Request is the request as decoded, its date filled in."
+     },
+     "statement": {
+      "description": "Statement is the usage priced on the trip's own date.",
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "usage": {
+      "description": "An ORCT 0.3 usage (spec 9.1; schema/orct-usage-0.3.schema.json of https://github.com/majidkabir/orct): the vehicle, payment, events (km and overlays as numbers) and quantities (values as decimal strings).",
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "carbon_cost",
+     "complete",
+     "country_km",
+     "datasets",
+     "events_meta",
+     "outside_usage",
+     "path",
+     "provenance",
+     "quantities_meta",
+     "region_km",
+     "request",
+     "statement",
+     "usage"
+    ],
+    "type": "object"
+   },
+   "UsageLine": {
+    "additionalProperties": false,
+    "description": "UsageLine is a statement line with its kind, country and region, and its component as one of infrastructure, air, noise, air_noise, co2 and toll.",
+    "properties": {
+     "amount": {
+      "description": "A decimal, as ORCT writes it.",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "type": "string"
+     },
+     "charge": {
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "dataset": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "amount",
+     "charge",
+     "component",
+     "country",
+     "currency",
+     "dataset",
+     "kind",
+     "region"
+    ],
+    "type": "object"
+   },
+   "UsagePrice": {
+    "additionalProperties": false,
+    "description": "UsagePrice is a stored usage priced on a date.",
+    "properties": {
+     "carbon_cost": {
+      "type": "string"
+     },
+     "complete": {
+      "type": "boolean"
+     },
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/UsageDataset"
+      },
+      "type": "array"
+     },
+     "date": {
+      "type": "string"
+     },
+     "issues": {
+      "items": {
+       "description": "Something left unpriced or uncertain (ORCT 9.2's issue codes, and no_dataset: no table of a use's scheme in force on its new day).",
+       "properties": {
+        "charge": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "dataset": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "lines": {
+      "description": "Lines are the statement's, one for one.",
+      "items": {
+       "$ref": "#/components/schemas/UsageLine"
+      },
+      "type": "array"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "rates": {
+      "description": "Rates are the ECB's euro rates of the date for the totals' currencies other than the euro.",
+      "items": {
+       "$ref": "#/components/schemas/UsageRate"
+      },
+      "type": "array"
+     },
+     "statement": {
+      "description": "An ORCT 0.3 charge statement (spec 9.2; schema/orct-statement-0.3.schema.json of https://github.com/majidkabir/orct): complete, lines, totals, issues; amounts as decimal strings.",
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "totals": {
+      "items": {
+       "description": "A statement's total in one currency (ORCT 9.2).",
+       "properties": {
+        "amount": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "currency",
+        "amount"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "usage": {
+      "description": "Usage is the re-dated usage exactly as priced.",
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "carbon_cost",
+     "complete",
+     "datasets",
+     "date",
+     "issues",
+     "lines",
+     "notes",
+     "rates",
+     "statement",
+     "totals",
+     "usage"
+    ],
+    "type": "object"
+   },
+   "UsagePriceRequest": {
+    "additionalProperties": false,
+    "description": "UsagePriceRequest prices a stored usage on another date (POST /v1/carbon-cost/usage/price).",
+    "properties": {
+     "date": {
+      "type": "string"
+     },
+     "events_meta": {
+      "description": "EventsMeta and QuantitiesMeta: the export's, one per event and quantity; without them each use's line is its dataset's.",
+      "items": {
+       "$ref": "#/components/schemas/UseMeta"
+      },
+      "type": "array"
+     },
+     "include_quantities": {
+      "type": "boolean"
+     },
+     "quantities_meta": {
+      "description": "EventsMeta and QuantitiesMeta: the export's, one per event and quantity; without them each use's line is its dataset's.",
+      "items": {
+       "$ref": "#/components/schemas/UseMeta"
+      },
+      "type": "array"
+     },
+     "truck": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RatesTruck"
+       }
+      ],
+      "description": "Truck, when given, is the vehicle (the usage's load_kg kept)."
+     },
+     "usage": {
+      "description": "An ORCT 0.3 usage (spec 9.1; schema/orct-usage-0.3.schema.json of https://github.com/majidkabir/orct): the vehicle, payment, events (km and overlays as numbers) and quantities (values as decimal strings).",
+      "type": "object"
+     }
+    },
+    "required": [
+     "date",
+     "usage"
+    ],
+    "type": "object"
+   },
+   "UsageRate": {
+    "additionalProperties": false,
+    "description": "UsageRate is a currency's ECB euro reference rate (units per euro, as the ECB publishes it) and the ECB day it is of.",
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "per_eur": {
+      "type": "string"
+     },
+     "rate_date": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "currency",
+     "per_eur",
+     "rate_date"
+    ],
+    "type": "object"
+   },
+   "UseMeta": {
+    "additionalProperties": false,
+    "description": "UseMeta is the line of /v1/carbon-cost a use goes to: its kind (road_toll, ferry_fare, area_charge or fuel_co2), country and region (ISO 3166-2 where its dataset is regional).",
+    "properties": {
+     "country": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "country",
+     "kind",
+     "region"
     ],
     "type": "object"
    }
@@ -2049,6 +2494,154 @@
     "summary": "Add up priced CSVs by customer, month or any column"
    }
   },
+  "/v1/carbon-cost/usage": {
+   "post": {
+    "description": "Takes the request of POST /v1/carbon-cost and prices it the same way, then answers with the ORCT usage of its road tolls, ferry fares, area charges and CO2 prices on fuel: every event and quantity carbon-cost passes to ORCT, one usage in the order passed (grouped by dataset), with each use's line (events_meta, quantities_meta), the datasets it names with their SHA-256, the charges priced without an ORCT dataset (outside_usage), and the usage priced on the trip's date (statement). Store it and price it on other dates with POST /v1/carbon-cost/usage/price. A trip priced with more than one vehicle (a fare by the load on board, each leg of a round at its own load) is refused with 422.",
+    "operationId": "exportUsage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Request"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UsageExport"
+        }
+       }
+      },
+      "description": "The trip's usage."
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The request is wrong: its JSON, a field, or a place Sootcase doesn't know."
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The body is over 8 MiB."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The trip is priced with more than one vehicle: one ORCT usage can't hold it."
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Sootcase (routes and emissions) failed or refused this server."
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Sootcase is busy (it limits requests); try again later."
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The trip took longer to price than its time (half a minute a shipment, at least a minute): with many shipments, give fewer; else try again later."
+     }
+    },
+    "summary": "Export a trip's ORCT usage"
+   }
+  },
+  "/v1/carbon-cost/usage/price": {
+   "post": {
+    "description": "Moves every use by the same days so the earliest event's local day is date (each keeping its local time), names each in the table of its scheme in force then (the same object, found as carbon-cost finds it; one gone is ORCT's unknown_object issue, a day with no table a no_dataset issue, both making complete false), and prices it with ORCT. Never routes. Rates: the ECB's euro rates of date (or of the last ECB day before it) for the totals' currencies, from this release's rates, else the ECB's published history; never today's for another day.",
+    "operationId": "priceUsage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsagePriceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UsagePrice"
+        }
+       }
+      },
+      "description": "The usage priced on date."
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The request is wrong: its JSON, the date, a dataset not in this release."
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "The body is over 8 MiB."
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "An ECB rate the date needs isn't to be had (not published yet, or the ECB unreachable)."
+     }
+    },
+    "summary": "Price a stored usage on another date"
+   }
+  },
   "/v1/dk/addresses": {
    "get": {
     "operationId": "dkAddresses",
@@ -2216,6 +2809,25 @@
      }
     },
     "summary": "List the rate datasets (ORCT)"
+   }
+  },
+  "/v1/rates/index.json": {
+   "get": {
+    "operationId": "ratesFeed",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "The feed: each dataset's id, scheme, file, valid_from, valid_to and the SHA-256 of its file.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The feed."
+     }
+    },
+    "summary": "The ORCT feed of the datasets (ORCT 0.3 clause 11)"
    }
   },
   "/v1/rates/{cc}/{file}": {

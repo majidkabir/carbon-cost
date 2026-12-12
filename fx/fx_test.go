@@ -3,6 +3,7 @@ package fx
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -159,5 +160,50 @@ func TestALLOnDate(t *testing.T) {
 		if v != tc.want || ok != tc.ok || (ok && src != BoASource) {
 			t.Errorf("%s %s: %v %v %q, want %v %v", tc.cur, tc.day, v, ok, src, tc.want, tc.ok)
 		}
+	}
+}
+
+// A day's rates from the ECB's history: that day's or the last ECB day's
+// before it, never a day not yet followed by a published one.
+func TestHistory(t *testing.T) {
+	const x90 = `<?xml version="1.0"?><gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cube>
+<Cube time="2027-01-05"><Cube currency="DKK" rate="7.4604"/></Cube>
+<Cube time="2027-01-04"><Cube currency="DKK" rate="7.4601"/></Cube>
+<Cube time="2026-12-31"><Cube currency="DKK" rate="7.4599"/></Cube></Cube></gesmes:Envelope>`
+	const all = `<?xml version="1.0"?><gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cube>
+<Cube time="2027-01-05"><Cube currency="DKK" rate="7.4604"/></Cube>
+<Cube time="2024-06-03"><Cube currency="DKK" rate="7.4588"/></Cube></Cube></gesmes:Envelope>`
+	hits := map[string]int{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits[r.URL.Path]++
+		if r.URL.Path == "/90" {
+			io.WriteString(w, x90)
+			return
+		}
+		io.WriteString(w, all)
+	}))
+	defer srv.Close()
+	h := &History{URL90: srv.URL + "/90", URLAll: srv.URL + "/all"}
+	for _, c := range []struct{ day, date, err string }{
+		{"2027-01-05", "2027-01-05", ""},
+		{"2027-01-01", "2026-12-31", ""}, // a holiday: the last ECB day before
+		{"2027-01-06", "", "no rates after 2027-01-05"},
+		{"2024-06-04", "2024-06-03", ""}, // before the 90 days: the whole history
+		{"1998-01-01", "", "no ECB rates on or before"},
+	} {
+		d, _ := time.Parse(time.DateOnly, c.day)
+		r, err := h.On(context.Background(), d)
+		if c.err != "" {
+			if err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Errorf("%s: %v, want error %q", c.day, err, c.err)
+			}
+			continue
+		}
+		if err != nil || r.Date != c.date {
+			t.Errorf("%s: %+v %v, want %s", c.day, r, err, c.date)
+		}
+	}
+	if hits["/90"] != 1 || hits["/all"] != 1 {
+		t.Errorf("fetched %v, want each file once", hits)
 	}
 }

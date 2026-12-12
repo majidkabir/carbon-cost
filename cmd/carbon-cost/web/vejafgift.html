@@ -38,6 +38,8 @@
     font-weight: 600; font-size: 15px; border: 2px solid var(--sheet); box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: grab; }
   .pin.depot span { background: var(--green); border-radius: 6px; }
   .addr { position: relative; margin-bottom: 4px; }
+  #legend span { display: inline-block; width: 22px; height: 5px; border-radius: 3px; vertical-align: middle; margin: 0 6px 0 14px; }
+  #legend span:first-child { margin-left: 0; }
   #addrlist { position: absolute; z-index: 1000; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none;
     background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 300px; overflow-y: auto; }
   #addrlist li { padding: 7px 12px; cursor: pointer; color: var(--ink); }
@@ -76,8 +78,9 @@
   <label class="addr"><span data-t="addr">Tilføj et stop efter adresse (første er depotet)</span>
     <input id="addr" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrlist" data-tp="addrPh" placeholder="fx Vestergade 1, København">
     <ul id="addrlist" role="listbox" hidden></ul></label>
-  <p class="notes" style="margin:8px 0 0" data-t="click">Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.</p>
+  <p class="notes" style="margin:8px 0 0" data-t="click">Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.</p>
   <div id="map"></div>
+  <p id="legend" class="notes" hidden><span style="background:#8C96A3"></span><b data-t="legRoute">Ruten</b><span style="background:#1F5E8C"></span><b data-t="legToll">Afgiftsbelagt segment (hele længden betales)</b><span style="background:#D9480F"></span><b data-t="legZone">Segment i miljøzone (+50 %)</b></p>
   <table>
     <thead><tr><th data-t="stop">Stop</th><th data-t="nameOpt">Navn (valgfrit)</th><th class="n" data-t="kg">Vægt, kg</th><th></th></tr></thead>
     <tbody id="stops"></tbody>
@@ -122,13 +125,15 @@ const STR = {
     sub2: "Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.",
     truck: "Lastbilen", mass: "Tilladt totalvægt, kg", co2: "CO2-emissionsklasse", co2_1: "1 (de fleste diesellastbiler)", co2_4: "4 (lavemission)", co2_5: "5 (nulemission, fx el)",
     date: "Dato for kørslen", perYearL: "Runder om året", round: "Runden",
-    click: "Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den.",
+    click: "Eller klik på kortet: første stop er depotet, de næste er leveringerne i den rækkefølge, de køres. Træk en markør for at flytte den. Efter Beregn viser kortet ruten, som afgiften er regnet på.",
     stop: "Stop", nameOpt: "Navn (valgfrit)", kg: "Vægt, kg", back: "Lastbilen kører tilbage til depotet",
     weights: "Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.",
     calc: "Beregn", result: "Resultat", kTotal: "Vejafgift for runden", kDrop: "Pr. levering (gennemsnit)", kYear: "Pr. år",
     delivery: "Levering", kmDepot: "Km fra depot", share: "Andel", vej: "Vejafgift",
     foot: "Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).",
     addr: "Tilføj et stop efter adresse (første er depotet)", addrPh: "fx Vestergade 1, København", noAddr: "Ingen adresse fundet.", addrFail: "Adressesøgningen svarer ikke; klik stoppet på kortet.",
+    legRoute: "Ruten", legToll: "Afgiftsbelagt segment (hele længden betales)", legZone: "Segment i miljøzone (+50 %)",
+    segTip: "Segment{id}: {km} km{z}{n}", segZone: ", miljøzone", segTimes: ", talt {n} gange",
     oss: "Åben kildekode (MIT):", depot: "Depot", drop: "Levering {n}", name: "Navn", remove: "Fjern",
     needStops: "Angiv depotet og mindst én levering (adresse eller klik på kortet).",
     badMass: "Tilladt totalvægt: 3.501-60.000 kg (under 3.501 kg betales ingen vejafgift).",
@@ -149,13 +154,15 @@ const STR = {
     sub2: "Type the addresses or click them on the map to see what the round costs, per delivery and per year.",
     truck: "The truck", mass: "Permissible maximum mass, kg", co2: "CO2 emission class", co2_1: "1 (most diesel trucks)", co2_4: "4 (low-emission)", co2_5: "5 (zero-emission, e.g. electric)",
     date: "Date driven", perYearL: "Rounds per year", round: "The round",
-    click: "Or click on the map: the first stop is the depot, the next ones the deliveries in the order driven. Drag a marker to move it.",
+    click: "Or click on the map: the first stop is the depot, the next ones the deliveries in the order driven. Drag a marker to move it. After Calculate, the map shows the route the toll was worked out on.",
     stop: "Stop", nameOpt: "Name (optional)", kg: "Weight, kg", back: "The truck drives back to the depot",
     weights: "Weight: each delivery pays its share of the round's toll by tonne-km (weight × km from the depot), as EN ISO 14083 does. Give a weight for every delivery, or for none: then they weigh the same.",
     calc: "Calculate", result: "Result", kTotal: "Road toll for the round", kDrop: "Per delivery (average)", kYear: "Per year",
     delivery: "Delivery", kmDepot: "Km from depot", share: "Share", vej: "Road toll",
     foot: "The rates are the bill's (L 40 § 1, nos. 3-6) until the law is adopted. The toll is worked out as § 4 of the Danish road toll act says: the whole listed length of each tolled road segment (annex 1) the route enters (the same segment again within 24 hours with no other in between counts once), and the environmental-zone surcharge on the segments the annex puts in zones. Routes: OpenStreetMap (© OpenStreetMap contributors).",
     addr: "Add a stop by address (the first is the depot)", addrPh: "e.g. Vestergade 1, København", noAddr: "No address found.", addrFail: "The address search isn't answering; click the stop on the map.",
+    legRoute: "The route", legToll: "Tolled segment (its whole length is paid)", legZone: "Segment in an environmental zone (+50%)",
+    segTip: "Segment{id}: {km} km{z}{n}", segZone: ", environmental zone", segTimes: ", counted {n} times",
     oss: "Open source (MIT):", depot: "Depot", drop: "Delivery {n}", name: "Name", remove: "Remove",
     needStops: "Give the depot and at least one delivery (an address or a click on the map).",
     badMass: "Permissible maximum mass: 3,501-60,000 kg (no road toll under 3,501 kg).",
@@ -255,7 +262,9 @@ function summary(r, nDrops) {
   return { dkk, km, zone, perDrop: nDrops ? dkk / nDrops : 0, drops, otherEUR: other, roadKm: (r.country_km || {}).DK || 0, missing };
 }
 
-let map = null, markers = [], order = null;
+let map = null, markers = [], order = null, routeLayer = null, routeKey = "";
+// The stops and the way back, to tell whether the route shown is theirs.
+const stopsKey = () => JSON.stringify([stops.map((s) => [s.lat, s.lon]), $("back").checked]);
 function drawStops() {
   const tb = $("stops");
   tb.replaceChildren();
@@ -282,12 +291,16 @@ function drawStops() {
   });
   if (!map) return;
   markers.forEach((m) => m.remove());
-  // The order driven, depot to depot when the truck drives back: a dashed
-  // line between the stops (not the road route).
+  // The route the result was priced on, while the stops are those it was
+  // priced for; else the order driven, depot to depot when the truck
+  // drives back: a dashed line between the stops.
   if (order) order.remove();
+  order = null;
+  const priced = routeLayer && stopsKey() === routeKey;
+  if (routeLayer && !priced) { routeLayer.remove(); routeLayer = null; $("legend").hidden = true; }
   const pts = stops.map((s) => [s.lat, s.lon]);
   if ($("back").checked && pts.length > 1) pts.push(pts[0]);
-  order = pts.length > 1 ? L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map) : null;
+  if (!priced && pts.length > 1) order = L.polyline(pts, { color: "#1F5E8C", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map);
   markers = stops.map((s, i) => {
     // A badge drawn in the page (D for the depot, the delivery's number),
     // not Leaflet's pin images.
@@ -378,7 +391,7 @@ translate();
 drawStops();
 
 function options() {
-  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0 };
+  return { mass: Math.round(Number($("mass").value)), co2: Number($("co2").value), date: $("date").value, back: $("back").checked, perYear: Number($("perYear").value) || 0, key: stopsKey() };
 }
 
 // The key of what's wrong with the form ("" nothing).
@@ -404,6 +417,12 @@ async function go() {
     if (n !== seq) return;
     if (!resp.ok) { if (r.error) { say(""); $("msg").textContent = r.error; } else say("failed"); return; }
     shown = [r, st, o];
+    if (o.key === stopsKey()) {
+      // The segments only where the round pays vejafgift (or its rate is
+      // missing), not for a truck it doesn't charge.
+      const s = summary(r, st.length - 1);
+      drawRoute(r, o.key, s.dkk > 0 || s.missing.length > 0);
+    }
     show(r, st, o);
     say("");
   } catch {
@@ -414,6 +433,40 @@ async function go() {
 }
 $("go").addEventListener("click", go);
 $("back").addEventListener("change", drawStops);
+
+// The route the round was priced on (the answer's route: each country's
+// road, ferries dashed) and over it the tolled segments the vejafgift's
+// km came from (the answer's toll_segments: each one's whole line, those
+// in environmental zones in their own colour), the stops' badges on top.
+function drawRoute(r, key, paid) {
+  if (!map) return;
+  if (routeLayer) routeLayer.remove();
+  routeLayer = null;
+  $("legend").hidden = true;
+  const runs = (r.route || []).filter((run) => (run.points || []).length > 1);
+  if (!runs.length) return;
+  routeLayer = L.featureGroup();
+  for (const run of runs) {
+    L.polyline(run.points.map(([lon, lat]) => [lat, lon]), { color: "#8C96A3", weight: 5, opacity: 0.9, dashArray: run.kind === "road" ? null : "8 8", interactive: false }).addTo(routeLayer);
+  }
+  let segs = 0;
+  for (const sg of paid ? r.toll_segments || [] : []) {
+    if (sg.country !== "DK") continue;
+    // In the language shown when it is opened.
+    const tip = () => T("segTip", { id: sg.id ? " " + sg.id : "", km: sg.km.toLocaleString(loc(), { maximumFractionDigits: 2 }),
+      z: sg.zone ? T("segZone") : "", n: sg.count > 1 ? T("segTimes", { n: sg.count }) : "" });
+    for (const line of sg.lines || []) {
+      if (line.length < 2) continue;
+      L.polyline(line.map(([lon, lat]) => [lat, lon]), { color: sg.zone ? "#D9480F" : "#1F5E8C", weight: 6, opacity: 0.9 }).bindTooltip(tip, { sticky: true }).addTo(routeLayer);
+      segs++;
+    }
+  }
+  routeLayer.addTo(map);
+  $("legend").hidden = segs === 0;
+  routeKey = key;
+  drawStops();
+  map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+}
 
 function show(r, st, o) {
   const s = summary(r, st.length - 1);

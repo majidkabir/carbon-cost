@@ -243,7 +243,7 @@ func RoadKmAt(rx *roads.Index, runs []Run, hours func(pos float64) float64) map[
 			at = func(part int, f float64) float64 { return hours(sp[part][0] + f*sp[part][1]) }
 		}
 		if s, ok := rx.SegmentsTimed(cc, parts, at); ok && s.Route > 0 {
-			out[cc] = roads.Km{National: s.Tolled, Local: math.Max(0, s.Route-s.Tolled), Segments: true, Zone: s.Zone, Entered: s.Entered}
+			out[cc] = roads.Km{National: s.Tolled, Local: math.Max(0, s.Route-s.Tolled), Segments: true, Zone: s.Zone, Entered: s.Entered, Toll: s.Segs}
 		}
 	}
 	return out

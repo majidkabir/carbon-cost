@@ -6612,9 +6612,9 @@
  ],
  "coverage": [
   {
-   "scope": "km-rail_surcharge",
+   "scope": "sec:karavanke",
    "status": "partial",
-   "reason": "1 sections have no official length, so their per-km charge can't be priced"
+   "reason": "section Karavanke tunnel (Slovenian part) has no official length, so its per-km charges (km-rail_surcharge) can't be priced"
   }
  ]
 }

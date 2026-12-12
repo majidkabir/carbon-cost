@@ -329,7 +329,7 @@ def build(src, dst, network_json, official_json=None):
         sys.exit(f"DK: {how['lost']:.0f} of {total:.0f} segment km not found in OpenStreetMap")
     network = doc["law"] + ("; the segments' lines: Vejdirektoratet's segmentation map (EETS Annex A), with OpenStreetMap's carriageways beside them" if official else "")
     out = {"country": "DK", "simplify_m": SIMPLIFY_M, "mw": [], "nat": [], "network": network,
-           "segs": lines, "seg_of": seg_of, "seg_dir": seg_dir, "seg_m": [s[3] for s in segs], "seg_zone": [1 if s[2] else 0 for s in segs]}
+           "segs": lines, "seg_of": seg_of, "seg_dir": seg_dir, "seg_id": [s[0] for s in segs], "seg_m": [s[3] for s in segs], "seg_zone": [1 if s[2] else 0 for s in segs]}
     if os.environ.get("OSM_EXTRACT"):
         out["osm_extract"] = os.environ["OSM_EXTRACT"][:10]
     with gzip.open(dst, "wt", encoding="utf-8") as fo:

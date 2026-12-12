@@ -49,3 +49,20 @@ func TestDecString(t *testing.T) {
 		t.Errorf("DecFloat: %s", got)
 	}
 }
+
+// An event writes km and overlays as numbers and reads them back the same.
+func TestEventJSON(t *testing.T) {
+	km, ov := MustDec("12.345"), MustDec("0.5")
+	e := Event{Dataset: "d", Object: "o", Time: "2026-01-01T12:00:00+01:00", Km: &km, Overlays: map[string]Dec{"x": ov}}
+	b, err := json.Marshal(e)
+	if err != nil || string(b) != `{"dataset":"d","object":"o","time":"2026-01-01T12:00:00+01:00","km":12.345,"overlays":{"x":0.5}}` {
+		t.Fatalf("%s %v", b, err)
+	}
+	var back Event
+	if err := json.Unmarshal(b, &back); err != nil || back.Km.String() != "12.345" || back.Overlays["x"].String() != "0.5" {
+		t.Errorf("%+v %v", back, err)
+	}
+	if b, _ := json.Marshal(Event{Dataset: "d", Object: "o", Time: "t"}); string(b) != `{"dataset":"d","object":"o","time":"t"}` {
+		t.Errorf("no km: %s", b)
+	}
+}

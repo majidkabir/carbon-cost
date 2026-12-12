@@ -2058,7 +2058,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "80ce41a88cb15821b2320f23820f0288daa37c55334e9d45bc1b6228177fbfd6",
+   "sha256": "86967193df541c5895a0e2012dccc285e5b90d1550ff24654dd57f013d93aad3",
    "coverage": "complete"
   },
   {
@@ -2069,7 +2069,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "1439c7f8c399a5942a692457a8c0779c9e2efe75425a8d7804122fed1bd7b55c",
+   "sha256": "b2d503cace7f7f2136b6c5083e2d040181cba103bd0e06ee7cd02129f796f5aa",
    "coverage": "complete"
   },
   {
@@ -2795,7 +2795,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "22705ab07974398bc9667fda73862ecfb35627b3e2a02e22fe76eed123f27141",
+   "sha256": "02e651465279c5468b1d3fe89124385d44afc7000ecdded7bd123084735d064d",
    "coverage": "complete"
   },
   {
@@ -2806,7 +2806,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "d4524bf0bdd6318cf0c64b9b448e98a6d8c512c6c81780a2294433c2c6d97fb0",
+   "sha256": "91efd3fd43925ea766bc337b6ae0b1ffda008a44957798c7f28771151b204f5c",
    "coverage": "complete"
   },
   {
@@ -2817,7 +2817,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "ab487595affac78b5fa0b3c2ef7a064c85d9ad6bd70f0f1dce9e525912c41e50",
+   "sha256": "e6e3a98c480230c817c608a01809386d60ce2a8eba557703690a01f7ba0b2c13",
    "coverage": "complete"
   },
   {
@@ -2828,7 +2828,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "22b8c1065442b7445b46797c26842a593b6c3b655925af01f001bbf1dbee4607",
+   "sha256": "a013b963ee5da2886277c7a8224011520a0edb3ba3f3b8dee9013d69fc3b8f4a",
    "coverage": "complete"
   },
   {
@@ -2839,7 +2839,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "28a3605842e5f5865e0fa129cb182272164b52b2016fa79ed1114b4caba6c1f0",
+   "sha256": "4448ebd21ab3bf988b6a4535edc4ae8fc9d5be4fa1da8462f4dca59dd2e59b7e",
    "coverage": "complete"
   },
   {
@@ -2861,7 +2861,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "aae03f90e6aeb9bf7caba5ede2fa1573c2bd91243fc9c9dbb993a2ab7c33470a",
+   "sha256": "6aa2a47143900891050248a30babe5d109fb17d17a032efc788267e423f5cf7d",
    "coverage": "complete"
   },
   {
@@ -2872,7 +2872,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "81d51d1654eae70e7ce7c5fd79773f39ab504ca2416bde7c1554eb59dd8a343e",
+   "sha256": "2e18ac31dac2cbf190d9dcb3fdc4e3e0578a95ea5a12909589b57b5cbd23a203",
    "coverage": "complete"
   },
   {
@@ -2883,7 +2883,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "2530d78a5955528fc05b74220db27c5d6a4b6e63804ca5d489f6042b5af3912a",
+   "sha256": "abf1861bfb0b5b302ca6a2ceec909a2b0866d65a9ac105bb624b5569fb0f2184",
    "coverage": "complete"
   },
   {
@@ -2894,7 +2894,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "cb48cb6814d7ebb26da49d964304bfcff1748d18fad2aeb3563154d6c48b7cf9",
+   "sha256": "a65cc3515fdea8e70c98e9cf291ac840983484796467d0c7c855da5588b6b6b2",
    "coverage": "complete"
   },
   {
@@ -3092,7 +3092,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "a003d779cbc0ac1a756e777cc0d4b90dac1b87d424c57d2740efff93d7db0f15",
+   "sha256": "63b05e0b28ab271559b8a2126e915f8cb772be90b54f0e1873de3a2995504068",
    "coverage": "complete"
   },
   {
@@ -3103,7 +3103,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "99a9b89e93ea16ce9b46f9cc24a380c56b81f0db019250d169067e485bbc1849",
+   "sha256": "df4144dc5ca15c7b0e088573458247a4e1a7084d04c129bfe48387c43962fcf2",
    "coverage": "complete"
   },
   {
@@ -3532,7 +3532,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-07-14",
-   "sha256": "dc0fdc771f684d496776da655e9be30c7dc95d658af43f58aa189aa389d2566c",
+   "sha256": "4913d4b5a68755267d6268830aebbcb7d4c1a3a4e4da088e35402de61de99264",
    "coverage": "partial"
   },
   {
@@ -3543,7 +3543,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2024-07-15",
    "valid_to": "2024-12-31",
-   "sha256": "1ff660d8ee954a2ef188ffcde615d2bf9e532cdbb9449bbef1a627b86d63e62c",
+   "sha256": "c18b0ff9da9b32f088d4ba7f34548b5d4e39e07e61dea2b492581eff64c2ea43",
    "coverage": "partial"
   },
   {
@@ -3554,7 +3554,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-06-30",
-   "sha256": "9d13e4cbd449b9c5313d002fd01961cabe84ba61dabf548606b20c09955c5f06",
+   "sha256": "992602ac44199fa9dc2370d39287607590f2fe48d8de4489453d83d131783ad9",
    "coverage": "partial"
   },
   {
@@ -3565,7 +3565,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-07-01",
    "valid_to": "2025-10-31",
-   "sha256": "b9cc89ca2a4338a65e0afdde3f2f90c69aab936ef7f46ae7137f5f8cf88fa3f0",
+   "sha256": "1fd31898e57a6bb2d7ecba4caa3288b4fcf0859b175b880c7acbe479acca2efd",
    "coverage": "partial"
   },
   {
@@ -3576,7 +3576,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2025-11-01",
    "valid_to": "2025-12-31",
-   "sha256": "01351e71094dad1f6692f01aab5a6c0652d2230d16b69bccd203f2f5b0e90528",
+   "sha256": "11bb634973eee178f55b9c928719225a0de68664f5fc17c5ce1e02f7c16ed085",
    "coverage": "partial"
   },
   {
@@ -3587,7 +3587,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-03-31",
-   "sha256": "5d18a615c41416680add2fdcab9e51ed144c6bca0cfa4e6d18f489cfeacb3bf6",
+   "sha256": "db3fd93c6fdf2754f53502a3114eaa91e6a26297a58b9e6975acefc701a07f70",
    "coverage": "partial"
   },
   {
@@ -3598,7 +3598,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-04-01",
    "valid_to": "2026-10-25",
-   "sha256": "81b1487b4bfd6621557d3d2fb995a5d8ac26117ca60da5a8b91130bcd6a07ba6",
+   "sha256": "99efd861e1be8d846f9f27540f3e1811c14e03105d7eebc9be72e0d9c718abb3",
    "coverage": "partial"
   },
   {
@@ -3609,7 +3609,7 @@
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-10-26",
    "valid_to": null,
-   "sha256": "f386f9009f2aa0c52cf6f82de9319b8221648e7b3219c40a97b31097f40a684e",
+   "sha256": "fa1bb24bf71e064d46c309890f264ee932d7c11793b64e114a242784de3427ae",
    "coverage": "partial"
   },
   {

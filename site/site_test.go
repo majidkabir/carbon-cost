@@ -75,10 +75,10 @@ func TestPages(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<link rel="canonical" href="https://example.org/carbon-cost/tolls/de">`,
-		`<meta name="description" content="Germany truck toll 2026 (Lkw-Maut): a 40 t Euro VI truck pays €0.348 per km (CO2 part 45%).`,
+		`<meta name="description" content="Germany HGV and truck toll 2026 (Lkw-Maut): a 40 t Euro VI truck pays €0.348 per km (CO2 part 45%).`,
 		`"@type":"Dataset"`, `"contentUrl":"https://example.org/carbon-cost/v1/rates/de/de-2024-07-01.orct.json"`,
 		`<meta property="og:image" content="https://example.org/carbon-cost/tolls/de.png">`,
-		"Germany truck toll 2026 (Lkw-Maut): rates per km by weight, Euro and CO2 class",
+		"Germany HGV and truck toll 2026 (Lkw-Maut): rates per km by weight, Euro and CO2 class",
 		// 100 km at the 2024 rates (BFStrMG Anlage 1): 15.50 + 2.30 + 1.20 + 15.80.
 		"pays €34.80: infrastructure €15.50, air pollution €2.30, noise €1.20, CO2 €15.80.",
 		"pay no toll until 30 June 2031",
@@ -112,6 +112,18 @@ func TestPages(t *testing.T) {
 	}
 	if _, de := get(t, h, "/de/tolls/de"); !strings.Contains(de, `href="/carbon-cost/tolls/ferry-ets">EU-ETS und UK-ETS auf Fährverbindungen</a>`) {
 		t.Errorf("/de/tolls/de: no link to the English ferry page")
+	}
+	// The toll index on sootcase.org, in the page's language where it has
+	// one (de), else in English (hu).
+	for p, want := range map[string]string{
+		"/tolls/de":          `<a href="https://example.org/toll-index">Monthly truck toll index for 16 European lanes</a>`,
+		"/de/tolls":          `<a href="https://example.org/de/toll-index">Monatlicher Lkw-Mautindex für 16 europäische Strecken</a>`,
+		"/hu/tolls/hu":       `<a href="https://example.org/toll-index">Havi kamionútdíj-index 16 európai útvonalon</a>`,
+		"/tolls/ets2-diesel": `href="https://example.org/toll-index"`,
+	} {
+		if _, body := get(t, h, p); !strings.Contains(body, want) {
+			t.Errorf("%s: no link to the toll index %s", p, want)
+		}
 	}
 	if _, ets := get(t, h, "/tolls/ets2-diesel"); !strings.Contains(ets, "€0.1201") {
 		t.Errorf("ets2: €45/t × 2.67 kg/l = €0.1201 per litre not shown")

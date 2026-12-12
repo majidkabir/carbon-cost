@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -249,6 +250,39 @@ func TestSegments(t *testing.T) {
 	}
 	if _, ok := ix.Segments("CZ", nil); ok {
 		t.Error("CZ has no segments")
+	}
+}
+
+// The segments entered are listed once each, in the order first entered,
+// with their law IDs, listed km, zone, times counted and lines.
+func TestSegmentsListed(t *testing.T) {
+	fsys := fstest.MapFS{"data/dk.json.gz": {Data: gz(t, `{"country":"DK","mw":[],"nat":[],
+		"segs":[[1200000,5570000,1201000,5570000],[1201000,5570000,1202000,5570000],[1201000,5570010,1202000,5570010]],
+		"seg_of":[0,1,1],"seg_m":[630,640],"seg_zone":[0,1],"seg_id":["101_1","101_2"]}`)}}
+	ix, err := load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A, then B, then A again: A counted twice, B once.
+	k, _ := ix.Segments("DK", [][][2]float64{{{12.002, 55.7}, {12.015, 55.7}, {12.002, 55.7}}})
+	want := []TollSeg{
+		{ID: "101_1", Km: 0.63, Count: 2, Lines: [][][2]float64{{{12, 55.7}, {12.01, 55.7}}}},
+		{ID: "101_2", Km: 0.64, Zone: true, Count: 1, Lines: [][][2]float64{{{12.01, 55.7}, {12.02, 55.7}}, {{12.01, 55.7001}, {12.02, 55.7001}}}},
+	}
+	if !reflect.DeepEqual(k.Segs, want) {
+		t.Errorf("segments entered: %+v, want %+v", k.Segs, want)
+	}
+	// Data without IDs: none given; IDs not one per segment: refused.
+	fsys["data/dk.json.gz"] = &fstest.MapFile{Data: gz(t, `{"country":"DK","mw":[],"nat":[],"segs":[[1200000,5570000,1201000,5570000]],"seg_of":[0],"seg_m":[630],"seg_zone":[0]}`)}
+	if ix, err = load(fsys); err != nil {
+		t.Fatal(err)
+	}
+	if k, _ := ix.Segments("DK", [][][2]float64{{{12.002, 55.7}, {12.009, 55.7}}}); len(k.Segs) != 1 || k.Segs[0].ID != "" {
+		t.Errorf("no IDs: %+v", k.Segs)
+	}
+	fsys["data/dk.json.gz"] = &fstest.MapFile{Data: gz(t, `{"country":"DK","mw":[],"nat":[],"segs":[[1200000,5570000,1201000,5570000]],"seg_of":[0],"seg_m":[630],"seg_zone":[0],"seg_id":["a","b"]}`)}
+	if _, err := load(fsys); err == nil {
+		t.Error("two IDs for one segment: loaded")
 	}
 }
 

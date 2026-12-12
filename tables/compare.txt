@@ -1,0 +1,459 @@
+::warning title=at/at-2024-01-01.orct.json::differs from tariffs/data/at/at-2024-01-01.orct.json
+20c20
+<   "method": "Mauttarifverordnung 2023, BGBl. II Nr. 331/2023, §§ 1-2, 7-9 (in force 2024-01-01); the text read in a browser into tools/history/browser/at-mtv-2023.txt",
+---
+>   "method": "Mauttarifverordnung 2023, BGBl. II Nr. 331/2023, §§ 1-2, 7-9 (in force 2024-01-01)",
+at/at-2025-01-01.orct.json: same as committed
+at/at-2026-01-01.orct.json: same as committed
+at/at-2027-01-01.orct.json: same as committed
+be/be-bru-2024-01-01.orct.json: same as committed
+be/be-bru-2024-07-01.orct.json: same as committed
+be/be-bru-2025-07-01.orct.json: same as committed
+be/be-bru-2026-01-01.orct.json: same as committed
+be/be-bru-2026-07-01.orct.json: same as committed
+be/be-bru-2027-01-01.orct.json: same as committed
+be/be-vlg-2024-01-01.orct.json: same as committed
+be/be-vlg-2024-07-01.orct.json: same as committed
+be/be-vlg-2025-07-01.orct.json: same as committed
+be/be-vlg-2026-01-01.orct.json: same as committed
+be/be-vlg-2026-07-01.orct.json: same as committed
+be/be-vlg-2027-01-01.orct.json: same as committed
+be/be-wal-2024-01-01.orct.json: same as committed
+be/be-wal-2025-01-01.orct.json: same as committed
+be/be-wal-2026-01-01.orct.json: same as committed
+be/be-wal-2026-07-01.orct.json: same as committed
+be/be-wal-2027-01-01.orct.json: same as committed
+bg/bg-2024-01-01.orct.json: same as committed
+bg/bg-2025-04-01.orct.json: same as committed
+bg/bg-2025-09-01.orct.json: same as committed
+bg/bg-2026-01-01.orct.json: same as committed
+bg/bg-2026-06-01.orct.json: same as committed
+by/by-2024-01-01.orct.json: same as committed
+by/by-2024-09-20.orct.json: same as committed
+by/by-2025-09-01.orct.json: same as committed
+ch/ch-2024-01-01.orct.json: same as committed
+::warning title=ch/ch-2025-01-01.orct.json::differs from tariffs/data/ch/ch-2025-01-01.orct.json
+36a37,41
+>   },
+>   {
+>    "id": "s3",
+>    "title": "Schwerverkehrsabgabegesetz (SVAG), Änderung vom 2. Oktober 2026, text of the final vote (Art. 8b)",
+>    "url": "https://www.parlament.ch/centers/eparl/curia/2025/20250058/Schlussabstimmungstext%201%20NS%20D.pdf"
+88c93
+<    "sources": ["s1", "s2"],
+---
+>    "sources": ["s1", "s2", "s3"],
+102c107
+<     "note": "Motor vehicles with electric drive are exempt (SVAV Art. 2 para. 1 let. k); the revised Heavy Vehicle Fee Act adopted on 2 October 2026 keeps them exempt until the end of 2030."
+---
+>     "note": "Motor vehicles with electric drive are exempt (SVAV Art. 2 para. 1 let. k); the SVAG's amendment of 2 October 2026 (Art. 8b) reduces their tariff by 100 percent to the end of 2030."
+::warning title=cz/cz-2021-01-01.orct.json::differs from tariffs/data/cz/cz-2021-01-01.orct.json
+30,31c30,31
+<    "title": "Nařízení vlády č. 479/2020 Sb. (e-Sbírka, version of 1 January 2021)",
+<    "url": "https://e-sbirka.gov.cz/sb/2020/479/2021-01-01"
+---
+>    "title": "Nařízení vlády č. 479/2020 Sb. (epravo.cz)",
+>    "url": "https://www.epravo.cz/top/zakony/sbirka-zakonu/sb/2020/479"
+cz/cz-2024-03-01.orct.json: same as committed
+cz/cz-2024-03-25.orct.json: same as committed
+::warning title=cz/cz-2025-01-01.orct.json::differs from tariffs/data/cz/cz-2025-01-01.orct.json
+30,31c30,31
+<    "title": "Nařízení vlády č. 299/2024 Sb., Sbírka zákonů PDF",
+<    "url": "https://epravo.cz/_dataPublic/sbirky/2024/Sb_2024_299_PZZ.pdf"
+---
+>    "title": "Nařízení vlády č. 299/2024 Sb. (epravo.cz)",
+>    "url": "https://www.epravo.cz/top/zakony/sbirka-zakonu/sb/2024/299"
+cz/cz-2026-01-01.orct.json: same as committed
+de/de-2023-12-01.orct.json: same as committed
+de/de-2024-07-01.orct.json: same as committed
+dk/dk-2020-01-01.orct.json: same as committed
+dk/dk-2025-01-01.orct.json: same as committed
+dk/dk-2026-01-01.orct.json: same as committed
+dk/dk-2027-01-05.orct.json: same as committed
+dk/dk-bridges-2024-01-01.orct.json: same as committed
+dk/dk-bridges-2025-01-01.orct.json: same as committed
+::warning title=es/es-seitt-2025-01-01.orct.json::differs from tariffs/data/es/es-seitt-2025-01-01.orct.json
+20c20
+<   "method": "Acuerdo del Consejo de Ministros de 3 de diciembre de 2024 (BOE 18/12/2024), SEITT's tariff regime for 2025-2032: SEITT's 2025 tariffs by entry and exit, Pesados 1 (two or three axles) and Pesados 2 (four or more), cash prices, tag prices for trucks paying by Vía-T (etc), excluding 21% IVA; free from 00:00 to 06:00. Stations placed at OpenStreetMap's toll booths of their name (extract of 2026-11-30); 4 stations without one aren't priced. Only SEITT's AP-36, AP-41 and AP-7 Cartagena–Vera (not the Madrid radials or M-12); the concessions are separate tables (AP-6, AP-51 and AP-61; AP-71; AP-7 Málaga–Guadiaro; AP-66; AP-46; AP-7 Alicante–Cartagena) or not included (AP-9, AP-53, AP-68). The AP-41's 2025 tariff isn't served or archived any more, so it isn't priced here.",
+---
+>   "method": "Acuerdo del Consejo de Ministros de 3 de diciembre de 2024 (BOE 18/12/2024), SEITT's tariff regime for 2025-2032: SEITT's 2025 tariffs by entry and exit, Pesados 1 (two or three axles) and Pesados 2 (four or more), cash prices, tag prices for trucks paying by Vía-T (etc), excluding 21% IVA; free from 00:00 to 06:00. Stations placed at OpenStreetMap's toll booths of their name (extract of 2026-12-09); 4 stations without one aren't priced. Only SEITT's AP-36, AP-41 and AP-7 Cartagena–Vera (not the Madrid radials or M-12); the concessions are separate tables (AP-6, AP-51 and AP-61; AP-71; AP-7 Málaga–Guadiaro; AP-66; AP-46; AP-7 Alicante–Cartagena) or not included (AP-9, AP-53, AP-68). The AP-41's 2025 tariff isn't served or archived any more, so it isn't priced here.",
+486c486,487
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "4 stations without a toll booth of their name in OpenStreetMap aren't priced: AP-36 Ocaña – La Roda: Lateral Corral Almaguer, AP-36 Ocaña – La Roda: Troncal San Clemente, AP-7 Cartagena – Vera: Vera, AP-7 Cartagena – Vera: Cartagena"
+491c492
+<    "osm_extract": "2026-11-30"
+---
+>    "osm_extract": "2026-12-09"
+fr/fr-2024-01-01.orct.json: same as committed
+fr/fr-2024-02-01.orct.json: same as committed
+fr/fr-2025-02-01.orct.json: same as committed
+fr/frejus-2024-01-01.orct.json: same as committed
+fr/frejus-2025-01-01.orct.json: same as committed
+fr/mont-blanc-2024-01-01.orct.json: same as committed
+fr/mont-blanc-2025-01-01.orct.json: same as committed
+gb/gb-2023-08-01.orct.json: same as committed
+gb/gb-2025-04-01.orct.json: same as committed
+::warning title=gr/gr-2024-01-01.orct.json::differs from tariffs/data/gr/gr-2024-01-01.orct.json
+50,54d49
+<    "title": "Aegean Motorway: Τιμές Διοδίων 2024",
+<    "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"
+<   },
+<   {
+<    "id": "s6",
+59c54
+<    "id": "s7",
+---
+>    "id": "s6",
+1515c1510
+<    "sources": ["s1", "s2", "s3", "s4", "s5", "s6", "s7"],
+---
+>    "sources": ["s1", "s2", "s3", "s4", "s5", "s6"],
+1522c1517,1528
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Αυτοκινητόδρομος Αιγαίου: no copy of its 2024 prices, so its stations aren't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "Egnatia Odos: its prices weren't read"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "Attiki Odos: its prices weren't read"
+1527c1533
+<    "osm_extract": "2026-11-28"
+---
+>    "osm_extract": "2026-12-09"
+::warning title=gr/gr-2025-01-01.orct.json::differs from tariffs/data/gr/gr-2025-01-01.orct.json
+50,54d49
+<    "title": "Aegean Motorway: Τιμές Διοδίων 2025",
+<    "url": "https://www.aegeanmotorway.gr/travel-info/diodia/times-diodiwn-2/"
+<   },
+<   {
+<    "id": "s6",
+59c54
+<    "id": "s7",
+---
+>    "id": "s6",
+1605c1600
+<    "sources": ["s1", "s2", "s3", "s4", "s5", "s6", "s7"],
+---
+>    "sources": ["s1", "s2", "s3", "s4", "s5", "s6"],
+1612c1607,1623
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Αυτοκινητόδρομος Αιγαίου: no copy of its 2025 prices, so its stations aren't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "1 priced stations have no toll booth of their name in OpenStreetMap, so aren't priced: Ολυμπία Οδός: Αμαλιαδα (Α)"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "Egnatia Odos: its prices weren't read"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "Attiki Odos: its prices weren't read"
+1617c1628
+<    "osm_extract": "2026-11-28"
+---
+>    "osm_extract": "2026-12-09"
+::warning title=hr/hr-2024-01-01.orct.json::differs from tariffs/data/hr/hr-2024-01-01.orct.json
+5898c5898,5904
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Bina-Istra's Istrian Y (A8, A9): its prices of that time weren't archived"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "EURO IV's emission discount and the 30.43% post-paid discount of that time aren't modelled"
+::warning title=hr/hr-2025-07-01.orct.json::differs from tariffs/data/hr/hr-2025-07-01.orct.json
+5898c5898,5899
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Bina-Istra's Istrian Y (A8, A9): its prices of that time weren't archived"
+hu/hu-2024-01-01.orct.json: same as committed
+hu/hu-2024-04-01.orct.json: same as committed
+hu/hu-2024-09-01.orct.json: same as committed
+hu/hu-2025-06-08.orct.json: same as committed
+hu/hu-2026-01-01.orct.json: same as committed
+ie/ie-2024-01-01.orct.json: same as committed
+ie/ie-2025-01-01.orct.json: same as committed
+is/is-2024-01-01.orct.json: same as committed
+is/is-2025-01-01.orct.json: same as committed
+it/it-2025-01-01.orct.json: same as committed
+it/it-barriers-2025-01-01.orct.json: same as committed
+li/li-2024-01-01.orct.json: same as committed
+::warning title=li/li-2025-01-01.orct.json::differs from tariffs/data/li/li-2025-01-01.orct.json
+97c97
+<     "note": "Motor vehicles with electric drive are exempt, as in Switzerland (SVAG Art. 5 para. 1 let. i)."
+---
+>     "note": "Motor vehicles with electric drive are exempt, as in Switzerland (SVAG Art. 5 para. 1 let. i), whose amendment of 2 October 2026 (Art. 8b) keeps them so to the end of 2030."
+lt/lt-2024-01-01.orct.json: same as committed
+lt/lt-2024-08-31.orct.json: same as committed
+lt/lt-2025-05-16.orct.json: same as committed
+lt/lt-2025-07-01.orct.json: same as committed
+lt/lt-2026-01-01.orct.json: same as committed
+lt/lt-2026-04-11.orct.json: same as committed
+lu/lu-2019-07-01.orct.json: same as committed
+lv/lv-2017-08-22.orct.json: same as committed
+lv/lv-2025-01-01.orct.json: same as committed
+::warning title=mk/mk-2024-01-01.orct.json::differs from tariffs/data/mk/mk-2024-01-01.orct.json
+488c488,489
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "stations with no toll booth in OpenStreetMap aren't priced: Миравци (Клучка Миравци-Клучка Демир Капија); Миравци (Клучка Миравци-Клучка Гевгелија); Смоквица (Клучка Смоквица - КлучкаГевгелија); Смоквица (Клучка Смоквица -Клучка Демир Капија)"
+493c494
+<    "osm_extract": "2026-11-30"
+---
+>    "osm_extract": "2026-12-09"
+nl/nl-2024-01-01.orct.json: same as committed
+nl/nl-2025-03-25.orct.json: same as committed
+nl/nl-2026-07-01.orct.json: same as committed
+nl/nl-2026-09-01.orct.json: same as committed
+nl/nl-2027-01-01.orct.json: same as committed
+no/no-2024-01-01.orct.json: same as committed
+pl/pl-2024-01-01.orct.json: same as committed
+pl/pl-2025-01-01.orct.json: same as committed
+pl/pl-2026-01-01.orct.json: same as committed
+pl/pl-2026-02-01.orct.json: same as committed
+pl/pl-2027-01-01.orct.json: same as committed
+::warning title=pl/pl-a2-2024-03-11.orct.json::differs from tariffs/data/pl/pl-a2-2024-03-11.orct.json
+1400c1400
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a2-2024-09-11.orct.json::differs from tariffs/data/pl/pl-a2-2024-09-11.orct.json
+1400c1400
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a2-2025-03-11.orct.json::differs from tariffs/data/pl/pl-a2-2025-03-11.orct.json
+1400c1400
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a2-2025-09-11.orct.json::differs from tariffs/data/pl/pl-a2-2025-09-11.orct.json
+1400c1400
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a2-2026-03-11.orct.json::differs from tariffs/data/pl/pl-a2-2026-03-11.orct.json
+1400c1400
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a4-2023-04-03.orct.json::differs from tariffs/data/pl/pl-a4-2023-04-03.orct.json
+167c167
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a4-2024-01-16.orct.json::differs from tariffs/data/pl/pl-a4-2024-01-16.orct.json
+162c162
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a4-2024-04-01.orct.json::differs from tariffs/data/pl/pl-a4-2024-04-01.orct.json
+162c162
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+::warning title=pl/pl-a4-2025-04-01.orct.json::differs from tariffs/data/pl/pl-a4-2025-04-01.orct.json
+162c162
+<    "osm_extract": "2026-12-10"
+---
+>    "osm_extract": "2026-12-12"
+pt/pt-2024-01-01.orct.json: same as committed
+pt/pt-2025-01-01.orct.json: same as committed
+ro/ro-2024-01-01.orct.json: same as committed
+ro/ro-2025-08-01.orct.json: same as committed
+ro/ro-2025-09-08.orct.json: same as committed
+ro/ro-2026-10-01.orct.json: same as committed
+rs/rs-2024-01-01.orct.json: same as committed
+rs/rs-2024-07-10.orct.json: same as committed
+rs/rs-2025-01-10.orct.json: same as committed
+rs/rs-2025-07-04.orct.json: same as committed
+rs/rs-2025-07-10.orct.json: same as committed
+rs/rs-2026-01-01.orct.json: same as committed
+rs/rs-2026-01-14.orct.json: same as committed
+se/se-2024-01-01.orct.json: same as committed
+se/se-2025-01-01.orct.json: same as committed
+se/se-2025-03-25.orct.json: same as committed
+si/si-2024-01-01.orct.json: same as committed
+si/si-2024-07-15.orct.json: same as committed
+si/si-2025-01-01.orct.json: same as committed
+si/si-2025-07-01.orct.json: same as committed
+si/si-2025-11-01.orct.json: same as committed
+si/si-2026-01-01.orct.json: same as committed
+si/si-2026-04-01.orct.json: same as committed
+si/si-2026-10-26.orct.json: same as committed
+sk/sk-2020-07-01.orct.json: same as committed
+sk/sk-2025-07-01.orct.json: same as committed
+::warning title=tr/tr-2024-01-01.orct.json::differs from tariffs/data/tr/tr-2024-01-01.orct.json
+20c20
+<   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-11-30); 31 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM's tariffs from 1 January 2024, as the Internet Archive kept them in April 2024. İzmir–Çeşme's and Ankara–Niğde's January 2024 tariffs weren't archived, so they aren't priced. The bridges' own 2024 tariffs weren't archived: the 15 Temmuz Şehitler, Fatih Sultan Mehmet and Yavuz Sultan Selim bridges aren't priced alone (Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge); the Osmangazi bridge is priced at Gebze–Bursa's price for it and the 1915 Çanakkale bridge as a station of Malkara–Çanakkale.",
+---
+>   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-12-09); 31 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM's tariffs from 1 January 2024, as the Internet Archive kept them in April 2024. İzmir–Çeşme's and Ankara–Niğde's January 2024 tariffs weren't archived, so they aren't priced. The bridges' own 2024 tariffs weren't archived: the 15 Temmuz Şehitler, Fatih Sultan Mehmet and Yavuz Sultan Selim bridges aren't priced alone (Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge); the Osmangazi bridge is priced at Gebze–Bursa's price for it and the 1915 Çanakkale bridge as a station of Malkara–Çanakkale.",
+6429c6429,6460
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "O-32 İzmir – Çeşme: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-21 Ankara – Niğde: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "Çeşmeli – Erdemli – Kızkalesi: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the 15 Temmuz Şehitler bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the Fatih Sultan Mehmet bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the Yavuz Sultan Selim bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "31 stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station"
+6434c6465
+::warning title=tr/tr-2024-05-15.orct.json::differs from tariffs/data/tr/tr-2024-05-15.orct.json
+20c20
+<   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-11-30); 34 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM's tariffs from 15 May 2024, as the Internet Archive kept them in May 2024. The bridges' own 2024 tariffs weren't archived: the 15 Temmuz Şehitler, Fatih Sultan Mehmet and Yavuz Sultan Selim bridges aren't priced alone (Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge); the Osmangazi bridge is priced at Gebze–Bursa's price for it and the 1915 Çanakkale bridge as a station of Malkara–Çanakkale.",
+---
+>   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-12-09); 34 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM's tariffs from 15 May 2024, as the Internet Archive kept them in May 2024. The bridges' own 2024 tariffs weren't archived: the 15 Temmuz Şehitler, Fatih Sultan Mehmet and Yavuz Sultan Selim bridges aren't priced alone (Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge); the Osmangazi bridge is priced at Gebze–Bursa's price for it and the 1915 Çanakkale bridge as a station of Malkara–Çanakkale.",
+7142c7142,7163
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Çeşmeli – Erdemli – Kızkalesi: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the 15 Temmuz Şehitler bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the Fatih Sultan Mehmet bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "the Yavuz Sultan Selim bridge: its own tariff of that time wasn't archived, so it isn't priced alone"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "34 stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station"
+7147c7168
+<    "osm_extract": "2026-11-30"
+---
+>    "osm_extract": "2026-12-09"
+::warning title=tr/tr-2024-08-16.orct.json::differs from tariffs/data/tr/tr-2024-08-16.orct.json
+20c20
+<   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-11-30); 3 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM raised every tariff from 16 August 2024; of those, the Internet Archive kept only Gebze–Orhangazi–İzmir's (with the Osmangazi bridge's price in its Gebze–Bursa table) and Kuzey Marmara Anadolu's, so only those are priced until the 2025 tariffs.",
+---
+>   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2024 tariffs. Bridges (Osmangazi) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-12-09); 3 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff (Gebze–Bursa's price for it, its own tariff of that year not being archived), Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2024 pages. KGM raised every tariff from 16 August 2024; of those, the Internet Archive kept only Gebze–Orhangazi–İzmir's (with the Osmangazi bridge's price in its Gebze–Bursa table) and Kuzey Marmara Anadolu's, so only those are priced until the 2025 tariffs.",
+1832c1832,1918
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "O-4 Anadolu Otoyolu (Çamlıca – Akıncı): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-32 İzmir – Çeşme: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-31 İzmir – Aydın (Işıkkent – Aydın Batı): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-52/O-53 Çukurova (Adana Doğu – Gaziantep Batı): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-52 Çukurova (Gaziantep Doğu – Şanlıurfa): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-21/O-51 Çukurova (Niğde – Mersin – Adana Batı): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "O-3 Avrupa Otoyolu (Mahmutbey – Edirne): its tariff of that time wasn't archived, so it isn't priced"
+>   },
+::warning title=tr/tr-2025-01-13.orct.json::differs from tariffs/data/tr/tr-2025-01-13.orct.json
+20c20
+<   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2025 tariffs. Bridges (15 Temmuz Şehitler, Fatih Sultan Mehmet, Osmangazi, Yavuz Sultan Selim) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Trucks may not use 15 Temmuz Şehitler or FSM (UKOME decision) but pay their tariff if they do. Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-11-30); 29 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff, Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2025 pages. KGM's tariffs from 13 January 2025 (the 2025 list, its files named ADO Aydın–Denizli, ANO Ankara–Niğde, MAÇ Menemen–Aliağa–Çandarlı, ÇOK Malkara–Çanakkale, GOİ Gebze–Orhangazi–İzmir), as the Internet Archive kept them in January 2025.",
+---
+>   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2025 tariffs. Bridges (15 Temmuz Şehitler, Fatih Sultan Mehmet, Osmangazi, Yavuz Sultan Selim) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Trucks may not use 15 Temmuz Şehitler or FSM (UKOME decision) but pay their tariff if they do. Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-12-09); 29 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff, Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2025 pages. KGM's tariffs from 13 January 2025 (the 2025 list, its files named ADO Aydın–Denizli, ANO Ankara–Niğde, MAÇ Menemen–Aliağa–Çandarlı, ÇOK Malkara–Çanakkale, GOİ Gebze–Orhangazi–İzmir), as the Internet Archive kept them in January 2025.",
+8114c8114,8120
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Çeşmeli – Erdemli – Kızkalesi: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "29 stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station"
+8119c8125
+<    "osm_extract": "2026-11-30"
+---
+>    "osm_extract": "2026-12-09"
+::warning title=tr/tr-2026-01-01.orct.json::differs from tariffs/data/tr/tr-2026-01-01.orct.json
+20c20
+<   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2026 tariffs. Bridges (15 Temmuz Şehitler, Fatih Sultan Mehmet, Osmangazi, Yavuz Sultan Selim) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Trucks may not use 15 Temmuz Şehitler or FSM (UKOME decision) but pay their tariff if they do. Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-11-30); 28 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff, Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2026 pages. KGM's tariffs from 1 January 2026, as the Internet Archive kept them on 31 December 2025 (the Çeşmeli – Erdemli – Kızkalesi motorway had no tariff yet).",
+---
+>   "method": "Karayollarında Geçiş Ücretlerinin Belirlenmesi ve Uygulanmasına Dair Yönetmelik; KGM's 2026 tariffs. Bridges (15 Temmuz Şehitler, Fatih Sultan Mehmet, Osmangazi, Yavuz Sultan Selim) per passage either way; motorways by entry and exit station. By KGM class: 2 (two axles of 3.20 m or more wheelbase), 3 (three axles), 4 (four and five axles), 5 (six or more), excluding 20% KDV (VAT). Trucks may not use 15 Temmuz Şehitler or FSM (UKOME decision) but pay their tariff if they do. Bridges placed at their main span, stations at their toll booths (else the motorway junction of their name) in OpenStreetMap (extract of 2026-12-09); 28 stations OSM doesn't name aren't placed, a trip from or to one priced from the next placed station. The Osmangazi bridge is charged at its own tariff, Gebze–Bursa's prices taken without it; Kuzey Çevre's tickets include the Yavuz Sultan Selim bridge, which isn't charged again on them. Built from the Internet Archive's copies of the 2026 pages. KGM's tariffs from 1 January 2026, as the Internet Archive kept them on 31 December 2025 (the Çeşmeli – Erdemli – Kızkalesi motorway had no tariff yet).",
+8225c8225,8231
+<    "status": "complete"
+---
+>    "status": "partial",
+>    "reason": "Çeşmeli – Erdemli – Kızkalesi: its tariff of that time wasn't archived, so it isn't priced"
+>   },
+>   {
+>    "scope": "dataset",
+>    "status": "partial",
+>    "reason": "28 stations OpenStreetMap doesn't name aren't placed: a trip from or to one is priced from the next placed station"
+8230c8236
+<    "osm_extract": "2026-11-30"
+---
+>    "osm_extract": "2026-12-09"

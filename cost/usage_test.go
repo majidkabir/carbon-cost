@@ -343,6 +343,19 @@ func TestUsageGoneAndNoTable(t *testing.T) {
 	if pr.Complete || !slices.ContainsFunc(pr.Issues, func(i orct.Issue) bool { return i.Code == "no_dataset" }) || len(pr.Usage.Events) != 0 {
 		t.Errorf("no table: complete %v, issues %v, %d events", pr.Complete, pr.Issues, len(pr.Usage.Events))
 	}
+	// The issue names the scheme's first table's day, not the exported one's.
+	first := dk.ValidFrom
+	for _, d := range c.Tariffs.All {
+		if d.Scheme == dk.Scheme && d.Kind == dk.Kind && d.Area() == dk.Area() && d.ValidFrom < first {
+			first = d.ValidFrom
+		}
+	}
+	if first == dk.ValidFrom {
+		t.Fatal("no DK table before 2026")
+	}
+	if !slices.ContainsFunc(pr.Issues, func(i orct.Issue) bool { return strings.HasSuffix(i.Message, "before its first table, from "+first) }) {
+		t.Errorf("before the first table: want from %s, issues %v", first, pr.Issues)
+	}
 }
 
 // R3.5: a usage exported in winter priced on a summer day keeps every

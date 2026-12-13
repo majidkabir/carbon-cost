@@ -475,12 +475,32 @@ func (p *pricer) versions(b *batch) map[string]*tariffs.Dataset {
 		if m, ok := ref.(*lineMeta); ok && m.charge != "" {
 			charge = m.charge
 		}
+		// The scheme's first table, and its last before the day.
+		first, prev := b.ds, (*tariffs.Dataset)(nil)
+		t, err := b.ds.Local(ts)
+		day := ""
+		if err == nil {
+			day = t.Format(time.DateOnly)
+		}
+		for _, v := range p.set.All {
+			if v.Scheme != b.ds.Scheme || v.Kind != b.ds.Kind || v.Area() != b.ds.Area() {
+				continue
+			}
+			if v.ValidFrom < first.ValidFrom {
+				first = v
+			}
+			if v.ValidTo != "" && v.ValidTo < day && (prev == nil || v.ValidTo > prev.ValidTo) {
+				prev = v
+			}
+		}
 		m := Missing{Area: b.ds.Area(), Charge: charge, Name: b.ds.Name, Reason: "ended", Ended: b.ds.ValidTo}
-		if t, err := b.ds.Local(ts); err == nil && t.Format(time.DateOnly) < b.ds.ValidFrom {
-			if since := ""; b.ds.Ext("charged_from", &since) && since >= b.ds.ValidFrom {
+		if day != "" && day < first.ValidFrom {
+			if since := ""; first.Ext("charged_from", &since) && since >= first.ValidFrom {
 				return // no charge before it
 			}
-			m = Missing{Area: b.ds.Area(), Charge: charge, Name: b.ds.Name, Reason: "before_table", Starts: b.ds.ValidFrom}
+			m = Missing{Area: b.ds.Area(), Charge: charge, Name: b.ds.Name, Reason: "before_table", Starts: first.ValidFrom}
+		} else if prev != nil {
+			m.Ended = prev.ValidTo
 		}
 		if !slices.ContainsFunc(p.out.Missing, func(x Missing) bool { return x.Name == m.Name && x.Reason == m.Reason }) {
 			p.out.Missing = append(p.out.Missing, m)

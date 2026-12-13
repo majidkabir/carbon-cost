@@ -516,6 +516,37 @@
    "group": "fr",
    "from": "2023",
    "to": "2026"
+  },
+  {
+   "url": "www.autostrada-a2.pl/wp-content/uploads/",
+   "regex": ".*\\.pdf.*",
+   "group": "pl",
+   "from": "2023",
+   "to": "2024"
+  },
+  {
+   "url": "www.autostrada-a2.pl/en/news/",
+   "group": "pl",
+   "from": "2023",
+   "to": "2024"
+  },
+  {
+   "url": "www.autostrada-a2.pl/aktualnosci/",
+   "group": "pl",
+   "from": "2023",
+   "to": "2024"
+  },
+  {
+   "url": "www.autostrada-a2.pl/oplaty/",
+   "group": "pl",
+   "from": "2023",
+   "to": "2024"
+  },
+  {
+   "url": "www.oresundsbron.com/da/erhverv/",
+   "group": "dk",
+   "from": "2025",
+   "to": "2026"
   }
  ]
 }

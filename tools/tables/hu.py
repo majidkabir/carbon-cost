@@ -89,8 +89,52 @@ def eur_huf(day):
     return rate, of
 
 
+BROWSER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser")
+
+
+def published(year):
+    """The toll collector's published rate table for 1 January of year
+    (209/2013 § 9/A), as captured in browser/hu-dijtablazat-<year>.txt:
+    (the infrastructure correction in %, {category: set of gross HUF/km}),
+    or None."""
+    f = os.path.join(BROWSER, f"hu-dijtablazat-{year}.txt")
+    if not os.path.exists(f):
+        return None
+    lines = [l for l in open(f, encoding="utf-8").read().splitlines() if not l.startswith("#")]
+    pct = num(re.fullmatch(r"Infrastruktúradíj-korrekció: ([\d,]+)", lines[0]).group(1))
+    return pct, {l[:2]: {num(x) for x in re.findall(r"\d+,\d\d", l)} for l in lines[1:]}
+
+
+def corrected(infra, year):
+    """The infrastructure charge of 1 January of year: from 2027 the year
+    before's rate raised by the year before's August consumer price index
+    (KSH), rounded to 0.01 HUF (209/2013 § 3 (2); § 46 (9): 2027's is the
+    first; § 46 (8): 2026's is the decree's). The index is the one the toll
+    collector published with the table; without it, None."""
+    for y in range(2027, year + 1):
+        p = published(y)
+        if p is None:
+            return None
+        infra = {c: tuple(round(v * (1 + p[0] / 100) + 1e-9, 2) for v in vs) for c, vs in infra.items()}
+    return infra
+
+
 def main(fetched, outdir, law=None, sources=None):
-    valid_from, infra, seg, an, co2 = parse(fetched)
+    state, base, seg, an, co2 = parse(fetched)
+    # The text's state, and for the text in force (not a past state, which
+    # names its law) each later 1 January whose corrected rates are published
+    # (the text keeps 2026's base rates).
+    dates = [state] + ([f"{y}-01-01" for y in range(max(int(state[:4]) + 1, 2027), 2100) if published(y)] if law is None else [])
+    for valid_from in dates:
+        infra = base if valid_from < "2027" else corrected(base, int(valid_from[:4]))
+        if infra is None:
+            print("no published correction for", valid_from[:4], "- no table")
+            continue
+        write(outdir, valid_from, infra, seg, an, co2, law, sources)
+    json.dump(seg, open(os.path.join(outdir, 'hu-annex1.json'), 'w'), ensure_ascii=False)
+
+
+def write(outdir, valid_from, infra, seg, an, co2, law, sources):
     fbar = {}
     for lv in ('motorway', 'main'):
         s = [r for r in seg if r['level'] == lv]
@@ -125,6 +169,15 @@ def main(fetched, outdir, law=None, sources=None):
         # check against HU-GO gross table 2025 (same EUR/HUF rate): J2 E0 suburban 91.80, interurban 48.86, CO2 22.21
         assert round(huf(18.6) * VAT, 2) == 91.80 and round(huf(9.9) * VAT, 2) == 48.86 and round(huf(4.5) * VAT, 2) == 22.21
         assert round(huf(3.4) * VAT, 2) == 16.78 and round(huf(2.8) * VAT, 2) == 13.82 and round(huf(0.8) * VAT, 2) == 3.95 and round(huf(4.0) * VAT, 2) == 19.74
+    pub = published(int(valid_from[:4])) if valid_from[5:] == "01-01" else None
+    if pub:
+        # Every gross rate of the decree, converted and rounded as the toll
+        # collector does it (eurocent x rate x 1.27 to 0.01 HUF), is in its
+        # table for the category, and every number of its table is one of them.
+        for cat in ('J2', 'J3', 'J4', 'J5'):
+            cents = [c for e in an[cat] for c in e] + list(co2[cat])
+            mine = set(infra[cat]) | {round(c / 100 * EUR_HUF * VAT + 1e-9, 2) for c in cents} | {0.0}  # 0.0: zero-emission CO2
+            assert mine == pub[1][cat], (valid_from, cat, sorted(mine ^ pub[1][cat]))
     t = {
      "country": "HU", "currency": "HUF", "valid_from": valid_from, "valid_to": valid_from[:4] + "-12-31",
      "name": "Hungarian distance-based toll (HU-GO)",
@@ -152,9 +205,16 @@ def main(fetched, outdir, law=None, sources=None):
         t["law"] = law + t["law"][t["law"].index(" Rates here exclude VAT"):]
     if sources:
         t["sources"] = sources + t["sources"][3:]
+    if valid_from >= "2027":
+        y = valid_from[:4]
+        t["law"] = t["law"].replace("gives the infrastructure charge in HUF/km", "gives 2026's infrastructure charge in HUF/km", 1).replace(" Rates here exclude VAT",
+            f" From 2027 the infrastructure charge is the year before's raised by the year before's August consumer price index and rounded to 0.01 HUF "
+            f"(209/2013. (VI. 18.) Korm. rendelet § 3 (2), § 46 (8)-(9)); {y}'s is as the toll collector published it (§ 9/A). Rates here exclude VAT", 1)
+        t["sources"].insert(0, {"title": f"Magyar Közút Útdíj Üzletág: díjtáblázat, rates in force from 1 January {y} (gross HUF/km; tools/tables/browser/hu-dijtablazat-{y}.txt)",
+                                "url": "https://nemzetiutdij.hu/hu/e-utdij/dijak-eud/dijtablazat"})
+        t["sources"] = [x for x in t["sources"] if "hu-go.hu/articles/article/e-tolls" not in x["url"]]
     os.makedirs(outdir, exist_ok=True)
     json.dump(t, open(os.path.join(outdir, f'hu-{valid_from}.json'), 'w'), ensure_ascii=False, indent=1)
-    json.dump(seg, open(os.path.join(outdir, 'hu-annex1.json'), 'w'), ensure_ascii=False)
     print(len(rows), 'rows,', len(seg), 'sections, valid from', valid_from)
 
 

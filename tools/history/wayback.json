@@ -348,16 +348,17 @@
   {
    "set": "dk-2026",
    "from": "20260101",
-   "to": "20261130",
+   "to": "20261209",
    "ids": [
     "dk-storebaelt",
-    "dk-oresund"
+    "dk-oresund-priser"
    ],
    "builders": [
     "dk_bridges"
    ],
    "must": {
-    "dk-storebaelt": "Priser for erhverv 2026"
+    "dk-storebaelt": "Priser for erhverv 2026",
+    "dk-oresund-priser": "(til og med 31\\. december|fra 1\\. januar) 2026"
    }
   }
  ],

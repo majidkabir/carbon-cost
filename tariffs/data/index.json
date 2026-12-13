@@ -2810,6 +2810,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/pl-a2/2023-03-09",
+   "scheme": "pl-a2",
+   "country": "PL",
+   "file": "pl/pl-a2-2023-03-09.orct.json",
+   "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
+   "valid_from": "2023-03-09",
+   "valid_to": "2024-03-10",
+   "sha256": "8493615bf3c3d7f69d66ba071e27dd3b2623acdb5cfafa447796fcb7bd1effd7",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/pl-a2/2024-03-11",
    "scheme": "pl-a2",
    "country": "PL",

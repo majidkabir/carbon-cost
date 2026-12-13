@@ -2018,6 +2018,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/hu/2027-01-01",
+   "scheme": "hu",
+   "country": "HU",
+   "file": "hu/hu-2027-01-01.orct.json",
+   "name": "Hungarian distance-based toll (HU-GO)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "a7b1efd672cecf836d90675438b1ed4ddfb4c87302c7fbe744fc9bc8d12a8186",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/fuelco2-ie/2024-01-01",
    "scheme": "fuelco2-ie",
    "country": "IE",

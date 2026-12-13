@@ -31,7 +31,7 @@ def text(path):
 
 
 def kr(s):
-    return int(s.replace(".", ""))
+    return int(s.replace(".", "").replace(" ", ""))
 
 
 def price_list(fetched):
@@ -56,7 +56,10 @@ def from_list(year, pl, sb):
     for label, page_label, key in (("Lastbil op til 10 m", "Op til 10 m Kort lastbil", "up to 10 m"),
                                    ("Lastbil 10-20 m", "10-20 m Lastbil med anhænger eller sættevogn", "10-20 m"),
                                    ("Lastbil over 20 m og op til broklasse 100", "Over 20 m Langt vogntog (op til broklasse 100)", "over 20 m")):
-        m = re.search(re.escape(label) + r"(?: \d\))? ([\d.]+) kr\. ([\d.]+) kr\. ([\d.]+) kr\.", pl)
+        # pdftotext keeps the PDF's thousands spaces ("1 039 kr.") and its
+        # footnote marks ("broklasse 100 3 )").
+        n = r"(\d+(?:[ .]\d{3})*) kr\."
+        m = re.search(re.escape(label) + r"(?: \d+ ?\))? " + n + " " + n + " " + n, pl)
         assert m, label
         express, green, card = kr(m.group(1)), kr(m.group(2)), kr(m.group(3))
         w = re.search(re.escape(page_label) + r" ([\d.]+) kr\. ([\d.]+) kr\. ([\d.]+) kr\.", page)

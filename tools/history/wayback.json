@@ -414,6 +414,25 @@
      "live": true
     }
    }
+  },
+  {
+   "set": "dk-oresund-2026-check",
+   "from": "20260101",
+   "to": "20261130",
+   "ids": [
+    "dk-oresund-priser",
+    "dk-oresund"
+   ],
+   "urls": {
+    "dk-oresund": {
+     "url": "https://www.oresundsbron.com/da/erhverv/lastbil",
+     "from": "20250101",
+     "to": "20261130"
+    }
+   },
+   "must": {
+    "dk-oresund": "Varebil"
+   }
   }
  ],
  "probes": [

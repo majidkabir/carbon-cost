@@ -918,6 +918,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/dk-bridges/2027-01-01",
+   "scheme": "dk-bridges",
+   "country": "DK",
+   "file": "dk/dk-bridges-2027-01-01.orct.json",
+   "name": "Storebælt and Øresund bridge tolls",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "ceed30e0d75a7ddc9b31cb969aec01766abb6617866c6692e9a084937671a53b",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/dk-fanoelinjen/2026-01-01",
    "scheme": "dk-fanoelinjen",
    "country": "DK",

@@ -359,6 +359,12 @@
    "must": {
     "dk-storebaelt": "Priser for erhverv 2026",
     "dk-oresund-priser": "(til og med 31\\. december|fra 1\\. januar) 2026"
+   },
+   "urls": {
+    "dk-oresund-priser": {
+     "url": "https://www.oresundsbron.com/da/erhverv/priser",
+     "live": true
+    }
    }
   }
  ],

@@ -117,6 +117,54 @@
    }
   },
   {
+   "set": "pl-a2-2023-03",
+   "from": "20230301",
+   "to": "20240310",
+   "ids": [
+    "pl-a2-tolls",
+    "pl-a2-news",
+    "pl-a2-cat2",
+    "pl-a2-cat3",
+    "pl-a2-cat4"
+   ],
+   "urls": {
+    "pl-a2-tolls": {
+     "url": "https://www.autostrada-a2.pl/oplaty/",
+     "from": "20230315",
+     "to": "20240310"
+    },
+    "pl-a2-news": {
+     "url": "https://www.autostrada-a2.pl/aktualnosci/nowa-kategoria-i-waloryzacja-stawek-oplat-za-przejazd-a2-na-odcinku-nowy-tomysl-konin/",
+     "from": "20230301",
+     "to": "20241231"
+    },
+    "pl-a2-cat2": {
+     "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_02.pdf",
+     "from": "20230301",
+     "to": "20240310"
+    },
+    "pl-a2-cat3": {
+     "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_03.pdf",
+     "from": "20230301",
+     "to": "20240310"
+    },
+    "pl-a2-cat4": {
+     "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_04.pdf",
+     "from": "20230301",
+     "to": "20240310"
+    }
+   },
+   "must": {
+    "pl-a2-tolls": "cennik-kategoria-4/",
+    "pl-a2-cat2": "%PDF",
+    "pl-a2-cat3": "%PDF",
+    "pl-a2-cat4": "%PDF"
+   },
+   "builders": [
+    "pl_a2"
+   ]
+  },
+  {
    "set": "pl-a2-2024-03",
    "from": "20240311",
    "to": "20240910",

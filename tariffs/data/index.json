@@ -881,7 +881,7 @@
    "name": "Bornholmslinjen's ferries to Bornholm, trucks",
    "valid_from": "2027-01-01",
    "valid_to": "2027-12-31",
-   "sha256": "cd795d622182574372c175e6f6ab44ac7ade617d54fb5f0452f4ead6fd6d2eef",
+   "sha256": "208e3a8bf6e4f7664931f0893406cae40006837002e4ffe6f36e7725899d66c0",
    "coverage": "complete"
   },
   {
@@ -2304,6 +2304,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/it-messina/2026-12-01",
+   "scheme": "it-messina",
+   "country": "IT",
+   "file": "it/it-messina-2026-12-01.orct.json",
+   "name": "Strait of Messina ferry (Caronte & Tourist), trucks",
+   "valid_from": "2026-12-01",
+   "valid_to": "2026-12-31",
+   "sha256": "1009206f84202ad52c2313a45b49f49e81689d2d210688d324393f6c7af34cf9",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/li/2024-01-01",
    "scheme": "li",
    "country": "LI",
@@ -2519,8 +2530,19 @@
    "file": "lv/lv-2026-03-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
    "valid_from": "2026-03-01",
+   "valid_to": "2026-12-31",
+   "sha256": "1d6cfaec8f51fa704472a34105fb3fd1f3df95778cd32ac4384138e48e12db57",
+   "coverage": "partial"
+  },
+  {
+   "id": "carbon-cost/lv/2027-01-01",
+   "scheme": "lv",
+   "country": "LV",
+   "file": "lv/lv-2027-01-01.orct.json",
+   "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
+   "valid_from": "2027-01-01",
    "valid_to": null,
-   "sha256": "d57cd0b13bc632eaa2c75c2565da0620b96080d1f0c81aeed394049852eb1422",
+   "sha256": "a23130b070ddb71bf11ec6cfcda9f13f0704bc806dfaf914a76fb54d809e14d1",
    "coverage": "partial"
   },
   {
@@ -3047,8 +3069,19 @@
    "file": "pl/polsca-2026-12-01.orct.json",
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-12-01",
+   "valid_to": "2026-12-09",
+   "sha256": "628b6d6edeaee4ef098e79509177d45005a958041c9ab9453e2f26db379cf6fe",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/polsca/2026-12-10",
+   "scheme": "polsca",
+   "country": "PL",
+   "file": "pl/polsca-2026-12-10.orct.json",
+   "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
+   "valid_from": "2026-12-10",
    "valid_to": null,
-   "sha256": "d0fe860513a2ef0a5bc42c872301765316a7c34bd9820c9cdf8b6d7a15cb6ede",
+   "sha256": "fd1e32068d11364f9c689cb08b79aea76fff42dbd9d2fad3332d48419dc2997e",
    "coverage": "complete"
   },
   {
@@ -3115,6 +3148,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "88865095ffa72bccbe66e0f16bd4ab0c191d693c5c3394782dd4fab53a979331",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/fuelco2-pt/2027-01-01",
+   "scheme": "fuelco2-pt",
+   "country": "PT",
+   "file": "pt/fuelco2-pt-2027-01-01.orct.json",
+   "name": "Adicionamento sobre as emissões de CO2 (carbon tax on road diesel)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "7f29addfb4353a0e8331105eec6243bcf9c52798193ab8991b93fa6aa28c8ab9",
    "coverage": "complete"
   },
   {

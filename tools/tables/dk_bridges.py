@@ -27,6 +27,9 @@ import html, json, os, re, sys
 def text(path):
     t = html.unescape(open(path, encoding="utf-8", errors="replace").read())
     t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
+    # Some copies (May 2026) hold Storebælt's table as its cells' JSON:
+    # keep each cell's value, in order.
+    t = re.sub(r'"\s*\}(?:\s*\])?\s*,\s*(?:\[\s*)?\{\s*"rowIndex":\s*"\d+",\s*"columnIndex":\s*"\d+",\s*(?:"colspan":\s*"\d+",\s*)?"value":\s*"', " ", t)
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t))
 
 
@@ -76,8 +79,12 @@ def oresund_year(fetched, year):
     from its prices page: (van, truck) as the first band's (BUSINESS, normal)
     and (first van band, first truck band)."""
     ob = text(os.path.join(fetched, "dk-oresund-priser.html"))
-    i = ob.find(f"Priser for erhvervskunder med personbil, varebil og lastbil fra 1. januar {year}")
-    assert i >= 0, f"Øresund: no business prices from 1 January {year}"
+    head = "Priser for erhvervskunder med personbil, varebil og lastbil "
+    i = ob.find(f"{head}fra 1. januar {year}")
+    if i < 0:
+        # In December the year in force is the table "til og med 31. december".
+        i = ob.find(f"{head}til og med 31. december {year}")
+    assert i >= 0, f"Øresund: no business prices for {year}"
     part = ob[i:]
     end = part.find("Priser for bus")
     part = part[:end] if end > 0 else part
@@ -104,6 +111,10 @@ def main(fetched, out):
         m = re.search(re.escape(label) + r"(?: \d)? ([\d.]+) kr\. ([\d.]+) kr\.", sb)
         green, price = (kr(m.group(1)), kr(m.group(2))) if new else (kr(m.group(2)), kr(m.group(1)))
         rows[key] = (price, green)
+    if os.path.exists(os.path.join(fetched, "dk-oresund-priser.html")):
+        # Øresund's trucks page no longer gives prices (November 2026); its
+        # prices page does, by year.
+        return build(out, year, rows, sb, oresund_year(fetched, year), False, True)
     ob = text(os.path.join(fetched, "dk-oresund.html"))
     # Until 2025: "eksklusiv moms", prices without "DKK", "(över 9m)".
     assert "eksklusiv 25% moms" in ob or "Priserne er pr. tur og eksklusiv moms" in ob
@@ -123,7 +134,7 @@ class _Band:
         return self.m.group(i + 1)
 
 
-def build(out, year, rows, sb, oresund, from_price_list):
+def build(out, year, rows, sb, oresund, from_price_list, oresund_prices_page=None):
     """The table for year: Storebælt's rows {key: (Ekspres incl. VAT, green
     incl. VAT)}, Øresund's (van, truck) first bands."""
     van, truck = oresund
@@ -140,8 +151,8 @@ def build(out, year, rows, sb, oresund, from_price_list):
     sb_source = ({"title": f"Storebælt: detailed price list for business customers {year} (prices including VAT, from 1 January {year})",
                   "url": "https://storebaelt.dk/priser-rabatter/erhverv/"} if from_price_list else
                  {"title": f"Storebælt: prices for business customers {year}", "url": "https://storebaelt.dk/priser-rabatter/erhverv/"})
-    ob_source = ({"title": f"Øresundsbron: prices for business customers from 1 January {year}", "url": "https://www.oresundsbron.com/da/erhverv/priser"}
-                 if from_price_list else {"title": "Øresundsbron: prices for trucks and vans (business)", "url": "https://www.oresundsbron.com/da/erhverv/lastbil"})
+    ob_source = ({"title": f"Øresundsbron: prices for business customers {'in' if oresund_prices_page else 'from 1 January'} {year}", "url": "https://www.oresundsbron.com/da/erhverv/priser"}
+                 if (oresund_prices_page or from_price_list) else {"title": "Øresundsbron: prices for trucks and vans (business)", "url": "https://www.oresundsbron.com/da/erhverv/lastbil"})
     t = {
         "country": "DK", "currency": "DKK", "valid_from": f"{year}-01-01", "valid_to": f"{year}-12-31", "crossings": True,
         "name": "Storebælt and Øresund bridge tolls",

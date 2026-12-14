@@ -32,6 +32,8 @@ PDF = "https://www.autostrada-a2.pl/wp-content/uploads/{y}/{m}/AW-tabele-oplat-{
 # The announcement of the price list of 11 March 2025 (the page then gave no date).
 NEWS = "https://www.autostrada-a2.pl/en/news/change-of-toll-rates-for-a2-motorway-in-nowy-tomysl-konin-section/"
 MONTHS = {m: f"{i + 1:02d}" for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"])}
+# The Polish announcements' months (genitive): "Od 9 marca 2023 roku".
+MIESIACE = {m: f"{i + 1:02d}" for i, m in enumerate(["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"])}
 STATIONS = ["Konin Modła", "Sługocin", "Słupca", "Września", "Poznań Wschód", "Poznań Krzesiny", "Poznań Luboń", "Poznań Komorniki",
             "Poznań Zachód", "Buk", "Nowy Tomyśl", "Trzciel", "Jordanowo", "Torzym", "Rzepin", "Świecko"]
 # OpenStreetMap's names where they differ: the junction names without the town, the plazas' booths.
@@ -82,21 +84,24 @@ def main(fetched, out):
         # 11 March 2025, toll rates will change", "effective on 11 March 2026".
         desc = re.search(r'<meta name="description" content="([^"]*)"', raw)
         body = desc.group(1) if desc else re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S))
-        m = re.search(r"(?:[Aa]s of|[Ee]ffective(?: on)?) (\d{1,2}) (" + "|".join(MONTHS) + r") (\d{4})", re.sub(r"\s+", " ", html.unescape(body)))
+        flat = re.sub(r"\s+", " ", html.unescape(body))
+        m = re.search(r"(?:[Aa]s of|[Ee]ffective(?: on)?) (\d{1,2}) (" + "|".join(MONTHS) + r") (\d{4})", flat) or \
+            re.search(r"\b[Oo]d (\d{1,2}) (" + "|".join(MIESIACE) + r") (\d{4}) (?:roku|r\.) zmianie ulegają stawki", flat)
         if m:
-            head = (f"{int(m.group(1)):02d}", MONTHS[m.group(2)], m.group(3))
+            head = (f"{int(m.group(1)):02d}", {**MONTHS, **MIESIACE}[m.group(2)], m.group(3))
             link = re.search(r'<link rel="canonical" href="([^"]+)"', raw)
             title = re.search(r"<h1[^>]*>(.*?)</h1>", raw, re.S)
             title = html.unescape(re.sub(r"<[^>]+>|\s+", " ", title.group(1))).strip() if title else "announcement"
-            news = {"title": f"Autostrada Wielkopolska: {title} (from {m.group(1)} {m.group(2)} {m.group(3)})",
+            news = {"title": f"Autostrada Wielkopolska: {title} (from {int(m.group(1))} {list(MONTHS)[int(head[1]) - 1]} {m.group(3)})",
                     "url": link.group(1) if link else NEWS}
             # The rate it gives for each 50 km section between Nowy Tomyśl
             # and Konin, by category: "PLN 118 – class 4", "PLN 146 – Cat. 4".
             text_news = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S))))
             for amount, cat in re.findall(r"PLN (\d+) [–-] (?:[Cc]lass|Cat\.|[Cc]ategory) ([2-4])\b", text_news):
                 announced.setdefault(cat, set()).add(float(amount))
-    cats = re.search(r"Pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze oraz pojazdy samochodowe o dwóch osiach z przyczepami .{0,60}?"
-                     r"Pojazdy samochodowe o trzech osiach oraz pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze z przyczepami .{0,60}?"
+    # (Until 2024 the page gave each category's price per km between them.)
+    cats = re.search(r"Pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze oraz pojazdy samochodowe o dwóch osiach z przyczepami .{0,120}?"
+                     r"Pojazdy samochodowe o trzech osiach oraz pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze z przyczepami .{0,120}?"
                      r"Pojazdy samochodowe o więcej niż trzech osiach oraz pojazdy samochodowe o trzech osiach z przyczepami", text)
     if not (head and cats):
         sys.exit("A2 Świecko-Konin: the price list's date or categories not read")
@@ -108,7 +113,10 @@ def main(fetched, out):
     except (OSError, ValueError):
         got = {}
     pdf = lambda n: got.get(f"pl-a2-cat{n}") or PDF.format(y=head[2], m=head[1], n=n)
-    named = all(pdf(n).endswith(f"AW-tabele-oplat-{head[1]}.{head[2]}_0{n}.pdf") for n in ("2", "3", "4"))
+    # Named for the list: AW-tabele-oplat-<month>.<year>_0<n>.pdf, or until
+    # 2023 <year>-AW-tabele-oplat_0<n>.pdf uploaded in the list's month.
+    named = all(pdf(n).endswith(f"AW-tabele-oplat-{head[1]}.{head[2]}_0{n}.pdf")
+                or pdf(n).endswith(f"/uploads/{head[2]}/{head[1]}/{head[2]}-AW-tabele-oplat_0{n}.pdf") for n in ("2", "3", "4"))
     tables = {}
     for n in ("2", "3", "4"):
         sub = re.search(r'href="(/oplaty/cennik-kategoria-' + n + r'/|https://www\.autostrada-a2\.pl/oplaty/cennik-kategoria-' + n + r'/)"', page)

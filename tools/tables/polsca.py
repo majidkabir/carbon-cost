@@ -6,7 +6,8 @@ announcement), from
 
 - the freight tariffs (polsca-tariff-*.pdf, as text: the edition the
   tariff page on unityline.eu links, its date on the page and in the
-  file's name, and the 30 March 2026 edition, polsca-tariff-2026-03-30):
+  file's name, and the editions no longer linked: 30 March 2026,
+  polsca-tariff-2026-03-30, and 22 June 2026, polsca-tariff-2026-06-22):
   one way, EUR net, the same both ways; per unit for trucks up to 7 m
   and over 7 to 9 m (1.2, 1.3), per commenced metre for heavy goods
   vehicles over 9 m (1.4), the freight including one driver, a cabin

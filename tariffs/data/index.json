@@ -2839,7 +2839,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2023-03-09",
    "valid_to": "2024-03-10",
-   "sha256": "d59929175d7fa57ea215b1234db2b2e93e9f191c94dbb3214b9009fa46d0fe62",
+   "sha256": "6c7e8f14d441d102692d0c12aa850ebe042b4218fe9a21803053eae343734bd4",
    "coverage": "complete"
   },
   {
@@ -2850,7 +2850,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "d17e707fec29df22dc9ca9000d2ff4b47cd8d2c74b937dd8f72aacc6aaf5c00b",
+   "sha256": "1044944e2514163c3f952043367ee35ce130c107e48d5fbb1ed9c6467cdaee0a",
    "coverage": "complete"
   },
   {
@@ -2861,7 +2861,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "bb2c387edc412e8f5fdb052c1ad77222a4dc41977f824512fb88f41c75bde765",
+   "sha256": "dec55fdd765d6b064f5c844d958b5008d0ca1a270b01428fefe6e2926b9df039",
    "coverage": "complete"
   },
   {
@@ -2872,7 +2872,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "822e1e388d7b46a5934a078efd53fe9b1fa4860cb62edac0a27b580f3f977c3f",
+   "sha256": "cbab45f4d5c3e5b07b758ea5455a089f4e92ac673147a171ca864543b2f85fa7",
    "coverage": "complete"
   },
   {
@@ -2883,7 +2883,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "7b6030bebbf689ab0b9b8126ca4a885a0de1d97e5352cf4de70f250147148e66",
+   "sha256": "c9f124d0e2bac4449617e09f042285f38742d6ee65e201de966876acd2c4cf88",
    "coverage": "complete"
   },
   {
@@ -2894,7 +2894,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "0a54f6a52db8b830d3adc68c7e21f07c6fed44ad0ed0c72ecaac9b93438161bc",
+   "sha256": "91a4b29757724f246a1f7be807e493269c8c4cf195a9c9d2d5145745e5a07218",
    "coverage": "complete"
   },
   {
@@ -2916,7 +2916,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "3bacc2e00701626eebba09b9cd1237c1a9da87969c47e55d5ef91c903f88d959",
+   "sha256": "90a28a81bb2d29c502b7920c6fc2d9078616ccfdf5fae0882ecac0e9c5f6ea15",
    "coverage": "complete"
   },
   {
@@ -2927,7 +2927,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "31d93fd76dc40a0a01e2abfa65478feaea63f4173c7acd8b46991f177d04476a",
+   "sha256": "06191c2ef218444f6039ec6248afa73b8dda9773c6d50339ea0f07ba83e92e41",
    "coverage": "complete"
   },
   {
@@ -2938,7 +2938,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "94a67a10579a032921ea31ea21c0395303cc422314515e903961844bd36544f0",
+   "sha256": "5397ba1f3592bb742745bf8b095f6ceca58d361890673f55d17239cd142cf57b",
    "coverage": "complete"
   },
   {
@@ -2949,7 +2949,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "df8da7e2c5ead2727f8246b998b655d00a84fb5a273b662581d42f3201010f32",
+   "sha256": "88dd8b16d0f8f9d7f43e0e78e7e16b30e9e40a7fc3a81f717f0c2edd02564315",
    "coverage": "complete"
   },
   {
@@ -3169,7 +3169,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "2fa902448d841e7cd7157c34c7cb129dcbe5169b725d935c385b152e30d56551",
+   "sha256": "8c69ff85df06465954fcbdea87e1a5b432288c7f6bb76c6e9b8af5ceb6053fd6",
    "coverage": "complete"
   },
   {
@@ -3180,7 +3180,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "ccc928be56a173cb8301a62bf9b59c3c8f4d06426a63902254d5e4f1d9f6c3f6",
+   "sha256": "a5abbc37b4a6ae0d5f4ba1cb90202e443e026522c7b8bc9d891d52514c8000d7",
    "coverage": "complete"
   },
   {

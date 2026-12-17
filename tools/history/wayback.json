@@ -436,7 +436,7 @@
   },
   {
    "set": "dk-aeroexpressen-2026",
-   "from": "20260615",
+   "from": "20260101",
    "to": "20261130",
    "ids": [
     "dk-aeroexpressen-freight"
@@ -627,6 +627,12 @@
    "url": "www.oresundsbron.com/da/erhverv/",
    "group": "dk",
    "from": "2025",
+   "to": "2026"
+  },
+  {
+   "url": "aeroexpressen.dk/",
+   "group": "dk",
+   "from": "2026",
    "to": "2026"
   }
  ]

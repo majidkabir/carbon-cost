@@ -2733,17 +2733,6 @@
    "coverage": "complete"
   },
   {
-   "id": "carbon-cost/no/2026-11-18",
-   "scheme": "no",
-   "country": "NO",
-   "file": "no/no-2026-11-18.orct.json",
-   "name": "Norwegian road tolls (bompenger, AutoPASS toll stations)",
-   "valid_from": "2026-11-18",
-   "valid_to": null,
-   "sha256": "22f3d8064043f51a50db00a6e947b34f536ccb622714aa2ceaebafc967a348b4",
-   "coverage": "complete"
-  },
-  {
    "id": "carbon-cost/no/2026-12-15",
    "scheme": "no",
    "country": "NO",

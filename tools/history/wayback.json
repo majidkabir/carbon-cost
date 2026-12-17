@@ -442,11 +442,13 @@
     "dk-aeroexpressen-freight"
    ],
    "must": {
-    "dk-aeroexpressen-freight": "All prices include sales tax"
+    "dk-aeroexpressen-freight": "LASTBILER"
    },
-   "builders": [
-    "dk_ferries"
-   ]
+   "urls": {
+    "dk-aeroexpressen-freight": {
+     "url": "https://aeroexpressen.dk/priser/"
+    }
+   }
   }
  ],
  "probes": [

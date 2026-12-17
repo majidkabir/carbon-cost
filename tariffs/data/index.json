@@ -819,6 +819,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/dk-aeroefaergerne/2027-01-05",
+   "scheme": "dk-aeroefaergerne",
+   "country": "DK",
+   "file": "dk/dk-aeroefaergerne-2027-01-05.orct.json",
+   "name": "Ærøfærgerne's ferries Svendborg–Ærøskøbing, Faaborg–Søby, Søby–Fynshav, trucks",
+   "valid_from": "2027-01-05",
+   "valid_to": "2028-01-04",
+   "sha256": "479b63ece5183cafb1f8a2b44ffb143b9adcfac9925807b11055dcf94bfdf34c",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/dk-aeroexpressen/2026-01-01",
    "scheme": "dk-aeroexpressen",
    "country": "DK",

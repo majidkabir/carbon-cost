@@ -1165,8 +1165,8 @@ func TestAtlandesEuro(t *testing.T) {
 }
 
 // Latvia's 3001-3500 kg trucks pay transitional provision 5's rates until
-// 31 December 2026 (EURO VI 5 EUR a day, EURO V 6) and Annex 2's from
-// 1 January 2027 (7 and 9).
+// 31 December 2026 (EURO VI 5 EUR a day, EURO V 6, EURO IV 7; zero-emission
+// nothing) and Annex 2's from 1 January 2027 (7, 9 and 10; nothing).
 func TestLatvia3500(t *testing.T) {
 	for _, tc := range []struct {
 		date time.Time
@@ -1177,6 +1177,10 @@ func TestLatvia3500(t *testing.T) {
 		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 5, 6},
 		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 6, 7},
 		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 5, 9},
+		{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), 4, 7},
+		{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 4, 10},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: tc.euro, CO2Class: 1}}, tc.date)
@@ -1191,6 +1195,19 @@ func TestLatvia3500(t *testing.T) {
 		}
 		if got != tc.want {
 			t.Errorf("%s EURO %d: %.2f, want %.2f: %v", tc.date.Format("2006-01-02"), tc.euro, got, tc.want, r.Lines)
+		}
+	}
+	// Zero-emission (CO2 class 5) 3001-3500 kg pays nothing in either table.
+	for _, d := range []time.Time{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: 6, CO2Class: 5}}, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range r.Lines {
+			if l.Country == "LV" && l.Amount != 0 {
+				t.Errorf("%s zero-emission: %.2f, want 0: %v", d.Format("2006-01-02"), l.Amount, r.Lines)
+			}
 		}
 	}
 }
@@ -4107,6 +4124,7 @@ func TestPOLSCA(t *testing.T) {
 	gk := [][2]float64{{18.68, 54.40}, {18.781135, 54.522891}, {14.904184, 56.07921}, {14.82, 56.16}}
 	length := func(m float64) rates.Truck { tr := truck40; tr.LengthM = m; return tr }
 	nov, apr, jun := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 15, 0, 0, 0, 0, time.UTC), time.Date(2026, 6, 30, 0, 0, 0, 0, time.UTC)
+	dec := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC) // the 10 December tariff, the BES from 1 December
 	for _, tc := range []struct {
 		name  string
 		path  [][2]float64
@@ -4122,6 +4140,9 @@ func TestPOLSCA(t *testing.T) {
 		{"Gdańsk-Nynäshamn, 16.5 m", gn, truck40, nov, 17 * (39 + 25.80)},
 		{"Gdańsk-Karlshamn, road train", gk, length(18.75), nov, 19 * (30 + 16.36)},
 		{"Gdańsk-Karlshamn before it opened", gk, truck40, jun, 0},
+		{"Świnoujście-Ystad, 16.5 m, December", sy, truck40, dec, 17 * (25 + 12.59)},
+		{"Gdańsk-Nynäshamn, 16.5 m, December", gn, truck40, dec, 17 * (39 + 25.03)},
+		{"Gdańsk-Karlshamn, road train, December", gk, length(18.75), dec, 19 * (30 + 15.87)},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"PL": 150, "SE": 150}, Path: tc.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck, FX: map[string]float64{"PLN": 4.25, "SEK": 11}}, tc.date)

@@ -8,7 +8,8 @@ announcement), from
   tariff page on unityline.eu links, its date on the page and in the
   file's name, and the editions no longer linked: 30 March 2026,
   polsca-tariff-2026-03-30, and 22 June 2026, polsca-tariff-2026-06-22):
-  one way, EUR net, the same both ways; per unit for trucks up to 7 m
+  one way, EUR net, the same both ways (each dataset names the edition's
+  PDF, from fetch.py's manifest); per unit for trucks up to 7 m
   and over 7 to 9 m (1.2, 1.3), per commenced metre for heavy goods
   vehicles over 9 m (1.4), the freight including one driver, a cabin
   place and two meals;
@@ -125,7 +126,15 @@ def group_name(m):
 
 
 def main(fetched, out):
-    eds = [tariff(os.path.basename(p), read(p)) for p in sorted(glob.glob(os.path.join(fetched, "polsca-tariff-*.txt")))]
+    paths = sorted(glob.glob(os.path.join(fetched, "polsca-tariff-*.txt")))
+    eds = [tariff(os.path.basename(p), read(p)) for p in paths]
+    # Each edition's PDF as fetch.py saved it (manifest.json): the dataset
+    # built from an edition names it.
+    try:
+        urls = {e["file"]: e["url"] for e in json.load(open(os.path.join(fetched, "manifest.json"), encoding="utf-8"))["files"]}
+    except (OSError, ValueError, KeyError):
+        urls = {}
+    pdf_url = {d: urls.get(os.path.basename(p)[:-4] + ".pdf") for p, (d, _) in zip(paths, eds)}
     notes_bes = [bes(os.path.basename(p), read(p)) for p in sorted(glob.glob(os.path.join(fetched, "polsca-bes-*.txt")))]
     try:
         osm = json.load(open(os.path.join(fetched, "polsca-osm.json"), encoding="utf-8"))
@@ -183,7 +192,9 @@ def main(fetched, out):
         d = {"country": "PL", "currency": "EUR", "valid_from": day, **({"valid_to": until} if until else {}), "crossings": True, "ferry": True,
              "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries " + ", ".join(crossings[:-1]) + " and " + crossings[-1] + ", trucks",
              "law": law,
-             "sources": [{"title": "POLSCA Baltic Ferries (Unity Line): freight tariff", "url": TARIFF_URL},
+             "sources": [{"title": "POLSCA Baltic Ferries (Unity Line): freight tariff", "url": TARIFF_URL}]
+                        + ([{"title": f"POLSCA Baltic Ferries: freight tariff valid from {ed_from}", "url": pdf_url[ed_from]}] if pdf_url.get(ed_from) else [])
+                        + [
                          {"title": "POLSCA Baltic Ferries (Unity Line): BES announcements", "url": BES_URL},
                          {"title": "OpenStreetMap (Overpass API): ferry lines and terminals", "url": "https://www.openstreetmap.org/"}],
              "vehicles": "Trucks over 3.5 t, by length (truck.length_m)", "min_kg": 3501,

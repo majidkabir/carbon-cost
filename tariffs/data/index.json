@@ -2531,7 +2531,7 @@
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
    "valid_from": "2026-03-01",
    "valid_to": "2026-12-31",
-   "sha256": "1d6cfaec8f51fa704472a34105fb3fd1f3df95778cd32ac4384138e48e12db57",
+   "sha256": "4c0a7f974883e347c8a8522e527944b4aa1b488977847846ac6f3fb840f3c98f",
    "coverage": "partial"
   },
   {
@@ -2971,7 +2971,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg and Gdańsk–Nynäshamn, trucks",
    "valid_from": "2026-03-30",
    "valid_to": "2026-03-31",
-   "sha256": "ce791a6aa0428ea0c2bda10847f653732b052af47a2b6e16b6a170f2e11ca43e",
+   "sha256": "3beb79050adb5e5328162f2abc222ffa3553df2c5bb41d11d89f7f7bd774d238",
    "coverage": "complete"
   },
   {
@@ -2982,7 +2982,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg and Gdańsk–Nynäshamn, trucks",
    "valid_from": "2026-04-01",
    "valid_to": "2026-06-21",
-   "sha256": "10350fae08a7daacac88a879f57dfbeb633191dc9f2b5e0ff408a0e015e0bf5c",
+   "sha256": "bb4e692ce826dfcb17b0ba08fdacc90024933394ee7365ab4992f8843d144b00",
    "coverage": "complete"
   },
   {
@@ -2993,7 +2993,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg and Gdańsk–Nynäshamn, trucks",
    "valid_from": "2026-06-22",
    "valid_to": "2026-07-05",
-   "sha256": "5ba4d262e0bc9b982edcdb450f7f8520abce7272695f24823487d77693c618e1",
+   "sha256": "e61423cba8b81c1670e41e57cd5afc17e595742b70b3b2713b8be3435abbfe53",
    "coverage": "complete"
   },
   {
@@ -3004,7 +3004,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-07-06",
    "valid_to": "2026-07-31",
-   "sha256": "5595eb6baa897051f9ef451360de20369ac9322703c37bccd868aa8621a8f42f",
+   "sha256": "afd126f3930fc28c2da56a359fd58f711dce759d5e612a1b569ba65be36d2031",
    "coverage": "complete"
   },
   {
@@ -3015,7 +3015,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-08-01",
    "valid_to": "2026-08-31",
-   "sha256": "0733ae528d79c1d10a4e6a9ff0de476b76dc7c09795098a633fc67d22740b6d5",
+   "sha256": "5542b3012d1e65c71fceb262e046dd6e026aa4e80b5f6b75b3a670876a92df86",
    "coverage": "complete"
   },
   {
@@ -3026,7 +3026,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-09-01",
    "valid_to": "2026-09-17",
-   "sha256": "955c75a66949dea60ccfed68d9582b4ae8568bca879b7284fcec85624b59e2ed",
+   "sha256": "ef937050ab1cf00779c3e5b195e7ae6089f27e9310891ebe4d57efe249e0a3a3",
    "coverage": "complete"
   },
   {
@@ -3037,7 +3037,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-09-18",
    "valid_to": "2026-09-30",
-   "sha256": "32cc56ddbbb63ec72e33e0116ef4894e716ec77c2aca3988dd7d889c9e725439",
+   "sha256": "6d619ff78bd57d00fc392baa9ebdab48cbf54bb3336f111bd4dfc19850e549d3",
    "coverage": "complete"
   },
   {
@@ -3048,7 +3048,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-10-01",
    "valid_to": "2026-10-31",
-   "sha256": "1c41312d4ea0e146e79ff84e855d91b655cd6ebe95d791e298811441e054a7d8",
+   "sha256": "a0125d6a09421f0751cf42e07720ac3a62182c99f30aab8a27c016f094db6cc4",
    "coverage": "complete"
   },
   {
@@ -3059,7 +3059,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-11-01",
    "valid_to": "2026-11-30",
-   "sha256": "822be09623c93cfe4dc55f27039d661d0b1a6670a70c5dc34d84ea7dfcdcf42f",
+   "sha256": "445a296257d43dc79faf159d19e656ab6cd7007d16915d795da3f81fd1f63baf",
    "coverage": "complete"
   },
   {
@@ -3070,7 +3070,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-12-01",
    "valid_to": "2026-12-09",
-   "sha256": "628b6d6edeaee4ef098e79509177d45005a958041c9ab9453e2f26db379cf6fe",
+   "sha256": "265163cac6f4b7f998f092c09d21e633e2a003d31eea072491bccebb3d5f1595",
    "coverage": "complete"
   },
   {
@@ -3081,7 +3081,7 @@
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-12-10",
    "valid_to": null,
-   "sha256": "fd1e32068d11364f9c689cb08b79aea76fff42dbd9d2fad3332d48419dc2997e",
+   "sha256": "8c21fe829bff82f4542a48af48624b9886df6eb160a5a5ebd1bd4654f81c0f3f",
    "coverage": "complete"
   },
   {

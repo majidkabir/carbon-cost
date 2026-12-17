@@ -10,8 +10,15 @@ for 1 day, 7 days, 30 days and a year, by maximum mass (3001-3500 kg,
 "Bezemisiju" zero-emission is CO2 class 5). The table keeps the 1-day
 rate. The date the annex applies from is read from its heading ("stājas
 spēkā 01.03.2026").
+
+A transitional provision may hold back the annex's new rates for
+3001-3500 kg to a later day and give the rates until then (provision 5:
+the 22 January 2026 amendments apply to them from 1 January 2027, and
+until 31 December 2026 its own table applies): the table from the
+annex's date then takes the provision's rates for that mass, and a second
+table from the later day takes the annex's.
 """
-import html, json, os, re, sys
+import datetime, html, json, os, re, sys
 
 EURO = [("EURO 0, I, II", [0, 1, 2]), ("EURO III", [3]), ("EURO IV", [4]), ("EURO V, EEV", [5]),
         ("EURO VI un mazāk piesārņojošs", [6]), ("Bezemisiju", None)]
@@ -88,6 +95,16 @@ def rows_euro(parts, classes=EURO):
     return rows
 
 
+LV_MONTHS = {"janvāra": 1, "februāra": 2, "marta": 3, "aprīļa": 4, "maija": 5, "jūnija": 6, "jūlija": 7,
+             "augusta": 8, "septembra": 9, "oktobra": 10, "novembra": 11, "decembra": 12}
+# "Grozījumi šā likuma 2. pielikuma 1. punktā attiecībā uz nodevas likmi
+# transportlīdzekļiem ar pilnu masu no 3001 kilograma līdz 3500 kilogramiem
+# piemērojami no 2027. gada 1. janvāra. Līdz 2026. gada 31. decembrim
+# transportlīdzekļiem ar pilnu masu no 3001 kilograma līdz 3500 kilogramiem
+# piemērojamas šādas likmes: <table>"
+HELD = re.compile(r"(\d+)\. Grozījumi šā likuma 2\. pielikuma 1\. punktā attiecībā uz nodevas likmi transportlīdzekļiem ar pilnu masu no 3001 kilograma līdz 3500 kilogramiem piemērojami no (\d{4})\. gada (\d+)\. (\w+)\. Līdz \d{4}\. gada \d+\. \w+ transportlīdzekļiem ar pilnu masu no 3001 kilograma līdz 3500 kilogramiem piemērojamas šādas likmes: (.*?Bezemisiju \d+ \d+ \d+ \d+)")
+
+
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -106,10 +123,26 @@ def main(fetched, out):
         return write(out, valid_from, rows_2017(parts), "Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of 28 July 2017 (in force 22 August 2017): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (up to 3, or 4 and more, over 12 t) and EURO class (0-II, III, IV and better). The table keeps the 1-day rate. A fee, without VAT.")
     if not worded:
         sys.exit("Latvia: Annex 2's wording law (\"Pielikums <date>. likuma redakcijā\") not read")
-    write(out, valid_from, rows_euro(parts), f"Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of {worded} (in force {since}): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (2 and 3, or 4 and more, over 12 t) and EURO class; zero-emission vehicles pay nothing. The table keeps the 1-day rate. A fee, without VAT.")
+    law = f"Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of {worded} (in force {since}): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (2 and 3, or 4 and more, over 12 t) and EURO class; zero-emission vehicles pay nothing. The table keeps the 1-day rate. A fee, without VAT."
+    rows = rows_euro(parts)
+    h = HELD.search(t)
+    if h and h.group(4) in LV_MONTHS:
+        later = f"{h.group(2)}-{LV_MONTHS[h.group(4)]:02d}-{int(h.group(3)):02d}"
+        if later > valid_from:
+            held = rows_euro(["", "1", " " + h.group(5)])
+            until = f"{int(h.group(3))} {MONTHS_EN[LV_MONTHS[h.group(4)] - 1]} {h.group(2)}"
+            end = (datetime.date.fromisoformat(later) - datetime.timedelta(days=1)).isoformat()
+            write(out, valid_from, held + [r for r in rows if r.get("max_kg") != 3500],
+                  law + f" Transitional provision {h.group(1)} holds the annex's new rates for 3001-3500 kg back to {until}: until then that mass pays the provision's own rates, which this table uses.",
+                  valid_to=end)
+            write(out, later, rows, law + f" For 3001-3500 kg the annex's rates apply from {until} (transitional provision {h.group(1)}).")
+            return
+    elif "Sk. pārejas noteikumu" in annex and "3001 kilograma līdz 3500" in t[t.find("Pārejas noteikumi"):]:
+        sys.exit("Latvia: Annex 2 refers to a transitional provision on 3001-3500 kg that wasn't read")
+    write(out, valid_from, rows, law)
 
 
-def write(out, valid_from, rows, law):
+def write(out, valid_from, rows, law, valid_to=None):
     tb = {
         "country": "LV", "currency": "EUR", "valid_from": valid_from,
         "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
@@ -121,6 +154,8 @@ def write(out, valid_from, rows, law):
         "per_day": True,
         "rows": rows,
     }
+    if valid_to:
+        tb["valid_to"] = valid_to
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"lv-{valid_from}.json")
     json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)

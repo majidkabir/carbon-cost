@@ -110,7 +110,7 @@ def bands(items, over=None):
         out[-1] = (out[-1][0], start, out[-1][2])  # the last band runs to where the price per metre begins
         base = out[-1][2]
         for m in range(start + 1, MAX_M + 1):  # each started metre over
-            out.append((m - 1, m, base + per * (m - start)))
+            out.append((m - 1, m, round(base + per * (m - start), 2)))
     return out
 
 
@@ -189,7 +189,8 @@ def aeroefaergerne(page):
         sys.exit("Ærøfærgerne: the prices' dates not found")
     vf = f"{m.group(3)}-{DA_MONTHS.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
     vt = f"{m.group(6)}-{DA_MONTHS.index(m.group(5)) + 1:02d}-{int(m.group(4)):02d}"
-    i = page.find("Lastbil inkl. fører (priserne er incl. moms)")
+    # 2027's page: "Lastbil / Traktor (priserne er incl. moms)".
+    i = max(page.find("Lastbil inkl. fører (priserne er incl. moms)"), page.find("Lastbil / Traktor (priserne er incl. moms)"))
     rows = re.findall(r"Lastbil (indtil 12|12-19|over 19) meter(?: - tillæg pr\. meter)? \(heraf moms " + NUM + r"\) kr\. " + NUM, page[i:i + 600])
     if i < 0 or [r[0] for r in rows] != ["indtil 12", "12-19", "over 19"]:
         sys.exit(f"Ærøfærgerne: the trucks' prices not found ({[r[0] for r in rows]})")
@@ -296,7 +297,13 @@ def main(fetched, out):
                        + f"; taken without the VAT, each started metre over 19 m added: DKK {band_text(b)}. Each crossing is priced on its own.")
                 build(line, cfg, b, vf, vt, law, osm, lines, permit, out, url)
         elif line == "aeroexpressen":
-            y, items, sur = aeroexpressen(page)
+            try:
+                y, items, sur = aeroexpressen(page)
+            except SystemExit as e:
+                # Its 2027 page no longer says the prices include VAT: not
+                # built (2026's table comes from an archived copy).
+                print(f"::warning title=ÆrøXpressen::{e}; not built")
+                continue
             periods = [(f"{y}-01-01", f"{y}-12-31", 0.0)]
             if sur and sur[0].startswith(y):
                 end = (datetime.date.fromisoformat(sur[0]) - datetime.timedelta(days=1)).isoformat()

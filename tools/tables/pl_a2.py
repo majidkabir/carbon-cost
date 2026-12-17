@@ -8,8 +8,14 @@ stations to each other, standard (manual) prices.
 
 Categories: 2, two axles (at least one with twin wheels) or two axles with
 trailers; 3, three axles or two axles (twin wheels) with trailers; 4, more
-than three axles or three axles with trailers. The table counts the motor
-vehicle's axles (motor_axles); a semi-trailer counts as a trailer.
+than three axles or three axles with trailers. The plazas count the axles of
+the vehicle with its trailer, as the operators' payment partner Autopay
+says (category 4: "vehicles or combinations with more than 3 axles ... a
+typical tractor unit with semi-trailer"): 2 axles category 2, 3 axles
+category 3, 4 or more category 4.
+
+The price lists include 23% VAT (the plaza's ticket is the VAT invoice);
+the prices here exclude it: each is divided by 1.23.
 
 The stations are placed at the motorway junctions of their names on the
 A2 and at their toll booths in OpenStreetMap (pl-concessions-osm.json);
@@ -39,13 +45,15 @@ STATIONS = ["Konin Modła", "Sługocin", "Słupca", "Września", "Poznań Wschó
 # OpenStreetMap's names where they differ: the junction names without the town, the plazas' booths.
 OSM = {"Konin Modła": ["Modła"], "Świecko": ["PPO Świecko", "Świecko"]}
 BOX = (52.1, 14.5, 52.55, 18.4)  # south, west, north, east
-GROUPS = [  # (group, category, bounds on the motor vehicle's axles and the trailer)
+GROUPS = [  # (group, category, bounds on the axles of the vehicle with its trailer)
     ("4", "4", {"min_axles": 4}),
-    ("4 (3 axles with trailer)", "4", {"min_axles": 3, "max_axles": 3, "trailer": True}),
-    ("3", "3", {"min_axles": 3, "max_axles": 3, "trailer": False}),
-    ("3 (2 axles with trailer)", "3", {"max_axles": 2, "trailer": True}),
-    ("2", "2", {"max_axles": 2, "trailer": False}),
+    ("3", "3", {"min_axles": 3, "max_axles": 3}),
+    ("2", "2", {"max_axles": 2}),
 ]
+VAT = 1.23  # Poland's standard rate, in the price lists' prices
+TOTAL_AXLES = ("The plazas count the axles of the vehicle with its trailer (Autopay, the operators' payment partner: category 4 is "
+               "\"vehicles or combinations with more than 3 axles\", a typical tractor unit with semi-trailer): 2 axles category 2, "
+               "3 axles category 3, 4 or more category 4.")
 
 
 def matrix(path):
@@ -160,23 +168,22 @@ def main(fetched, out):
     placed = {s["name"] for s in stations}
     prices = {k: v for k, v in prices.items() if set(k.split("|")) <= placed}
     groups = [{"name": g, "min_kg": 3501} | b for g, _, b in GROUPS]
-    prices = {k: {g: v[cat] for g, cat, _ in GROUPS} for k, v in prices.items()}
+    prices = {k: {g: v[cat] / VAT for g, cat, _ in GROUPS} for k, v in prices.items()}
     full = {n: tables[n][0][15] for n in tables}
-    t = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True, "motor_axles": True,
+    t = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True,
          "osm_extract": d.get("osm3s", {}).get("timestamp_osm_base", "")[:10],
          "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
          "law": (f"Autostrada Wielkopolska's price list (cennik przejazdów) from {start} for the A2 Świecko-Nowy Tomyśl-Konin (Autostrada Wielkopolska II and Autostrada Wielkopolska), "
-                 f"the price from station to station paid at the plazas: category 2 (two axles with twin wheels, or two axles with trailers) PLN {full['2']:g} Konin Modła-Świecko, "
+                 f"the price from station to station paid at the plazas, including 23% VAT: category 2 (two axles with twin wheels, or two axles with trailers) PLN {full['2']:g} Konin Modła-Świecko, "
                  f"category 3 (three axles, or two axles with twin wheels with trailers) PLN {full['3']:g}, category 4 (more than three axles, or three axles with trailers) PLN {full['4']:g}. "
-                 "A semi-trailer counts as a trailer (Prawo o ruchu drogowym art. 2 pkt 44). The category goes by the motor vehicle's own axles (give truck.motor_axles; without it all the "
-                 "truck's axles count) and whether it tows a trailer. The Poznań ring between Poznań Zachód and Poznań Wschód is free. The e-TOLL doesn't charge this stretch. "
+                 f"{TOTAL_AXLES} Prices here exclude VAT: each is divided by 1.23. The Poznań ring between Poznań Zachód and Poznań Wschód is free. The e-TOLL doesn't charge this stretch. "
                  "The stations are placed at the motorway junctions of their names and their toll booths in OpenStreetMap. Videotolling prices (Poznań-Konin) aren't modelled."),
          "sources": [{"title": "Autostrada Wielkopolska: Cennik przejazdów", "url": URL}] + ([news] if news else [])
          + [{"title": f"Autostrada Wielkopolska: tabela opłat, kategoria {n}", "url": pdf(n)} for n in ("2", "3", "4")]
          + [{"title": "OpenStreetMap (Overpass API): A2 junctions and toll booths", "url": "https://www.openstreetmap.org/"}],
          "vehicles": "Vehicles over 3.5 t (categories 2-4)", "min_kg": 3501,
          "tolled_roads": "A2 Świecko (German border) - Konin (Modła), 255 km; free between Poznań Zachód and Poznań Wschód.",
-         "closed_systems": [{"name": "A2 Świecko-Konin (Autostrada Wielkopolska)", "law": "Autostrada Wielkopolska's tabele opłat, categories 2-4, PLN",
+         "closed_systems": [{"name": "A2 Świecko-Konin (Autostrada Wielkopolska)", "law": "Autostrada Wielkopolska's tabele opłat, categories 2-4, PLN excluding VAT (the tables' prices / 1.23)",
                              "groups": groups, "stations": stations, "prices": prices}],
          "rows": []}
     os.makedirs(out, exist_ok=True)

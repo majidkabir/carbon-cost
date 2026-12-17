@@ -2728,8 +2728,8 @@
    "file": "no/no-2024-01-01.orct.json",
    "name": "Norwegian road tolls (bompenger, AutoPASS toll stations)",
    "valid_from": "2024-01-01",
-   "valid_to": "2026-11-17",
-   "sha256": "a74932f2777534d4482a3d22816dfbe80f9fbdd19e252d2a6a44c4fe288e39c0",
+   "valid_to": "2026-12-14",
+   "sha256": "767dea762e6a7a19a26af42cd5ee5dbd8c0ac9450b803fd90394d9be36ce231e",
    "coverage": "complete"
   },
   {

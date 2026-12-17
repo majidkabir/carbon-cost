@@ -125,20 +125,33 @@ def main(fetched, out):
         sys.exit("Latvia: Annex 2's wording law (\"Pielikums <date>. likuma redakcijā\") not read")
     law = f"Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of {worded} (in force {since}): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (2 and 3, or 4 and more, over 12 t) and EURO class; zero-emission vehicles pay nothing. The table keeps the 1-day rate. A fee, without VAT."
     rows = rows_euro(parts)
-    h = HELD.search(t)
-    if h and h.group(4) in LV_MONTHS:
+    # The provision that holds back this annex's rates: the one whose day
+    # is after the annex's (a later one may hold back a later annex).
+    trans = t[t.find("Pārejas noteikumi"):]
+    held_by = [h for h in HELD.finditer(trans) if h.group(4) in LV_MONTHS
+               and f"{h.group(2)}-{LV_MONTHS[h.group(4)]:02d}-{int(h.group(3)):02d}" > valid_from]
+    h = held_by[0] if held_by else None
+    if h:
         later = f"{h.group(2)}-{LV_MONTHS[h.group(4)]:02d}-{int(h.group(3)):02d}"
-        if later > valid_from:
-            held = rows_euro(["", "1", " " + h.group(5)])
-            until = f"{int(h.group(3))} {MONTHS_EN[LV_MONTHS[h.group(4)] - 1]} {h.group(2)}"
-            end = (datetime.date.fromisoformat(later) - datetime.timedelta(days=1)).isoformat()
-            write(out, valid_from, held + [r for r in rows if r.get("max_kg") != 3500],
-                  law + f" Transitional provision {h.group(1)} holds the annex's new rates for 3001-3500 kg back to {until}: until then that mass pays the provision's own rates, which this table uses.",
-                  valid_to=end)
-            write(out, later, rows, law + f" For 3001-3500 kg the annex's rates apply from {until} (transitional provision {h.group(1)}).")
-            return
-    elif "Sk. pārejas noteikumu" in annex and "3001 kilograma līdz 3500" in t[t.find("Pārejas noteikumi"):]:
-        sys.exit("Latvia: Annex 2 refers to a transitional provision on 3001-3500 kg that wasn't read")
+        held = rows_euro(["", "1", " " + h.group(5)])
+        until = f"{int(h.group(3))} {MONTHS_EN[LV_MONTHS[h.group(4)] - 1]} {h.group(2)}"
+        end = (datetime.date.fromisoformat(later) - datetime.timedelta(days=1)).isoformat()
+        # Zero-emission rows first, as rows_euro orders them, so each
+        # class keeps its place (and id) in both tables.
+        write(out, valid_from, sorted(held + [r for r in rows if r.get("max_kg") != 3500], key=lambda r: "co2_class" not in r),
+              law + f" Transitional provision {h.group(1)} holds the annex's new rates for 3001-3500 kg back to {until}: until then that mass pays the provision's own rates, which this table uses.",
+              valid_to=end)
+        write(out, later, rows, law + f" For 3001-3500 kg the annex's rates apply from {until} (transitional provision {h.group(1)}).")
+        return
+    # A provision on annex 2 point 1 (3001-3500 kg) not read: its rates
+    # may still apply, so nothing is built rather than the annex's.
+    read_spans = [x.span() for x in HELD.finditer(trans) if x.group(4) in LV_MONTHS]
+    for m in re.finditer(r"2\. pielikuma 1\. punkt", trans):
+        near = trans[max(0, m.start() - 100):m.start() + 400]
+        years = re.findall(r"(20\d\d)\. gada", near)
+        if "3001 kilogram" in near and years and max(years) >= valid_from[:4] \
+                and not any(a0 <= m.start() < b0 for a0, b0 in read_spans):
+            sys.exit(f"Latvia: a transitional provision on 3001-3500 kg wasn't read: {near[:200]}")
     write(out, valid_from, rows, law)
 
 

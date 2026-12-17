@@ -1,7 +1,7 @@
 {
  "orct": "0.3",
  "dataset": {
-  "id": "carbon-cost/no/2026-11-18",
+  "id": "carbon-cost/no/2026-12-15",
   "scheme": {
    "id": "no",
    "name": "Norwegian road tolls (bompenger, AutoPASS toll stations)",
@@ -12,14 +12,14 @@
    "role": "third_party",
    "url": "https://github.com/majidkabir/carbon-cost"
   },
-  "valid_from": "2026-11-18",
+  "valid_from": "2026-12-15",
   "currency": "NOK",
   "timezone": "Europe/Oslo",
   "license": "MIT",
   "method": "Veglova § 27 and the toll projects' Storting decisions; prices per passage for large vehicles (takstgruppe 2, over 3,500 kg) as registered for each AutoPASS toll station in NVDB, Statens vegvesen's national road database (object type 45 Bomstasjon), with the charged direction and the hour rule (timesregel: after a paid passage the project's other stations are free for the time given; where the tariff decision says so, at Fjellinjen and in Bypakke Bergen, the hour's highest price is charged). Rush-hour prices (Rushtidstakst stor bil) apply in the rush hours of each project's tariff decision, Monday to Friday except public holidays (the helligdager of helligdagsfredloven § 2, and 1 and 17 May, which lov 26. april 1947 nr. 1 equates with Sundays); in Miljøpakke Trondheim (Vegamot) and Bypakke Tenk Tromsø also not on Christmas Eve, New Year's Eve and the Wednesday before Easter, at Fjellinjen not in July, as each project's rules say. Large vehicles' environmental prices (Euro VI, zero-emission) as the tariff decisions or price pages of Bypakke Tenk Tromsø - BPS Nord, Ferde AS - Bomringen Bergen, Ferde AS - Bomringen i Kristiansand, Fjellinjen AS, Vegamot AS give them; elsewhere every truck pays NVDB's price. Tolls carry no VAT.",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
-   "path": "no-2026-11-18.json"
+   "path": "no-2026-12-15.json"
   },
   "required_features": ["rule.passage_group", "time_classes", "type.point"]
  },
@@ -2104,7 +2104,7 @@
      "type": "Point",
      "coordinates": [5.729162, 58.951937]
     },
-    "heading": 357.8
+    "heading": 357.9
    },
    "note": "Toll project: Ferde AS - Bymiljøpakken Nord Jæren"
   },
@@ -5037,13 +5037,14 @@
   {
    "id": "pt389",
    "type": "point",
-   "name": "NVDB 1025249143",
+   "name": "FV 6612 Hofstad",
    "location": {
     "geometry": {
      "type": "Point",
      "coordinates": [10.283113, 63.255905]
     }
-   }
+   },
+   "note": "Toll project: E6 Ulsberg-Melhus"
   },
   {
    "id": "pt390",
@@ -5495,6 +5496,18 @@
     },
     "heading": 25.1
    }
+  },
+  {
+   "id": "pt427",
+   "type": "point",
+   "name": "E6 Garli",
+   "location": {
+    "geometry": {
+     "type": "Point",
+     "coordinates": [10.113172, 62.890213]
+    }
+   },
+   "note": "Toll project: E6 Ulsberg-Melhus"
   }
  ],
  "charges": [
@@ -6363,7 +6376,7 @@
     ["pt325", null, null, "61"],
     ["pt326", null, null, "61"],
     ["pt327", null, null, "61"],
-    ["pt328", null, null, "65"],
+    ["pt328", null, null, "66"],
     ["pt329", null, null, "129"],
     ["pt330", null, null, "129"],
     ["pt331", null, null, "129"],
@@ -6488,8 +6501,8 @@
     ["pt386", null, null, "111"],
     ["pt387", null, null, "32"],
     ["pt388", null, null, "127"],
-    ["pt389", null, null, "65"],
-    ["pt390", null, null, "91"],
+    ["pt389", null, null, "66"],
+    ["pt390", null, null, "93"],
     ["pt391", null, null, "187"],
     ["pt392", null, null, "116"],
     ["pt393", null, null, "90"],
@@ -6525,7 +6538,8 @@
     ["pt423", null, null, "76"],
     ["pt424", null, null, "114"],
     ["pt425", null, null, "21"],
-    ["pt426", null, null, "21"]
+    ["pt426", null, null, "21"],
+    ["pt427", null, null, "81"]
    ],
    "sources": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11"],
    "basis": "transcribed"

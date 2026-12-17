@@ -775,7 +775,7 @@ func TestPointsAtTheSameSpot(t *testing.T) {
 			t.Errorf("%s: %d passages; want %d: %q", what, n, want, ls)
 		}
 	}
-	count("NO", pos("no/no-2026-11-18.orct.json", "FV 6612 Hofstad"), Request{Truck: truck40, CargoKg: 1000, FX: map[string]float64{"NOK": 11.7}}, 1, "Hofstad")
+	count("NO", pos(latestFile("no/no-20"), "FV 6612 Hofstad"), Request{Truck: truck40, CargoKg: 1000, FX: map[string]float64{"NOK": 11.7}}, 1, "Hofstad")
 	count("SE", pos("se/se-congestion-stockholm-2020-01-01.orct.json", "Essingeleden"), Request{Truck: truck40, CargoKg: 1000, Time: "08:00", FX: map[string]float64{"SEK": 11}}, 1, "Essingeleden")
 }
 
@@ -2225,4 +2225,20 @@ func TestShareKeys(t *testing.T) {
 	if err != nil || !hasNote(out, "tolled_share.XX: the trip has no km in XX") {
 		t.Errorf("XX: %v %v", err, out.Notes)
 	}
+}
+
+// latestFile is the newest dataset file whose name starts with prefix (a
+// country's current table, which a new table replaces).
+func latestFile(prefix string) string {
+	set, err := tariffs.Load()
+	if err != nil {
+		panic(err)
+	}
+	f := ""
+	for _, d := range set.All {
+		if strings.HasPrefix(d.File, prefix) && d.File > f {
+			f = d.File
+		}
+	}
+	return f
 }

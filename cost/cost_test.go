@@ -1164,6 +1164,37 @@ func TestAtlandesEuro(t *testing.T) {
 	}
 }
 
+// Latvia's 3001-3500 kg trucks pay transitional provision 5's rates until
+// 31 December 2026 (EURO VI 5 EUR a day, EURO V 6) and Annex 2's from
+// 1 January 2027 (7 and 9).
+func TestLatvia3500(t *testing.T) {
+	for _, tc := range []struct {
+		date time.Time
+		euro int
+		want float64
+	}{
+		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 5, 6},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 5, 9},
+	} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: tc.euro, CO2Class: 1}}, tc.date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if l.Country == "LV" {
+				got += l.Amount
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s EURO %d: %.2f, want %.2f: %v", tc.date.Format("2006-01-02"), tc.euro, got, tc.want, r.Lines)
+		}
+	}
+}
+
 // Latvia's road user charge is time-based: one day's rate per trip,
 // whatever the km.
 func TestLatviaPerDay(t *testing.T) {
@@ -1975,9 +2006,10 @@ func TestPrice_FuelCountry(t *testing.T) {
 		}
 	}
 	// Portugal's adicionamento: the portarias of 2024 (each in force the next
-	// working day), 67.395 in 2025, 70.0405 in 2026.
+	// working day), 67.395 in 2025, 70.0405 in 2026, 78.2859 in 2027
+	// (Ofício Circulado 25126/2026).
 	for d, want := range map[string]float64{"2024-08-23": 56.246, "2024-08-26": 68.368, "2024-09-13": 74.429,
-		"2024-09-16": 81, "2025-06-01": 67.395, "2026-11-03": 70.0405} {
+		"2024-09-16": 81, "2025-06-01": 67.395, "2026-11-03": 70.0405, "2027-03-01": 78.2859} {
 		date, _ := time.Parse("2006-01-02", d)
 		r, err = Price(cphHam, all(t), Request{CargoKg: 20000, Truck: truck40, FuelCountry: "PT"}, date)
 		if err != nil {
@@ -3895,10 +3927,48 @@ func TestMessina(t *testing.T) {
 	}
 }
 
+// The Strait of Messina in December 2026 (Caronte & Tourist's fares valid
+// 1-31 December, fuel surcharge 8.80 EUR): 15.51-16.50 m one way 165.30
+// EUR Messina-Villa San Giovanni and 224.00 back, 11.51-12.50 m 141.30 and
+// 197.10, plus 4.30 EUR per trip for the port company's services.
+func TestMessinaDecember(t *testing.T) {
+	date := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	toCalabria := [][2]float64{{15.522, 38.130}, {15.529591, 38.136352}, {15.615476, 38.213285}, {15.635, 38.218}}
+	toSicily := [][2]float64{{15.635, 38.218}, {15.615476, 38.213285}, {15.529591, 38.136352}, {15.522, 38.130}}
+	rigid := truck40
+	rigid.LengthM = 12
+	for _, tc := range []struct {
+		name  string
+		path  [][2]float64
+		truck rates.Truck
+		want  float64
+	}{
+		{"to Calabria, 16.5 m", toCalabria, truck40, 169.60},
+		{"to Sicily, 16.5 m", toSicily, truck40, 228.30},
+		{"to Calabria, 12 m", toCalabria, rigid, 145.60},
+		{"to Sicily, 12 m", toSicily, rigid, 201.40},
+	} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 20, CountryKm: map[string]float64{"IT": 20}, Path: tc.path}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck}, date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if strings.Contains(l.Section, "Strait of Messina") {
+				got += l.Amount
+			}
+		}
+		if math.Abs(got-tc.want) > 0.011 {
+			t.Errorf("%s: %.2f EUR, want %.2f: %v", tc.name, got, tc.want, r.Notes)
+		}
+	}
+}
+
 // Bornholmslinjen's freight prices (loaded, excluding VAT): 2026 Køge-Rønne
 // 1,013 DKK for a semi-trailer to 17 m (1,078 in 2027), Ystad-Rønne 1,065
 // DKK for a road train to 19 m, Rønne-Sassnitz 2,495 DKK; a 12 m rigid
-// truck, a lorry over 10 m, 703 DKK on Køge-Rønne.
+// truck, a lorry over 10 m, 703 DKK on Køge-Rønne (744 in 2027).
 func TestBornholm(t *testing.T) {
 	koge := [][2]float64{{12.19, 55.456}, {12.202263, 55.454895}, {14.625569, 55.087042}, {14.69, 55.10}}
 	ystad := [][2]float64{{13.826, 55.427}, {13.801016, 55.395578}, {14.627326, 55.08976}, {14.69, 55.10}}
@@ -3918,6 +3988,7 @@ func TestBornholm(t *testing.T) {
 		{"Køge-Rønne, semi-trailer, 2026", koge, truck40, d26, 1013},
 		{"Køge-Rønne, semi-trailer, 2027", koge, truck40, d27, 1078},
 		{"Køge-Rønne, 12 m lorry, 2026", koge, rigid, d26, 703},
+		{"Køge-Rønne, 12 m lorry, 2027", koge, rigid, d27, 744},
 		{"Ystad-Rønne, road train, 2026", ystad, train, d26, 1065},
 		{"Rønne-Sassnitz, semi-trailer, 2026", sassnitz, truck40, d26, 2495},
 	} {

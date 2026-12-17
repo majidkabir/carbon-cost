@@ -18,7 +18,7 @@ until 31 December 2026 its own table applies): the table from the
 annex's date then takes the provision's rates for that mass, and a second
 table from the later day takes the annex's.
 """
-import html, json, os, re, sys
+import datetime, html, json, os, re, sys
 
 EURO = [("EURO 0, I, II", [0, 1, 2]), ("EURO III", [3]), ("EURO IV", [4]), ("EURO V, EEV", [5]),
         ("EURO VI un mazāk piesārņojošs", [6]), ("Bezemisiju", None)]
@@ -131,8 +131,10 @@ def main(fetched, out):
         if later > valid_from:
             held = rows_euro(["", "1", " " + h.group(5)])
             until = f"{int(h.group(3))} {MONTHS_EN[LV_MONTHS[h.group(4)] - 1]} {h.group(2)}"
+            end = (datetime.date.fromisoformat(later) - datetime.timedelta(days=1)).isoformat()
             write(out, valid_from, held + [r for r in rows if r.get("max_kg") != 3500],
-                  law + f" Transitional provision {h.group(1)} holds the annex's new rates for 3001-3500 kg back to {until}: until then that mass pays the provision's own rates, which this table uses.")
+                  law + f" Transitional provision {h.group(1)} holds the annex's new rates for 3001-3500 kg back to {until}: until then that mass pays the provision's own rates, which this table uses.",
+                  valid_to=end)
             write(out, later, rows, law + f" For 3001-3500 kg the annex's rates apply from {until} (transitional provision {h.group(1)}).")
             return
     elif "Sk. pārejas noteikumu" in annex and "3001 kilograma līdz 3500" in t[t.find("Pārejas noteikumi"):]:
@@ -140,7 +142,7 @@ def main(fetched, out):
     write(out, valid_from, rows, law)
 
 
-def write(out, valid_from, rows, law):
+def write(out, valid_from, rows, law, valid_to=None):
     tb = {
         "country": "LV", "currency": "EUR", "valid_from": valid_from,
         "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
@@ -152,6 +154,8 @@ def write(out, valid_from, rows, law):
         "per_day": True,
         "rows": rows,
     }
+    if valid_to:
+        tb["valid_to"] = valid_to
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"lv-{valid_from}.json")
     json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)

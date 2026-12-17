@@ -293,13 +293,14 @@ func TestPointFaresByPrice(t *testing.T) {
 			if ch.Type != "point" {
 				continue
 			}
-			fs, _ := pointFares(ds, ch, truck40, "2026-11-26", 12)
+			day := ds.ValidFrom // a day the table is in force
+			fs, _ := pointFares(ds, ch, truck40, day, 12)
 			shown := map[string]bool{}
 			for _, f := range fs {
 				shown[f.From] = true
 			}
 			low := fs[len(fs)-1].Rate.Total
-			when := noon(ds, "2026-11-26")
+			when := noon(ds, day)
 			for _, o := range ds.Doc.Objects {
 				if a := calc(ds, truck40, []orct.Event{{Dataset: ds.ID, Object: o.ID, Time: when}}); !shown[o.ID] && a.OK && a.Total > low {
 					t.Errorf("%s (%s) NOK %v at noon isn't shown; the dearest shown are down to %v", o.ID, o.Name, a.Total, low)

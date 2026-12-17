@@ -881,7 +881,7 @@
    "name": "Bornholmslinjen's ferries to Bornholm, trucks",
    "valid_from": "2027-01-01",
    "valid_to": "2027-12-31",
-   "sha256": "cd795d622182574372c175e6f6ab44ac7ade617d54fb5f0452f4ead6fd6d2eef",
+   "sha256": "208e3a8bf6e4f7664931f0893406cae40006837002e4ffe6f36e7725899d66c0",
    "coverage": "complete"
   },
   {
@@ -2304,6 +2304,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/it-messina/2026-12-01",
+   "scheme": "it-messina",
+   "country": "IT",
+   "file": "it/it-messina-2026-12-01.orct.json",
+   "name": "Strait of Messina ferry (Caronte & Tourist), trucks",
+   "valid_from": "2026-12-01",
+   "valid_to": "2026-12-31",
+   "sha256": "1009206f84202ad52c2313a45b49f49e81689d2d210688d324393f6c7af34cf9",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/li/2024-01-01",
    "scheme": "li",
    "country": "LI",
@@ -2519,8 +2530,19 @@
    "file": "lv/lv-2026-03-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
    "valid_from": "2026-03-01",
+   "valid_to": "2026-12-31",
+   "sha256": "1d6cfaec8f51fa704472a34105fb3fd1f3df95778cd32ac4384138e48e12db57",
+   "coverage": "partial"
+  },
+  {
+   "id": "carbon-cost/lv/2027-01-01",
+   "scheme": "lv",
+   "country": "LV",
+   "file": "lv/lv-2027-01-01.orct.json",
+   "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
+   "valid_from": "2027-01-01",
    "valid_to": null,
-   "sha256": "d57cd0b13bc632eaa2c75c2565da0620b96080d1f0c81aeed394049852eb1422",
+   "sha256": "a23130b070ddb71bf11ec6cfcda9f13f0704bc806dfaf914a76fb54d809e14d1",
    "coverage": "partial"
   },
   {
@@ -2706,19 +2728,19 @@
    "file": "no/no-2024-01-01.orct.json",
    "name": "Norwegian road tolls (bompenger, AutoPASS toll stations)",
    "valid_from": "2024-01-01",
-   "valid_to": "2026-11-17",
-   "sha256": "a74932f2777534d4482a3d22816dfbe80f9fbdd19e252d2a6a44c4fe288e39c0",
+   "valid_to": "2026-12-14",
+   "sha256": "767dea762e6a7a19a26af42cd5ee5dbd8c0ac9450b803fd90394d9be36ce231e",
    "coverage": "complete"
   },
   {
-   "id": "carbon-cost/no/2026-11-18",
+   "id": "carbon-cost/no/2026-12-15",
    "scheme": "no",
    "country": "NO",
-   "file": "no/no-2026-11-18.orct.json",
+   "file": "no/no-2026-12-15.orct.json",
    "name": "Norwegian road tolls (bompenger, AutoPASS toll stations)",
-   "valid_from": "2026-11-18",
+   "valid_from": "2026-12-15",
    "valid_to": null,
-   "sha256": "22f3d8064043f51a50db00a6e947b34f536ccb622714aa2ceaebafc967a348b4",
+   "sha256": "574f2b01681399048a964573cb7820639e137d9bf56581513074426d4c086940",
    "coverage": "complete"
   },
   {
@@ -2817,7 +2839,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2023-03-09",
    "valid_to": "2024-03-10",
-   "sha256": "8493615bf3c3d7f69d66ba071e27dd3b2623acdb5cfafa447796fcb7bd1effd7",
+   "sha256": "d06148217399f6c65861af0eb94176390e799fb13ba452dc366fa94ed10d43b1",
    "coverage": "complete"
   },
   {
@@ -2828,7 +2850,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "02e651465279c5468b1d3fe89124385d44afc7000ecdded7bd123084735d064d",
+   "sha256": "98ed7a24be892ec9ff1cc2dc37888522559327cbce7431820b949f4ed008009a",
    "coverage": "complete"
   },
   {
@@ -2839,7 +2861,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "91efd3fd43925ea766bc337b6ae0b1ffda008a44957798c7f28771151b204f5c",
+   "sha256": "4622c4ed9ae78ffda7bc856798097d7f40a04e5a8c5165f62249ce7bc29143ee",
    "coverage": "complete"
   },
   {
@@ -2850,7 +2872,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "e6e3a98c480230c817c608a01809386d60ce2a8eba557703690a01f7ba0b2c13",
+   "sha256": "1e73d7c608bb40cc57bc15fed99d7715ad4216edcffa3ec93be4819668b71a0e",
    "coverage": "complete"
   },
   {
@@ -2861,7 +2883,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "a013b963ee5da2886277c7a8224011520a0edb3ba3f3b8dee9013d69fc3b8f4a",
+   "sha256": "cc9dd6523fdd373da39ac11ba71c8b2c548a11b8da089b773ca91801fa6a07df",
    "coverage": "complete"
   },
   {
@@ -2872,7 +2894,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "4448ebd21ab3bf988b6a4535edc4ae8fc9d5be4fa1da8462f4dca59dd2e59b7e",
+   "sha256": "8f66fc3b654ec6c5873ea1d7e67c67eccd67695c3c1768087be6cae81e393821",
    "coverage": "complete"
   },
   {
@@ -2894,7 +2916,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "6aa2a47143900891050248a30babe5d109fb17d17a032efc788267e423f5cf7d",
+   "sha256": "2818433785a2989521d764648d1bcd687784e5d9955bae261d2f5880ee011cfd",
    "coverage": "complete"
   },
   {
@@ -2905,7 +2927,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "2e18ac31dac2cbf190d9dcb3fdc4e3e0578a95ea5a12909589b57b5cbd23a203",
+   "sha256": "79f1d02d10bcf69b52593c15fe71fe02428d9781c4a25e12f4d1834dda277f78",
    "coverage": "complete"
   },
   {
@@ -2916,7 +2938,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "abf1861bfb0b5b302ca6a2ceec909a2b0866d65a9ac105bb624b5569fb0f2184",
+   "sha256": "119bd3c9d130ace952f4760b6f30c812e842194545e3a21056b27a0f4e51d74a",
    "coverage": "complete"
   },
   {
@@ -2927,7 +2949,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "a65cc3515fdea8e70c98e9cf291ac840983484796467d0c7c855da5588b6b6b2",
+   "sha256": "bf233f3b510adf7f44ca9c2d324040230f6c1d769e2217de06d88c551bac0427",
    "coverage": "complete"
   },
   {
@@ -3047,8 +3069,19 @@
    "file": "pl/polsca-2026-12-01.orct.json",
    "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
    "valid_from": "2026-12-01",
+   "valid_to": "2026-12-09",
+   "sha256": "628b6d6edeaee4ef098e79509177d45005a958041c9ab9453e2f26db379cf6fe",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/polsca/2026-12-10",
+   "scheme": "polsca",
+   "country": "PL",
+   "file": "pl/polsca-2026-12-10.orct.json",
+   "name": "POLSCA Baltic Ferries' (Polferries, Unity Line) ferries Świnoujście–Ystad, Świnoujście–Trelleborg, Gdańsk–Nynäshamn and Gdańsk–Karlshamn, trucks",
+   "valid_from": "2026-12-10",
    "valid_to": null,
-   "sha256": "d0fe860513a2ef0a5bc42c872301765316a7c34bd9820c9cdf8b6d7a15cb6ede",
+   "sha256": "fd1e32068d11364f9c689cb08b79aea76fff42dbd9d2fad3332d48419dc2997e",
    "coverage": "complete"
   },
   {
@@ -3118,6 +3151,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/fuelco2-pt/2027-01-01",
+   "scheme": "fuelco2-pt",
+   "country": "PT",
+   "file": "pt/fuelco2-pt-2027-01-01.orct.json",
+   "name": "Adicionamento sobre as emissões de CO2 (carbon tax on road diesel)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "7f29addfb4353a0e8331105eec6243bcf9c52798193ab8991b93fa6aa28c8ab9",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/pt/2024-01-01",
    "scheme": "pt",
    "country": "PT",
@@ -3125,7 +3169,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "060a810e7906a738b255b5b9d0cc401476f7783fd700259f441e922720c3340c",
+   "sha256": "5a9dcf05384dc4940ceefe6c796e6e9be669649df50aec997ce65df4ce8206e5",
    "coverage": "complete"
   },
   {
@@ -3136,7 +3180,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "fb0f3f781dff1ed1a072dd2f689d62c59702fcd098b0ad7c5b5e69d219f9cbd6",
+   "sha256": "f4308883707b65441f068c92acf131c8cba1ffdec952501acd600cfa97c9d1b4",
    "coverage": "complete"
   },
   {

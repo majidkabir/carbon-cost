@@ -3340,6 +3340,10 @@ func TestBelarus(t *testing.T) {
 	}
 }
 
+// plNet is a Polish concession's price paid at the plaza, which includes 23%
+// VAT, as priced: without VAT, in cents.
+func plNet(gross float64) float64 { return math.Round(gross/1.23*100) / 100 }
+
 // Poland's A4 Katowice-Kraków: PLN at each of its two plazas, by the axles
 // of the vehicle with its trailer, without 23% VAT: a 5-axle tractor with
 // semi-trailer is category 4 (55 / 1.23) whatever the tractor's own axles;
@@ -3352,7 +3356,7 @@ func TestPolandA4(t *testing.T) {
 		motor int
 		tr    rates.Truck
 		want  float64
-	}{{0, truck40, 110 / 1.23}, {2, truck40, 110 / 1.23}, {3, truck40, 110 / 1.23}, {0, rigid3, 64 / 1.23}} {
+	}{{0, truck40, 2 * plNet(55)}, {2, truck40, 2 * plNet(55)}, {3, truck40, 2 * plNet(55)}, {0, rigid3, 2 * plNet(32)}} {
 		tr := c.tr
 		tr.MotorAxles = c.motor
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
@@ -3381,7 +3385,7 @@ func TestPolandA1(t *testing.T) {
 	for _, c := range []struct {
 		path [][2]float64
 		want float64
-	}{{full, 71 / 1.23}, {part, 28 / 1.23}} {
+	}{{full, plNet(71)}, {part, plNet(28)}} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 150, CountryKm: map[string]float64{"PL": 150}, Path: c.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: truck40, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3413,11 +3417,11 @@ func TestPolandA2(t *testing.T) {
 		tr   rates.Truck
 		want float64
 	}{
-		{truck40, 535 / 1.23},
-		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, 535 / 1.23},
-		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, 535 / 1.23},
-		{rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, 364 / 1.23},
-		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, 253 / 1.23},
+		{truck40, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, plNet(364)},
+		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, plNet(253)},
 	} {
 		r, err := Price(trip, all(t), Request{CargoKg: 8000, Truck: c.tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3483,8 +3487,8 @@ func TestPolandA2History(t *testing.T) {
 					got += l.Amount
 				}
 			}
-			if math.Abs(got-want[i]/1.23) > 0.001 {
-				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, want[i]/1.23)
+			if math.Abs(got-plNet(want[i])) > 0.001 {
+				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, plNet(want[i]))
 			}
 		}
 	}
@@ -3573,7 +3577,7 @@ func TestPolandA4History(t *testing.T) {
 		{time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC), 58, 98},
 		{time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 60, 104},
 	} {
-		for axles, want := range map[int]float64{3: c.cat3 / 1.23, 5: c.cat4 / 1.23} {
+		for axles, want := range map[int]float64{3: 2 * plNet(c.cat3/2), 5: 2 * plNet(c.cat4/2)} { // two plazas, each in cents
 			tr := truck40
 			if axles == 3 {
 				tr = rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}

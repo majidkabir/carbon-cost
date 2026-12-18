@@ -2839,7 +2839,7 @@
    "name": "A1 Rusocin-Toruń (AmberOne, Gdańsk Transport Company)",
    "valid_from": "2012-02-11",
    "valid_to": null,
-   "sha256": "6a04fd548076cc038c25bef34843de434dc4c77d16a00c1c1591a581b5167ea7",
+   "sha256": "60ef8f3992d1e1c65499e81b9bdb267af7b0ace4b0a964ea904b8f37589eef30",
    "coverage": "complete"
   },
   {
@@ -2916,7 +2916,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-09-11",
    "valid_to": null,
-   "sha256": "cafb71dd8fd77f7745a1374f0633f261f70e31ca85e898034bed31c4f1b44325",
+   "sha256": "9ffdb828bf424cefff234eb9497d20a3c9f26d4ba4f1f61dc43920e7fdc39222",
    "coverage": "complete"
   },
   {
@@ -2971,7 +2971,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2026-04-01",
    "valid_to": null,
-   "sha256": "932b4b0c8f513ce2a4ea22d743894aabd08cd425ea1be6c469db0934b2cfed2a",
+   "sha256": "c8e1a5692ba24ff8f6d81275623868a4c1ff28619a5ac62a78f5ea48057fef43",
    "coverage": "complete"
   },
   {

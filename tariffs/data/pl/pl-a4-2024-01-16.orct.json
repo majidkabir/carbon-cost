@@ -17,7 +17,7 @@
   "currency": "PLN",
   "timezone": "Europe/Warsaw",
   "license": "MIT",
-  "method": "Stalexport Autostrada Małopolska's tolls (cennik) from 2024-01-16, collected at each of the two toll plazas (Mysłowice and Balice), either way, as the price paid at the plaza (VAT included: the plaza's ticket is the VAT invoice, rozporządzenie Ministra Finansów of 29 October 2021, Dz.U. 2021 poz. 1979, § 3): category 2 (two axles with twin wheels, or two axles with trailers) PLN 27, category 3 (three axles, or two axles with twin wheels with trailers) PLN 27, category 4 (more than three axles, or three axles with trailers) PLN 46. A semi-trailer counts as a trailer (Prawo o ruchu drogowym art. 2 pkt 44). The category goes by the motor vehicle's own axles (give truck.motor_axles; without it all the truck's axles count) and whether it tows a trailer. The e-TOLL doesn't charge this stretch. The plazas are placed at their named toll booths in OpenStreetMap. Discounts for automatic payment (A4Go, videotolling) aren't modelled. Rebuilt from the Internet Archive's copies of these pages (2024).",
+  "method": "Stalexport Autostrada Małopolska's tolls (cennik) from 2024-01-16, collected at each of the two toll plazas (Mysłowice and Balice), either way, as the price paid at the plaza (VAT included: the plaza's ticket is the VAT invoice, rozporządzenie Ministra Finansów of 29 October 2021, Dz.U. 2021 poz. 1979, § 3): category 2 (two axles with twin wheels, or two axles with trailers) PLN 27, category 3 (three axles, or two axles with twin wheels with trailers) PLN 27, category 4 (more than three axles, or three axles with trailers) PLN 46. The plazas count the axles of the vehicle with its trailer (Autopay, the operators' payment partner: category 4 is \"vehicles or combinations with more than 3 axles\", a typical tractor unit with semi-trailer): 2 axles category 2, 3 axles category 3, 4 or more category 4. Rates here exclude VAT: each is divided by 1.23 (PLN 21.95, 21.95, 37.40). The e-TOLL doesn't charge this stretch. The plazas are placed at their named toll booths in OpenStreetMap. Discounts for automatic payment (A4Go, videotolling) aren't modelled. Rebuilt from the Internet Archive's copies of these pages (2024).",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
    "path": "pl-a4-2024-01-16.json"
@@ -55,7 +55,7 @@
     {
      "id": "pt-1.1",
      "criteria": {
-      "axles": {
+      "train_axles": {
        "min": 4
       }
      }
@@ -63,39 +63,18 @@
     {
      "id": "pt-1.2",
      "criteria": {
-      "axles": {
+      "train_axles": {
        "min": 3,
        "max": 3
-      },
-      "trailer": true
+      }
      }
     },
     {
      "id": "pt-1.3",
      "criteria": {
-      "axles": {
-       "min": 3,
-       "max": 3
-      },
-      "trailer": false
-     }
-    },
-    {
-     "id": "pt-1.4",
-     "criteria": {
-      "axles": {
+      "train_axles": {
        "max": 2
-      },
-      "trailer": true
-     }
-    },
-    {
-     "id": "pt-1.5",
-     "criteria": {
-      "axles": {
-       "max": 2
-      },
-      "trailer": false
+      }
      }
     }
    ]
@@ -135,16 +114,12 @@
    "unit": "passage",
    "columns": ["object", "vehicle_class", "amount"],
    "rows": [
-    ["pt1", "pt-1.1", "46"],
-    ["pt1", "pt-1.2", "46"],
-    ["pt1", "pt-1.3", "27"],
-    ["pt1", "pt-1.4", "27"],
-    ["pt1", "pt-1.5", "27"],
-    ["pt2", "pt-1.1", "46"],
-    ["pt2", "pt-1.2", "46"],
-    ["pt2", "pt-1.3", "27"],
-    ["pt2", "pt-1.4", "27"],
-    ["pt2", "pt-1.5", "27"]
+    ["pt1", "pt-1.1", "37.39837398373984"],
+    ["pt1", "pt-1.2", "21.951219512195124"],
+    ["pt1", "pt-1.3", "21.951219512195124"],
+    ["pt2", "pt-1.1", "37.39837398373984"],
+    ["pt2", "pt-1.2", "21.951219512195124"],
+    ["pt2", "pt-1.3", "21.951219512195124"]
    ],
    "sources": ["s1", "s2"],
    "basis": "transcribed"

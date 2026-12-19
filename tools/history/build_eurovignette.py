@@ -313,12 +313,14 @@ def denmark_2027(fetched, out):
                     continue
                 rows.append({"component": comp, **band, "co2_class": [c], "rate": int(v) if v == 0 else v})
     tb = dict(cur, _file="dk-2027-01-05.json", valid_from="2027-01-05", valid_to="2027-12-31",
-              law="Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 1 and § 5 stk. 1-3 as lovforslag L 40 (2026-27) would word them from 5 January 2027 "
+              law="Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 1 and § 5 stk. 1-3 as lovforslag L 40 (2026-27) words them from 5 January 2027 "
                   "(§ 3, stk. 2): goods vehicles of 3.501 kg and over, zero-emission vehicles of 3.501-4.250 kg exempt, and a rate column for 3.501-11.999 kg; "
-                  "the rates for 12 t and over are unchanged. The bill was tabled on 7 October 2026 and set for its third reading on 18 December 2026: "
-                  "these are the tabled rates until the adopted law is published.",
+                  "the rates for 12 t and over are unchanged. Folketinget adopted the bill on 18 December 2026 with two amendments that leave these "
+                  "unchanged (§ 17 a's wording and the sleeping-berth limit in registreringsafgiftsloven); the rates are read from the tabled text until "
+                  "the law is published in Lovtidende.",
               sources=[{"title": "Lovforslag L 40 (2026-27) som fremsat, § 1 nr. 1-6 and § 3 (Retsinformation)", "url": "https://www.retsinformation.dk/eli/ft/202612L00040"},
-                       {"title": "Folketinget: L 40 (2026-27), the bill's progress", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/index.htm"}] + cur["sources"],
+                       {"title": "Folketinget: L 40 (2026-27), the bill's progress (adopted 18 December 2026)", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/index.htm"},
+                       {"title": "Betænkning over L 40, 10 December 2026: its two amendments", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/betaenkninger.htm"}] + cur["sources"],
               vehicles="Goods vehicles of technically permissible maximum mass of 3.501 kg or more (zero-emission vehicles of 3.501-4.250 kg exempt)",
               min_kg=3501, rows=rows)
     save(out, tb)

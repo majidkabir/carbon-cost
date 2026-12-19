@@ -1534,14 +1534,14 @@
   {
    "id": "dk-l40-2026-vedtaget",
    "table": "dk-2027-01-05",
-   "url": "https://www.ft.dk/ripdf/samling/20261/lovforslag/l40/20261_l40_som_vedtaget.pdf",
-   "what": "Lovforslag L 40 (2026-27) som vedtaget 18 December 2026 (Folketinget): the adopted text, until the law is published in Lovtidende",
+   "url": "https://www.folketingstidende.dk/samling/20261/lovforslag/L40/20261_L40_som_vedtaget.pdf",
+   "what": "Lovforslag L 40 (2026-27) som vedtaget 18 December 2026 (Folketingstidende): the adopted text, until the law is published in Lovtidende",
    "expect": ["%PDF"]
   },
   {
    "id": "dk-l40-2026-betaenkning",
    "table": "dk-2027-01-05",
-   "url": "https://www.ft.dk/ripdf/samling/20261/lovforslag/l40/20261_l40_betaenkning.pdf",
+   "url": "https://www.folketingstidende.dk/samling/20261/lovforslag/L40/20261_L40_betaenkning.pdf",
    "what": "Betænkning over L 40 (2026-27): the amendments (ændringsforslag) adopted at its 2nd reading",
    "expect": ["%PDF"]
   },

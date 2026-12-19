@@ -3340,18 +3340,24 @@ func TestBelarus(t *testing.T) {
 	}
 }
 
-// Poland's A4 Katowice-Kraków: PLN at each of its two plazas, by the motor
-// vehicle's axles and the trailer: a 2-axle tractor with a semi-trailer is
-// category 3 (32), a 3-axle one category 4 (55); without motor_axles all 5
-// axles count (55).
+// plNet is a Polish concession's price paid at the plaza, which includes 23%
+// VAT, as priced: without VAT, in cents.
+func plNet(gross float64) float64 { return math.Round(gross/1.23*100) / 100 }
+
+// Poland's A4 Katowice-Kraków: PLN at each of its two plazas, by the axles
+// of the vehicle with its trailer, without 23% VAT: a 5-axle tractor with
+// semi-trailer is category 4 (55 / 1.23) whatever the tractor's own axles;
+// a 3-axle rigid category 3 (32 / 1.23).
 func TestPolandA4(t *testing.T) {
 	path := [][2]float64{{19.10, 50.20}, {19.18585, 50.19675}, {19.40, 50.15}, {19.79135, 50.0832}, {19.85, 50.08}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 60, CountryKm: map[string]float64{"PL": 60}, Path: path}}}
+	rigid3 := rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}
 	for _, c := range []struct {
 		motor int
+		tr    rates.Truck
 		want  float64
-	}{{0, 110}, {2, 64}, {3, 110}} {
-		tr := truck40
+	}{{0, truck40, 2 * plNet(55)}, {2, truck40, 2 * plNet(55)}, {3, truck40, 2 * plNet(55)}, {0, rigid3, 2 * plNet(32)}} {
+		tr := c.tr
 		tr.MotorAxles = c.motor
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3364,13 +3370,14 @@ func TestPolandA4(t *testing.T) {
 			}
 		}
 		if math.Abs(got-c.want) > 0.001 {
-			t.Errorf("motor axles %d: %v, want %v: %+v", c.motor, got, c.want, r.Lines)
+			t.Errorf("%d axles, motor axles %d: %v, want %v: %+v", c.tr.Axles, c.motor, got, c.want, r.Lines)
 		}
 	}
 }
 
 // Poland's A1 Rusocin-Toruń (AmberOne): a closed system, PLN 71 including
-// VAT from Rusocin to Nowa Wieś for categories 2-4; Pelplin-Grudziądz 28.
+// VAT from Rusocin to Nowa Wieś for categories 2-4; Pelplin-Grudziądz 28;
+// priced without 23% VAT.
 func TestPolandA1(t *testing.T) {
 	full := [][2]float64{{18.60, 54.24}, {18.61234, 54.22681}, {18.6943, 54.0997}, {18.6743, 54.0349}, {18.6429, 53.9302}, {18.6333, 53.7387},
 		{18.6175, 53.6034}, {18.6176, 53.4740}, {18.6928, 53.4257}, {18.7078, 53.2900}, {18.7555, 53.0927}, {18.7376, 53.0356}, {18.7345, 53.0098}, {18.70, 52.98}}
@@ -3378,7 +3385,7 @@ func TestPolandA1(t *testing.T) {
 	for _, c := range []struct {
 		path [][2]float64
 		want float64
-	}{{full, 71}, {part, 28}} {
+	}{{full, plNet(71)}, {part, plNet(28)}} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 150, CountryKm: map[string]float64{"PL": 150}, Path: c.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: truck40, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3396,10 +3403,11 @@ func TestPolandA1(t *testing.T) {
 	}
 }
 
-// Poland's A2 Świecko-Konin (Autostrada Wielkopolska), Rzepin to Konin Modła:
-// category 4 (5 axles counted, or a 3-axle tractor with a trailer) 535,
-// category 3 (2-axle tractor with a semi-trailer) 364, category 2 (2-axle
-// rigid) 253.
+// Poland's A2 Świecko-Konin (Autostrada Wielkopolska), Rzepin to Konin Modła,
+// by the axles of the vehicle with its trailer, without 23% VAT: category 4
+// (4 or more axles: a tractor with semi-trailer, whatever the tractor's own
+// axles) 535 / 1.23, category 3 (3-axle rigid) 364 / 1.23, category 2
+// (2-axle rigid) 253 / 1.23.
 func TestPolandA2(t *testing.T) {
 	path := [][2]float64{{14.80, 52.33}, {14.8736, 52.3328}, {14.9035, 52.3348}, {15.0874, 52.3252}, {15.5504, 52.3236}, {15.8728, 52.3291}, {16.1008, 52.3589},
 		{16.5667, 52.3765}, {16.7318, 52.3506}, {16.7766, 52.3505}, {17.1212, 52.3199}, {17.1512, 52.3106}, {17.5300, 52.3159}, {17.8138, 52.2552}, {17.9515, 52.2219},
@@ -3409,10 +3417,11 @@ func TestPolandA2(t *testing.T) {
 		tr   rates.Truck
 		want float64
 	}{
-		{truck40, 535},
-		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, 364},
-		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, 535},
-		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, 253},
+		{truck40, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, plNet(364)},
+		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, plNet(253)},
 	} {
 		r, err := Price(trip, all(t), Request{CargoKg: 8000, Truck: c.tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3456,7 +3465,7 @@ func TestPolandLeftOutNote(t *testing.T) {
 }
 
 // The A2's earlier price lists, Konin Modła-Świecko in categories 2, 3
-// and 4: PLN 193, 274, 394 from 11 March 2024; 205, 292, 421 from 11 September 2024; 220, 316, 454 from 11
+// and 4 (priced without 23% VAT): PLN 193, 274, 394 from 11 March 2024; 205, 292, 421 from 11 September 2024; 220, 316, 454 from 11
 // March 2025; 229, 328, 478 from 11 September 2025; 247, 355, 520 from 11
 // March 2026.
 func TestPolandA2History(t *testing.T) {
@@ -3464,7 +3473,7 @@ func TestPolandA2History(t *testing.T) {
 		{16.5667, 52.3765}, {16.7318, 52.3506}, {16.7766, 52.3505}, {17.1212, 52.3199}, {17.1512, 52.3106}, {17.5300, 52.3159}, {17.8138, 52.2552}, {17.9515, 52.2219},
 		{18.0199, 52.2054}, {18.2152, 52.1622}, {18.30, 52.15}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 250, CountryKm: map[string]float64{"PL": 250}, Path: path}}}
-	trucks := []rates.Truck{{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, {MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, truck40}
+	trucks := []rates.Truck{{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, {MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, truck40}
 	for d, want := range map[string][3]float64{"2024-06-01": {193, 274, 394}, "2024-12-01": {205, 292, 421}, "2025-06-01": {220, 316, 454}, "2025-12-01": {229, 328, 478}, "2026-06-01": {247, 355, 520}} {
 		day, _ := time.Parse("2006-01-02", d)
 		for i, tr := range trucks {
@@ -3478,8 +3487,8 @@ func TestPolandA2History(t *testing.T) {
 					got += l.Amount
 				}
 			}
-			if math.Abs(got-want[i]) > 0.001 {
-				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, want[i])
+			if math.Abs(got-plNet(want[i])) > 0.001 {
+				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, plNet(want[i]))
 			}
 		}
 	}
@@ -3553,9 +3562,9 @@ func TestIcelandCrossings(t *testing.T) {
 	}
 }
 
-// The A4 Katowice-Kraków's earlier price lists: a 2-axle tractor with a
-// semi-trailer (category 3) and a 3-axle one with a trailer (category 4)
-// at both plazas.
+// The A4 Katowice-Kraków's earlier price lists, without 23% VAT: a 3-axle
+// rigid (category 3) and a tractor with semi-trailer (category 4) at both
+// plazas.
 func TestPolandA4History(t *testing.T) {
 	path := [][2]float64{{19.10, 50.20}, {19.18585, 50.19675}, {19.40, 50.15}, {19.79135, 50.0832}, {19.85, 50.08}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 60, CountryKm: map[string]float64{"PL": 60}, Path: path}}}
@@ -3568,9 +3577,11 @@ func TestPolandA4History(t *testing.T) {
 		{time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC), 58, 98},
 		{time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 60, 104},
 	} {
-		for motor, want := range map[int]float64{2: c.cat3, 3: c.cat4} {
+		for axles, want := range map[int]float64{3: 2 * plNet(c.cat3/2), 5: 2 * plNet(c.cat4/2)} { // two plazas, each in cents
 			tr := truck40
-			tr.MotorAxles = motor
+			if axles == 3 {
+				tr = rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}
+			}
 			r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: tr, FX: map[string]float64{"PLN": 1}}, c.day)
 			if err != nil {
 				t.Fatal(err)
@@ -3582,7 +3593,7 @@ func TestPolandA4History(t *testing.T) {
 				}
 			}
 			if math.Abs(got-want) > 0.001 {
-				t.Errorf("%s motor axles %d: %v, want %v", c.day.Format("2006-01-02"), motor, got, want)
+				t.Errorf("%s %d axles: %v, want %v", c.day.Format("2006-01-02"), axles, got, want)
 			}
 		}
 	}

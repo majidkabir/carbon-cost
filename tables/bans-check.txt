@@ -1,0 +1,7 @@
+at-2026-a10.json: 4 of 4 days found in the decree's text
+at-2026-kalender.json: 7 of 7 days found in the decree's text
+at-2026-luegbruecke.json: 15 of 15 days found in the decree's text
+es-2026.json: 601 of 601 days found in the resolution's tables, 0 of them missing
+fr-2026.json: 10 of 10 days found in the decree's text
+gr-2026.json: 348 of 348 days found in the decision's text
+it-2026.json: 79 of 79 days found in the decree's text

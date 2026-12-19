@@ -1,0 +1,725 @@
+{
+ "country": "PL",
+ "currency": "PLN",
+ "valid_from": "2012-02-11",
+ "crossings": true,
+ "osm_extract": "2026-12-19",
+ "name": "A1 Rusocin-Toruń (AmberOne, Gdańsk Transport Company)",
+ "law": "AmberOne's tolls including VAT, in force from 2012-02-11 (the per-km rates set by the Minister of Infrastructure): a closed system of twelve toll stations, priced from the station of entry to that of exit, the same for categories 2, 3 and 4 (two, three, or more than three axles, at least one with twin wheels): PLN 71 Rusocin-Nowa Wieś. Prices here exclude VAT: each is divided by 1.23. The e-TOLL doesn't charge this stretch. The stations are placed at the motorway junctions of their names and their toll booths in OpenStreetMap. AmberGO automatic payment changes nothing in the price.",
+ "sources": [
+  {
+   "title": "AmberOne Autostrada A1: Kalkulator opłat i planowanie podróży (tabela opłat, system poboru, klasyfikacja pojazdów)",
+   "url": "https://a1.com.pl/kalkulator-oplat-i-planowanie-podrozy/"
+  },
+  {
+   "title": "OpenStreetMap (Overpass API): A1 junctions and toll booths",
+   "url": "https://www.openstreetmap.org/"
+  }
+ ],
+ "vehicles": "Vehicles over 3.5 t (categories 2-4)",
+ "min_kg": 3501,
+ "tolled_roads": "A1 Rusocin (Gdańsk) - Nowa Wieś (Toruń), 152 km.",
+ "closed_systems": [
+  {
+   "name": "A1 Rusocin-Toruń (AmberOne)",
+   "law": "AmberOne's tabela opłat, categories 2-4, PLN excluding VAT (the table's prices / 1.23)",
+   "groups": [
+    {
+     "name": "2-4",
+     "min_kg": 3501
+    }
+   ],
+   "stations": [
+    {
+     "name": "Rusocin",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 54.22679,
+       "lon": 18.61205
+      },
+      {
+       "name": "booth",
+       "lat": 54.22684,
+       "lon": 18.61263
+      },
+      {
+       "name": "junction",
+       "lat": 54.2352,
+       "lon": 18.60865
+      },
+      {
+       "name": "junction",
+       "lat": 54.2352,
+       "lon": 18.60888
+      }
+     ]
+    },
+    {
+     "name": "Stanisławie",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 54.09963,
+       "lon": 18.69492
+      },
+      {
+       "name": "booth",
+       "lat": 54.09963,
+       "lon": 18.69508
+      },
+      {
+       "name": "junction",
+       "lat": 54.1009,
+       "lon": 18.6923
+      },
+      {
+       "name": "junction",
+       "lat": 54.10588,
+       "lon": 18.69229
+      }
+     ]
+    },
+    {
+     "name": "Swarożyn",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 54.03487,
+       "lon": 18.67451
+      },
+      {
+       "name": "booth",
+       "lat": 54.03488,
+       "lon": 18.67436
+      },
+      {
+       "name": "junction",
+       "lat": 54.02966,
+       "lon": 18.67053
+      },
+      {
+       "name": "junction",
+       "lat": 54.03068,
+       "lon": 18.67057
+      }
+     ]
+    },
+    {
+     "name": "Pelplin",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.93024,
+       "lon": 18.64294
+      },
+      {
+       "name": "booth",
+       "lat": 53.93021,
+       "lon": 18.64311
+      },
+      {
+       "name": "junction",
+       "lat": 53.93294,
+       "lon": 18.64085
+      },
+      {
+       "name": "junction",
+       "lat": 53.93163,
+       "lon": 18.64091
+      }
+     ]
+    },
+    {
+     "name": "Kopytkowo",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.73874,
+       "lon": 18.63316
+      },
+      {
+       "name": "booth",
+       "lat": 53.73872,
+       "lon": 18.63332
+      },
+      {
+       "name": "junction",
+       "lat": 53.73446,
+       "lon": 18.62918
+      },
+      {
+       "name": "junction",
+       "lat": 53.73513,
+       "lon": 18.62911
+      }
+     ]
+    },
+    {
+     "name": "Warlubie",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.60336,
+       "lon": 18.61749
+      },
+      {
+       "name": "booth",
+       "lat": 53.60341,
+       "lon": 18.61738
+      },
+      {
+       "name": "junction",
+       "lat": 53.60585,
+       "lon": 18.62347
+      },
+      {
+       "name": "junction",
+       "lat": 53.60621,
+       "lon": 18.62358
+      }
+     ]
+    },
+    {
+     "name": "Nowe Marzy",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.46813,
+       "lon": 18.61443
+      },
+      {
+       "name": "booth",
+       "lat": 53.4682,
+       "lon": 18.61469
+      },
+      {
+       "name": "junction",
+       "lat": 53.47397,
+       "lon": 18.61771
+      },
+      {
+       "name": "junction",
+       "lat": 53.47432,
+       "lon": 18.61744
+      }
+     ]
+    },
+    {
+     "name": "Grudziądz",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.42842,
+       "lon": 18.69837
+      },
+      {
+       "name": "booth",
+       "lat": 53.42829,
+       "lon": 18.69844
+      },
+      {
+       "name": "junction",
+       "lat": 53.42638,
+       "lon": 18.69289
+      },
+      {
+       "name": "junction",
+       "lat": 53.42503,
+       "lon": 18.69271
+      }
+     ]
+    },
+    {
+     "name": "Lisewo",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.29069,
+       "lon": 18.70492
+      },
+      {
+       "name": "booth",
+       "lat": 53.29068,
+       "lon": 18.70476
+      },
+      {
+       "name": "junction",
+       "lat": 53.2853,
+       "lon": 18.70935
+      },
+      {
+       "name": "junction",
+       "lat": 53.29001,
+       "lon": 18.70782
+      }
+     ]
+    },
+    {
+     "name": "Turzno",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.0927,
+       "lon": 18.75554
+      },
+      {
+       "name": "booth",
+       "lat": 53.0928,
+       "lon": 18.75543
+      },
+      {
+       "name": "junction",
+       "lat": 53.08928,
+       "lon": 18.75028
+      },
+      {
+       "name": "junction",
+       "lat": 53.08742,
+       "lon": 18.75071
+      }
+     ]
+    },
+    {
+     "name": "Lubicz",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.03564,
+       "lon": 18.73763
+      },
+      {
+       "name": "booth",
+       "lat": 53.03545,
+       "lon": 18.73748
+      },
+      {
+       "name": "junction",
+       "lat": 53.03229,
+       "lon": 18.7314
+      },
+      {
+       "name": "junction",
+       "lat": 53.03689,
+       "lon": 18.7322
+      }
+     ]
+    },
+    {
+     "name": "Nowa Wieś",
+     "points": [
+      {
+       "name": "booth",
+       "lat": 53.00975,
+       "lon": 18.73478
+      },
+      {
+       "name": "booth",
+       "lat": 53.00981,
+       "lon": 18.73427
+      }
+     ]
+    }
+   ],
+   "prices": {
+    "Rusocin|Stanisławie": {
+     "2-4": 6.747967479674798
+    },
+    "Rusocin|Swarożyn": {
+     "2-4": 9.43089430894309
+    },
+    "Rusocin|Pelplin": {
+     "2-4": 14.227642276422765
+    },
+    "Rusocin|Kopytkowo": {
+     "2-4": 21.86991869918699
+    },
+    "Rusocin|Warlubie": {
+     "2-4": 28.45528455284553
+    },
+    "Rusocin|Nowe Marzy": {
+     "2-4": 33.983739837398375
+    },
+    "Rusocin|Grudziądz": {
+     "2-4": 36.99186991869919
+    },
+    "Rusocin|Lisewo": {
+     "2-4": 43.00813008130081
+    },
+    "Rusocin|Turzno": {
+     "2-4": 51.54471544715447
+    },
+    "Rusocin|Lubicz": {
+     "2-4": 53.90243902439024
+    },
+    "Rusocin|Nowa Wieś": {
+     "2-4": 57.72357723577236
+    },
+    "Stanisławie|Rusocin": {
+     "2-4": 6.747967479674798
+    },
+    "Stanisławie|Swarożyn": {
+     "2-4": 2.6829268292682924
+    },
+    "Stanisławie|Pelplin": {
+     "2-4": 7.479674796747967
+    },
+    "Stanisławie|Kopytkowo": {
+     "2-4": 15.121951219512196
+    },
+    "Stanisławie|Warlubie": {
+     "2-4": 21.70731707317073
+    },
+    "Stanisławie|Nowe Marzy": {
+     "2-4": 27.235772357723576
+    },
+    "Stanisławie|Grudziądz": {
+     "2-4": 30.243902439024392
+    },
+    "Stanisławie|Lisewo": {
+     "2-4": 36.26016260162602
+    },
+    "Stanisławie|Turzno": {
+     "2-4": 44.796747967479675
+    },
+    "Stanisławie|Lubicz": {
+     "2-4": 47.15447154471545
+    },
+    "Stanisławie|Nowa Wieś": {
+     "2-4": 50.97560975609756
+    },
+    "Swarożyn|Rusocin": {
+     "2-4": 9.43089430894309
+    },
+    "Swarożyn|Stanisławie": {
+     "2-4": 2.6829268292682924
+    },
+    "Swarożyn|Pelplin": {
+     "2-4": 4.796747967479675
+    },
+    "Swarożyn|Kopytkowo": {
+     "2-4": 12.439024390243903
+    },
+    "Swarożyn|Warlubie": {
+     "2-4": 19.024390243902438
+    },
+    "Swarożyn|Nowe Marzy": {
+     "2-4": 24.552845528455283
+    },
+    "Swarożyn|Grudziądz": {
+     "2-4": 27.560975609756095
+    },
+    "Swarożyn|Lisewo": {
+     "2-4": 33.577235772357724
+    },
+    "Swarożyn|Turzno": {
+     "2-4": 42.11382113821138
+    },
+    "Swarożyn|Lubicz": {
+     "2-4": 44.47154471544716
+    },
+    "Swarożyn|Nowa Wieś": {
+     "2-4": 48.292682926829265
+    },
+    "Pelplin|Rusocin": {
+     "2-4": 14.227642276422765
+    },
+    "Pelplin|Stanisławie": {
+     "2-4": 7.479674796747967
+    },
+    "Pelplin|Swarożyn": {
+     "2-4": 4.796747967479675
+    },
+    "Pelplin|Kopytkowo": {
+     "2-4": 7.642276422764228
+    },
+    "Pelplin|Warlubie": {
+     "2-4": 14.227642276422765
+    },
+    "Pelplin|Nowe Marzy": {
+     "2-4": 19.75609756097561
+    },
+    "Pelplin|Grudziądz": {
+     "2-4": 22.764227642276424
+    },
+    "Pelplin|Lisewo": {
+     "2-4": 28.78048780487805
+    },
+    "Pelplin|Turzno": {
+     "2-4": 37.3170731707317
+    },
+    "Pelplin|Lubicz": {
+     "2-4": 39.67479674796748
+    },
+    "Pelplin|Nowa Wieś": {
+     "2-4": 43.4959349593496
+    },
+    "Kopytkowo|Rusocin": {
+     "2-4": 21.86991869918699
+    },
+    "Kopytkowo|Stanisławie": {
+     "2-4": 15.121951219512196
+    },
+    "Kopytkowo|Swarożyn": {
+     "2-4": 12.439024390243903
+    },
+    "Kopytkowo|Pelplin": {
+     "2-4": 7.642276422764228
+    },
+    "Kopytkowo|Warlubie": {
+     "2-4": 6.585365853658536
+    },
+    "Kopytkowo|Nowe Marzy": {
+     "2-4": 12.113821138211383
+    },
+    "Kopytkowo|Grudziądz": {
+     "2-4": 15.121951219512196
+    },
+    "Kopytkowo|Lisewo": {
+     "2-4": 21.13821138211382
+    },
+    "Kopytkowo|Turzno": {
+     "2-4": 29.67479674796748
+    },
+    "Kopytkowo|Lubicz": {
+     "2-4": 32.03252032520325
+    },
+    "Kopytkowo|Nowa Wieś": {
+     "2-4": 35.85365853658537
+    },
+    "Warlubie|Rusocin": {
+     "2-4": 28.45528455284553
+    },
+    "Warlubie|Stanisławie": {
+     "2-4": 21.70731707317073
+    },
+    "Warlubie|Swarożyn": {
+     "2-4": 19.024390243902438
+    },
+    "Warlubie|Pelplin": {
+     "2-4": 14.227642276422765
+    },
+    "Warlubie|Kopytkowo": {
+     "2-4": 6.585365853658536
+    },
+    "Warlubie|Nowe Marzy": {
+     "2-4": 5.528455284552845
+    },
+    "Warlubie|Grudziądz": {
+     "2-4": 8.536585365853659
+    },
+    "Warlubie|Lisewo": {
+     "2-4": 14.552845528455284
+    },
+    "Warlubie|Turzno": {
+     "2-4": 23.089430894308943
+    },
+    "Warlubie|Lubicz": {
+     "2-4": 25.447154471544717
+    },
+    "Warlubie|Nowa Wieś": {
+     "2-4": 29.26829268292683
+    },
+    "Nowe Marzy|Rusocin": {
+     "2-4": 33.983739837398375
+    },
+    "Nowe Marzy|Stanisławie": {
+     "2-4": 27.235772357723576
+    },
+    "Nowe Marzy|Swarożyn": {
+     "2-4": 24.552845528455283
+    },
+    "Nowe Marzy|Pelplin": {
+     "2-4": 19.75609756097561
+    },
+    "Nowe Marzy|Kopytkowo": {
+     "2-4": 12.113821138211383
+    },
+    "Nowe Marzy|Warlubie": {
+     "2-4": 5.528455284552845
+    },
+    "Nowe Marzy|Grudziądz": {
+     "2-4": 3.008130081300813
+    },
+    "Nowe Marzy|Lisewo": {
+     "2-4": 9.024390243902438
+    },
+    "Nowe Marzy|Turzno": {
+     "2-4": 17.5609756097561
+    },
+    "Nowe Marzy|Lubicz": {
+     "2-4": 19.91869918699187
+    },
+    "Nowe Marzy|Nowa Wieś": {
+     "2-4": 23.739837398373982
+    },
+    "Grudziądz|Rusocin": {
+     "2-4": 36.99186991869919
+    },
+    "Grudziądz|Stanisławie": {
+     "2-4": 30.243902439024392
+    },
+    "Grudziądz|Swarożyn": {
+     "2-4": 27.560975609756095
+    },
+    "Grudziądz|Pelplin": {
+     "2-4": 22.764227642276424
+    },
+    "Grudziądz|Kopytkowo": {
+     "2-4": 15.121951219512196
+    },
+    "Grudziądz|Warlubie": {
+     "2-4": 8.536585365853659
+    },
+    "Grudziądz|Nowe Marzy": {
+     "2-4": 3.008130081300813
+    },
+    "Grudziądz|Lisewo": {
+     "2-4": 6.016260162601626
+    },
+    "Grudziądz|Turzno": {
+     "2-4": 14.552845528455284
+    },
+    "Grudziądz|Lubicz": {
+     "2-4": 16.910569105691057
+    },
+    "Grudziądz|Nowa Wieś": {
+     "2-4": 20.73170731707317
+    },
+    "Lisewo|Rusocin": {
+     "2-4": 43.00813008130081
+    },
+    "Lisewo|Stanisławie": {
+     "2-4": 36.26016260162602
+    },
+    "Lisewo|Swarożyn": {
+     "2-4": 33.577235772357724
+    },
+    "Lisewo|Pelplin": {
+     "2-4": 28.78048780487805
+    },
+    "Lisewo|Kopytkowo": {
+     "2-4": 21.13821138211382
+    },
+    "Lisewo|Warlubie": {
+     "2-4": 14.552845528455284
+    },
+    "Lisewo|Nowe Marzy": {
+     "2-4": 9.024390243902438
+    },
+    "Lisewo|Grudziądz": {
+     "2-4": 6.016260162601626
+    },
+    "Lisewo|Turzno": {
+     "2-4": 8.536585365853659
+    },
+    "Lisewo|Lubicz": {
+     "2-4": 10.894308943089431
+    },
+    "Lisewo|Nowa Wieś": {
+     "2-4": 14.715447154471546
+    },
+    "Turzno|Rusocin": {
+     "2-4": 51.54471544715447
+    },
+    "Turzno|Stanisławie": {
+     "2-4": 44.796747967479675
+    },
+    "Turzno|Swarożyn": {
+     "2-4": 42.11382113821138
+    },
+    "Turzno|Pelplin": {
+     "2-4": 37.3170731707317
+    },
+    "Turzno|Kopytkowo": {
+     "2-4": 29.67479674796748
+    },
+    "Turzno|Warlubie": {
+     "2-4": 23.089430894308943
+    },
+    "Turzno|Nowe Marzy": {
+     "2-4": 17.5609756097561
+    },
+    "Turzno|Grudziądz": {
+     "2-4": 14.552845528455284
+    },
+    "Turzno|Lisewo": {
+     "2-4": 8.536585365853659
+    },
+    "Turzno|Lubicz": {
+     "2-4": 2.3577235772357725
+    },
+    "Turzno|Nowa Wieś": {
+     "2-4": 6.178861788617886
+    },
+    "Lubicz|Rusocin": {
+     "2-4": 53.90243902439024
+    },
+    "Lubicz|Stanisławie": {
+     "2-4": 47.15447154471545
+    },
+    "Lubicz|Swarożyn": {
+     "2-4": 44.47154471544716
+    },
+    "Lubicz|Pelplin": {
+     "2-4": 39.67479674796748
+    },
+    "Lubicz|Kopytkowo": {
+     "2-4": 32.03252032520325
+    },
+    "Lubicz|Warlubie": {
+     "2-4": 25.447154471544717
+    },
+    "Lubicz|Nowe Marzy": {
+     "2-4": 19.91869918699187
+    },
+    "Lubicz|Grudziądz": {
+     "2-4": 16.910569105691057
+    },
+    "Lubicz|Lisewo": {
+     "2-4": 10.894308943089431
+    },
+    "Lubicz|Turzno": {
+     "2-4": 2.3577235772357725
+    },
+    "Lubicz|Nowa Wieś": {
+     "2-4": 3.821138211382114
+    },
+    "Nowa Wieś|Rusocin": {
+     "2-4": 57.72357723577236
+    },
+    "Nowa Wieś|Stanisławie": {
+     "2-4": 50.97560975609756
+    },
+    "Nowa Wieś|Swarożyn": {
+     "2-4": 48.292682926829265
+    },
+    "Nowa Wieś|Pelplin": {
+     "2-4": 43.4959349593496
+    },
+    "Nowa Wieś|Kopytkowo": {
+     "2-4": 35.85365853658537
+    },
+    "Nowa Wieś|Warlubie": {
+     "2-4": 29.26829268292683
+    },
+    "Nowa Wieś|Nowe Marzy": {
+     "2-4": 23.739837398373982
+    },
+    "Nowa Wieś|Grudziądz": {
+     "2-4": 20.73170731707317
+    },
+    "Nowa Wieś|Lisewo": {
+     "2-4": 14.715447154471546
+    },
+    "Nowa Wieś|Turzno": {
+     "2-4": 6.178861788617886
+    },
+    "Nowa Wieś|Lubicz": {
+     "2-4": 3.821138211382114
+    }
+   }
+  }
+ ],
+ "rows": []
+}

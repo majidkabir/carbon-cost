@@ -1782,201 +1782,87 @@
    ]
   },
   {
-   "id": "probe-rs-regulativa",
+   "id": "probe-no-ferje-pris",
    "table": "probe",
-   "url": "https://www.putevi-srbije.rs/index.php/sr/regulativa",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris-fullpris-autopass-reg-1.-januar-2027.pdf",
    "what": "probe"
   },
   {
-   "id": "probe-rs-novosti",
+   "id": "probe-no-ferje-reg",
    "table": "probe",
-   "url": "https://putevi-srbije.rs/index.php/sr/novosti?id=11&view=category",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/autopass-reg.-for-ferje-fra-01.01.2027-v2.pdf",
    "what": "probe"
   },
   {
-   "id": "probe-rs-eli",
+   "id": "probe-no-ferje-ze",
    "table": "probe",
-   "url": "https://www.pravno-informacioni-sistem.rs/eli/rep/sgrs/vlada/odluka/2019/40/6",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris-nullutslipp-autopass-reg-1.-januar-2027.pdf",
    "what": "probe"
   },
   {
-   "id": "probe-rs-slgl",
+   "id": "probe-no-ferje-marked",
    "table": "probe",
-   "url": "https://slgl.pravno-informacioni-sistem.rs/",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/markedsoversikt_ferje_01-01-2027.pdf",
    "what": "probe"
   },
   {
-   "id": "probe-rs-pis",
+   "id": "probe-no-mh-1",
    "table": "probe",
-   "url": "https://www.pravno-informacioni-sistem.rs/",
+   "url": "https://www.basto-fosen.no/priser",
    "what": "probe"
   },
   {
-   "id": "probe-rs-mondo",
+   "id": "probe-no-mh-2",
    "table": "probe",
-   "url": "https://mondo.rs/Info/Drustvo/a2318221/nova-cena-putarina-od-1-januara-2027.html",
+   "url": "https://www.basto-fosen.no/",
    "what": "probe"
   },
   {
-   "id": "probe-rs-pravniportal",
+   "id": "probe-no-mh-3",
    "table": "probe",
-   "url": "https://www.pravniportal.com/novi-iznosi-putarine/",
+   "url": "https://www.torghatten.no/",
    "what": "probe"
   },
   {
-   "id": "probe-rs-rkp",
+   "id": "probe-no-mh-4",
    "table": "probe",
-   "url": "https://rkp.rs/putarine-u-srbiji-od-1-januara-2027-skuplje-za-oko-cetiri-odsto-poznati-novi-iznosi-naknada/",
+   "url": "https://bomreise.no/ferge/moss-horten",
    "what": "probe"
   },
   {
-   "id": "probe-rs-paragraf",
+   "id": "probe-no-mh-5",
    "table": "probe",
-   "url": "https://www.paragraf.rs/propisi/odluka-visina-naknade-za-upotrebu-puta-putarina.html",
-   "what": "probe"
-  },
-  {
-   "id": "probe-si-dars",
-   "table": "probe",
-   "url": "https://www.dars.si/Sporocila_za_javnost/1/Splosne_novice/2443/Sprememba_visine_cestnina_za_predor_Karavanke",
-   "what": "probe"
-  },
-  {
-   "id": "probe-si-ul",
-   "table": "probe",
-   "url": "https://www.uradni-list.si/glasilo-uradni-list-rs",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lt-viatoll-keliai",
-   "table": "probe",
-   "url": "https://viatoll.lt/mokami-keliai/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lt-viatoll-home",
-   "table": "probe",
-   "url": "https://viatoll.lt/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lt-viatoll-duk",
-   "table": "probe",
-   "url": "https://viatoll.lt/duk/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lt-vialietuva",
-   "table": "probe",
-   "url": "https://vialietuva.lt/via-toll",
-   "what": "probe"
-  },
-  {
-   "id": "probe-no-inns-3s",
-   "table": "probe",
-   "url": "https://www.stortinget.no/globalassets/pdf/innstillinger/stortinget/2026-2027/inns-202627-003s.pdf",
-   "what": "probe"
-  },
-  {
-   "id": "probe-no-avgift-2027",
-   "table": "probe",
-   "url": "https://web.archive.org/web/20261231id_/https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/avgiftssatser-2027/id3173439/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-no-avgift-2027b",
-   "table": "probe",
-   "url": "https://web.archive.org/web/20261231id_/https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lu-2027",
-   "table": "probe",
-   "url": "https://douanes.public.lu/content/dam/douanes/fr/accises/taux-accise-lu-01012027.pdf",
-   "what": "probe"
-  },
-  {
-   "id": "probe-lu-2027-03",
-   "table": "probe",
-   "url": "https://douanes.public.lu/content/dam/douanes/fr/accises/taux-accise-lu-01032027.pdf",
-   "what": "probe"
-  },
-  {
-   "id": "probe-al-v9",
-   "table": "probe",
-   "url": "https://qbz.gov.al/pdf/84a44c4ac64dd4c08f253e04128b00df4ca76dd52f0b271ebb9d0dead08a6b46.pdf",
-   "what": "probe"
-  },
-  {
-   "id": "probe-ie-2027",
-   "table": "probe",
-   "url": "https://www.tii.ie/en/news/tii-news/toll-rates-from-1st-january-2027",
-   "what": "probe"
-  },
-  {
-   "id": "probe-ie-2027-t1",
-   "table": "probe",
-   "url": "https://www.tii.ie/media/1nsieezu/m50-toll-table-1.png",
-   "what": "probe"
-  },
-  {
-   "id": "probe-ie-2027-t2",
-   "table": "probe",
-   "url": "https://www.tii.ie/media/5rwhci4s/m50-toll-table-2.png",
-   "what": "probe"
-  },
-  {
-   "id": "probe-ie-2027-t3",
-   "table": "probe",
-   "url": "https://www.tii.ie/media/qdrcimwu/tolling-rates-for-2027-table-3.png",
-   "what": "probe"
-  },
-  {
-   "id": "probe-gr-olympia-2027",
-   "table": "probe",
-   "url": "https://www.olympiaodos.gr/images/user/diodia/Toll%20Prices%202027%20GR.pdf",
-   "what": "probe"
-  },
-  {
-   "id": "probe-gr-naodos-news",
-   "table": "probe",
-   "url": "https://www.naodos.gr/",
-   "what": "probe"
-  },
-  {
-   "id": "probe-gr-neaodos-home",
-   "table": "probe",
-   "url": "https://www.neaodos.gr/",
+   "url": "https://torghatten-ferries.no/",
    "what": "probe"
   },
   {
    "id": "probe-fr-frejus",
    "table": "probe",
-   "url": "https://www.sftrf.fr/tunnel/tarifs/",
+   "url": "https://www.sftrf.fr/tarifs-tunnel/",
    "what": "probe"
   },
   {
-   "id": "probe-fr-frejus-2027",
+   "id": "probe-lt-ikainiai",
    "table": "probe",
-   "url": "https://www.sftrf.fr/wp-content/uploads/2026/12/Tarifs_tunnel_2027_FR.pdf",
+   "url": "https://viatoll.lt/ikainiai/",
    "what": "probe"
   },
   {
-   "id": "probe-fr-frejus-sitaf",
+   "id": "probe-lt-ikainiai2",
    "table": "probe",
-   "url": "https://www.sitaf.it/en/tariffs-and-passes/",
+   "url": "https://viatoll.lt/ikainiai",
    "what": "probe"
   },
   {
-   "id": "probe-no-ferje",
+   "id": "probe-rs-putarina",
    "table": "probe",
-   "url": "https://www.vegvesen.no/fag/trafikk/ferje/",
+   "url": "https://www.putevi-srbije.rs/index.php/sr/kategorizacija-vozila-cenovnik-putarine",
    "what": "probe"
   },
   {
-   "id": "probe-es-derrenteria",
+   "id": "probe-si-karavanke-news",
    "table": "probe",
-   "url": "https://derrenteria.com/los-peajes-de-gipuzkoa-subiran-un-2-25-en-2027",
+   "url": "https://www.24ur.com/novice/slovenija/z-novim-letom-visja-cestnina-za-predor-karavanke.html",
    "what": "probe"
   }
  ]

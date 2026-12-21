@@ -1504,7 +1504,9 @@
    "table": "ch-2025-01-01",
    "url": "https://www.parlament.ch/centers/eparl/curia/2025/20250058/Schlussabstimmungstext%201%20NS%20D.pdf",
    "what": "Schwerverkehrsabgabegesetz (SVAG), Änderung vom 2. Oktober 2026: the text of the final vote (Art. 8b: the reduced tariff of battery-electric and hydrogen trucks from 2029 to 2035, 100 percent in 2029 and 2030)",
-   "expect": ["%PDF"]
+   "expect": [
+    "%PDF"
+   ]
   },
   {
    "id": "li-svav-2024-452",
@@ -1529,7 +1531,9 @@
    "table": "dk-2027-01-05",
    "url": "https://www.retsinformation.dk/eli/ft/202612L00040/dan/pdf",
    "what": "Lovforslag L 40 (2026-27) som fremsat 7 October 2026: vejafgift for goods vehicles of 3.501 kg and over from 5 January 2027",
-   "expect": ["%PDF"]
+   "expect": [
+    "%PDF"
+   ]
   },
   {
    "id": "nl-stcrt-2026-3872",
@@ -1776,6 +1780,204 @@
    "expect": [
     "%PDF"
    ]
+  },
+  {
+   "id": "probe-rs-regulativa",
+   "table": "probe",
+   "url": "https://www.putevi-srbije.rs/index.php/sr/regulativa",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-novosti",
+   "table": "probe",
+   "url": "https://putevi-srbije.rs/index.php/sr/novosti?id=11&view=category",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-eli",
+   "table": "probe",
+   "url": "https://www.pravno-informacioni-sistem.rs/eli/rep/sgrs/vlada/odluka/2019/40/6",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-slgl",
+   "table": "probe",
+   "url": "https://slgl.pravno-informacioni-sistem.rs/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-pis",
+   "table": "probe",
+   "url": "https://www.pravno-informacioni-sistem.rs/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-mondo",
+   "table": "probe",
+   "url": "https://mondo.rs/Info/Drustvo/a2318221/nova-cena-putarina-od-1-januara-2027.html",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-pravniportal",
+   "table": "probe",
+   "url": "https://www.pravniportal.com/novi-iznosi-putarine/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-rkp",
+   "table": "probe",
+   "url": "https://rkp.rs/putarine-u-srbiji-od-1-januara-2027-skuplje-za-oko-cetiri-odsto-poznati-novi-iznosi-naknada/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-rs-paragraf",
+   "table": "probe",
+   "url": "https://www.paragraf.rs/propisi/odluka-visina-naknade-za-upotrebu-puta-putarina.html",
+   "what": "probe"
+  },
+  {
+   "id": "probe-si-dars",
+   "table": "probe",
+   "url": "https://www.dars.si/Sporocila_za_javnost/1/Splosne_novice/2443/Sprememba_visine_cestnina_za_predor_Karavanke",
+   "what": "probe"
+  },
+  {
+   "id": "probe-si-ul",
+   "table": "probe",
+   "url": "https://www.uradni-list.si/glasilo-uradni-list-rs",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lt-viatoll-keliai",
+   "table": "probe",
+   "url": "https://viatoll.lt/mokami-keliai/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lt-viatoll-home",
+   "table": "probe",
+   "url": "https://viatoll.lt/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lt-viatoll-duk",
+   "table": "probe",
+   "url": "https://viatoll.lt/duk/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lt-vialietuva",
+   "table": "probe",
+   "url": "https://vialietuva.lt/via-toll",
+   "what": "probe"
+  },
+  {
+   "id": "probe-no-inns-3s",
+   "table": "probe",
+   "url": "https://www.stortinget.no/globalassets/pdf/innstillinger/stortinget/2026-2027/inns-202627-003s.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-no-avgift-2027",
+   "table": "probe",
+   "url": "https://web.archive.org/web/20261231id_/https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/avgiftssatser-2027/id3173439/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-no-avgift-2027b",
+   "table": "probe",
+   "url": "https://web.archive.org/web/20261231id_/https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lu-2027",
+   "table": "probe",
+   "url": "https://douanes.public.lu/content/dam/douanes/fr/accises/taux-accise-lu-01012027.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-lu-2027-03",
+   "table": "probe",
+   "url": "https://douanes.public.lu/content/dam/douanes/fr/accises/taux-accise-lu-01032027.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-al-v9",
+   "table": "probe",
+   "url": "https://qbz.gov.al/pdf/84a44c4ac64dd4c08f253e04128b00df4ca76dd52f0b271ebb9d0dead08a6b46.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-ie-2027",
+   "table": "probe",
+   "url": "https://www.tii.ie/en/news/tii-news/toll-rates-from-1st-january-2027",
+   "what": "probe"
+  },
+  {
+   "id": "probe-ie-2027-t1",
+   "table": "probe",
+   "url": "https://www.tii.ie/media/1nsieezu/m50-toll-table-1.png",
+   "what": "probe"
+  },
+  {
+   "id": "probe-ie-2027-t2",
+   "table": "probe",
+   "url": "https://www.tii.ie/media/5rwhci4s/m50-toll-table-2.png",
+   "what": "probe"
+  },
+  {
+   "id": "probe-ie-2027-t3",
+   "table": "probe",
+   "url": "https://www.tii.ie/media/qdrcimwu/tolling-rates-for-2027-table-3.png",
+   "what": "probe"
+  },
+  {
+   "id": "probe-gr-olympia-2027",
+   "table": "probe",
+   "url": "https://www.olympiaodos.gr/images/user/diodia/Toll%20Prices%202027%20GR.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-gr-naodos-news",
+   "table": "probe",
+   "url": "https://www.naodos.gr/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-gr-neaodos-home",
+   "table": "probe",
+   "url": "https://www.neaodos.gr/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-fr-frejus",
+   "table": "probe",
+   "url": "https://www.sftrf.fr/tunnel/tarifs/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-fr-frejus-2027",
+   "table": "probe",
+   "url": "https://www.sftrf.fr/wp-content/uploads/2026/12/Tarifs_tunnel_2027_FR.pdf",
+   "what": "probe"
+  },
+  {
+   "id": "probe-fr-frejus-sitaf",
+   "table": "probe",
+   "url": "https://www.sitaf.it/en/tariffs-and-passes/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-no-ferje",
+   "table": "probe",
+   "url": "https://www.vegvesen.no/fag/trafikk/ferje/",
+   "what": "probe"
+  },
+  {
+   "id": "probe-es-derrenteria",
+   "table": "probe",
+   "url": "https://derrenteria.com/los-peajes-de-gipuzkoa-subiran-un-2-25-en-2027",
+   "what": "probe"
   }
  ]
 }

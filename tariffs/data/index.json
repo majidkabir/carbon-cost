@@ -45,7 +45,7 @@
    "name": "Taksa e karbonit on gazoil",
    "valid_from": "2024-01-01",
    "valid_to": null,
-   "sha256": "27357c07154b4aa60a1953cb532f8b36eae8b7524a96edfd1afb5214b0e38ccb",
+   "sha256": "f4b645228fcd299525a972326061081016152588b8de13ee8ae753b0bb2335ec",
    "coverage": "complete"
   },
   {
@@ -804,7 +804,7 @@
    "name": "Danish km-based road toll (vejafgift)",
    "valid_from": "2027-01-05",
    "valid_to": "2027-12-31",
-   "sha256": "5ad280eba0ef2ca3376caa17f6e658dc62b6e05ba0636f935d5248852a29776e",
+   "sha256": "e0ef4ee53db0c02e90aa16a0c03f10aeb87ef4511e06a82dad85fff8cd25819e",
    "coverage": "complete"
   },
   {
@@ -968,8 +968,8 @@
    "file": "dk/dk-langelandslinjen-2026-01-01.orct.json",
    "name": "LANGELANDSLINJEN's ferries Spodsbjerg–Tårs, trucks",
    "valid_from": "2026-01-01",
-   "valid_to": "2026-12-31",
-   "sha256": "adb56062982d888f90158b47cfb0b56eb03d24aa767aaeb307b8a32718e557f4",
+   "valid_to": "2027-03-31",
+   "sha256": "5ab2c3bf7355eb0133aff65c9f9aecaf48b2cbc709a2a8953597e86a90c2d79a",
    "coverage": "complete"
   },
   {
@@ -1677,6 +1677,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/mont-blanc/2027-01-01",
+   "scheme": "mont-blanc",
+   "country": "FR",
+   "file": "fr/mont-blanc-2027-01-01.orct.json",
+   "name": "Mont Blanc tunnel toll",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "b51f9b5406ce05d8a51990bda03a832f2e2701576414a4a7c9f991c34f2e15a6",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/gb/2023-08-01",
    "scheme": "gb",
    "country": "GB",
@@ -1760,8 +1771,19 @@
    "file": "gb/gb-m6toll-2026-11-13.orct.json",
    "name": "M6 Toll",
    "valid_from": "2026-11-13",
+   "valid_to": "2027-01-04",
+   "sha256": "2fcf046e15c33283161eefda134bde3990fb65a0d546196b7d37342697e08665",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/gb-m6toll/2027-01-05",
+   "scheme": "gb-m6toll",
+   "country": "GB",
+   "file": "gb/gb-m6toll-2027-01-05.orct.json",
+   "name": "M6 Toll",
+   "valid_from": "2027-01-05",
    "valid_to": null,
-   "sha256": "f9f853a2fb2f9b29db2a0eeb71fcf77a879ba04d8caac30e36906e1c97bb5883",
+   "sha256": "e2d4e3ede1a84e37f13458ff9f5d3d3e239265a865a67a2e889de5a2f3d3e569",
    "coverage": "complete"
   },
   {
@@ -2117,6 +2139,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/ie/2027-01-01",
+   "scheme": "ie",
+   "country": "IE",
+   "file": "ie/ie-2027-01-01.orct.json",
+   "name": "Irish national road tolls (M50 and the PPP toll roads)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "48050684844b791e7d34be41a4f92a796131a795d4d12f38c81d79377ee1761b",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/fuelco2-is/2024-01-01",
    "scheme": "fuelco2-is",
    "country": "IS",
@@ -2179,7 +2212,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "ec5edc655af610c246a752b15626949567d5f568a46997a5440258487d81139a",
+   "sha256": "19a94f174478b9f3233b2934a61306d86e93c428e9139e6b8fd9f46765af9771",
    "coverage": "complete"
   },
   {
@@ -2190,7 +2223,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2027-01-01",
    "valid_to": "2027-12-31",
-   "sha256": "3ac77858dbf71b103650654a7e80fe7360595bd5cd89ba2aec1650efc5e230dc",
+   "sha256": "05a6a1e267b6210a1b75e3556d0975256f424870193d87917b6180572bf8a4c9",
    "coverage": "complete"
   },
   {
@@ -2201,7 +2234,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2028-01-01",
    "valid_to": "2029-12-31",
-   "sha256": "4b5a2a082cb71af373ef70154de0e1e385c0578c0685d1f50f045dc4f2e35118",
+   "sha256": "a3a1fa24ad52cbbd631bb36d9be3a6c20ecaf1f14b72a071bf7b39c51bc56a53",
    "coverage": "complete"
   },
   {
@@ -2212,7 +2245,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2030-01-01",
    "valid_to": null,
-   "sha256": "9d6be837b5006bc43f0a33da19aca9233a0fd06a13c2dde6fb38d704a009b575",
+   "sha256": "3947ec1544364634c7d847f4b1eec225672e2886bc868a87a434cc84e7ae8964",
    "coverage": "complete"
   },
   {
@@ -2447,6 +2480,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/lt/2027-01-01",
+   "scheme": "lt",
+   "country": "LT",
+   "file": "lt/lt-2027-01-01.orct.json",
+   "name": "Lithuanian distance toll (kelių rinkliava, Via Toll)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "0ace0dda3c5606f75090f62bc49e30a5598de1de7d10a953e8c12b2575b0db9e",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/fuelco2-lu/2024-01-01",
    "scheme": "fuelco2-lu",
    "country": "LU",
@@ -2477,6 +2521,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "5bd5f4585b12c1d3afab61fd9d08b43da4e23241b8c8c5335f3204abe0bb749e",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/fuelco2-lu/2027-01-01",
+   "scheme": "fuelco2-lu",
+   "country": "LU",
+   "file": "lu/fuelco2-lu-2027-01-01.orct.json",
+   "name": "Taxe CO2 on gas oil used as motor fuel",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "a932dbab232d6b3b4eed72f58497369900359786fdc36d78d0d6894c95383f8f",
    "coverage": "complete"
   },
   {
@@ -2733,6 +2788,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/fuelco2-no/2027-01-01",
+   "scheme": "fuelco2-no",
+   "country": "NO",
+   "file": "no/fuelco2-no-2027-01-01.orct.json",
+   "name": "CO2-avgift on mineral oil",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "d5783cd833249f0c6cf292b12b58359c9fa307005ec1eaf979966fc46510f8cc",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/no/2024-01-01",
    "scheme": "no",
    "country": "NO",
@@ -2764,6 +2830,17 @@
    "valid_to": "2026-12-31",
    "sha256": "55689815ae56c83ec2ebbb3289f9fa5555cce40b8e37561812ccd8ff22b3572b",
    "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/no-ferries/2027-01-01",
+   "scheme": "no-ferries",
+   "country": "NO",
+   "file": "no/no-ferries-2027-01-01.orct.json",
+   "name": "Norwegian national road ferries (riksvegferjer)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "b51ac198d39f209dfe230589af4919208b9d7bf358225d0a1860ed89d307dcc8",
+   "coverage": "partial"
   },
   {
    "id": "carbon-cost/fuelco2-pl/2024-01-01",

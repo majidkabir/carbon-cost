@@ -16,7 +16,7 @@
   "currency": "ISK",
   "timezone": "Atlantic/Reykjavik",
   "license": "MIT",
-  "method": "Lög um kílómetragjald á ökutæki nr. 100/2025, in Alþingi's lagasafn útgáfa 157b (20. apríl 2026): 6. gr., ISK per km by the vehicle's gjaldþyngd, its permissible total weight on registration; from 10,000 kg at most the annex's maximum by axles (motor vehicle 18,000, 26,000, 32,000 kg with 2, 3, 4 or more axles; trailer 10,000, 18,000, 24,000 kg with 1, 2, 3 or more). The motor vehicle and the trailer each pay on their own (give motor_mass_kg, trailer_mass_kg and motor_axles); the annex's maxima for road trains are not applied. Buses' discounts are left out. Foreign vehicles in Iceland pay it too (3. gr.).",
+  "method": "Lög um kílómetragjald á ökutæki nr. 100/2025, in Alþingi's lagasafn útgáfa 158a (1. október 2026): 6. gr., ISK per km by the vehicle's gjaldþyngd, its permissible total weight on registration; from 10,000 kg at most the annex's maximum by axles (motor vehicle 18,000, 26,000, 32,000 kg with 2, 3, 4 or more axles; trailer 10,000, 18,000, 24,000 kg with 1, 2, 3 or more). The motor vehicle and the trailer each pay on their own (give motor_mass_kg, trailer_mass_kg and motor_axles); the annex's maxima for road trains are not applied. Buses' discounts are left out. Foreign vehicles in Iceland pay it too (3. gr.).",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
    "path": "is-2030-01-01.json"

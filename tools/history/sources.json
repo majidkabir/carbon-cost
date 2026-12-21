@@ -1532,20 +1532,6 @@
    "expect": ["%PDF"]
   },
   {
-   "id": "dk-l40-2026-vedtaget",
-   "table": "dk-2027-01-05",
-   "url": "https://www.folketingstidende.dk/samling/20261/lovforslag/L40/20261_L40_som_vedtaget.pdf",
-   "what": "Lovforslag L 40 (2026-27) som vedtaget 18 December 2026 (Folketingstidende): the adopted text, until the law is published in Lovtidende",
-   "expect": ["%PDF"]
-  },
-  {
-   "id": "dk-l40-2026-betaenkning",
-   "table": "dk-2027-01-05",
-   "url": "https://www.folketingstidende.dk/samling/20261/lovforslag/L40/20261_L40_betaenkning.pdf",
-   "what": "Betænkning over L 40 (2026-27): the amendments (ændringsforslag) adopted at its 2nd reading",
-   "expect": ["%PDF"]
-  },
-  {
    "id": "nl-stcrt-2026-3872",
    "table": "nl-2026-07-01",
    "url": "https://repository.overheid.nl/frbr/officielepublicaties/stcrt/2026/stcrt-2026-3872/1/pdf/stcrt-2026-3872.pdf",

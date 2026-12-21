@@ -1,11 +1,16 @@
 """Builds the M6 Toll's table: a closed system priced by the number of
 zones a trip passes through.
 
-Usage: python3 m6toll.py fetched/ out-dir -> out-dir/gb-m6toll-<date>.json
+Usage: python3 m6toll.py fetched/ out-dir -> out-dir/gb-m6toll-<date>.json,
+one for the prices now and one for those announced from a later day
 
 Sources:
 - fetch.py's gb-m6toll-tables.html (https://www.m6toll.co.uk/pricing-tables/):
-  the same standard prices, "all prices inclusive of VAT" (checked).
+  the same standard prices, "all prices inclusive of VAT" (checked), and
+  before a change the new ones too, after "Our Prices are changing from
+  <day>" (the planner has only today's): they make a table from that day.
+  The page doesn't say from when today's prices are, so START keeps the
+  day each price list began, by its class 5 price for all three zones.
 - fetch.py's gb-m6toll.html (https://www.m6toll.co.uk/pricing/): the
   journey planner's price table (data-price-table: per vehicle class,
   [standard, breeze] for a trip within zone 2 only ("only2"), spanning two
@@ -28,10 +33,15 @@ their own, so a trip within one of them is free; within zone 2 it pays
 "only2"; across two zones "span2"; from zone 1 to zone 3 "all". Prices
 exclude 20% VAT; `etc` the breeze account price.
 """
-import html, json, math, os, re, sys
+import datetime, html, json, math, os, re, sys
 
 BROWSER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser")
 VAT = 1.2
+# Class 5, all three zones, standard price -> the first day here: the day
+# the zones were read, then the days the operator announced.
+START = {"20.90": "2026-11-13", "21.20": "2027-01-05"}
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+ROWS = r"3 zones (.*?) 2 zones (.*?) 1 zone (.*?)"
 
 
 def km(a, b):
@@ -97,6 +107,22 @@ def at(line, cum, s):
     return line[-1], bearing(line[-2], line[-1])
 
 
+def announced(tt):
+    """(first day, the planner's price table by class) of the prices the
+    pricing tables page announces, or None."""
+    m = re.search(r"Our Prices are changing from (\d{1,2})(?:st|nd|rd|th) (\w+) (\d{4}) (.*)", tt)
+    if not m:
+        return None
+    day = datetime.date(int(m.group(3)), MONTHS.index(m.group(2)) + 1, int(m.group(1))).isoformat()
+    lists = re.findall(r"\(all prices inclusive of VAT\) Class 1 Class 2 Class 3 Class 4 Class 5 " + ROWS + r" (?:breeze|NB:)", m.group(4))
+    got = [[re.findall(r"£(\d+\.\d\d)", x) for x in l] for l in lists]
+    if len(got) != 2 or any(len(x) != 5 for l in got for x in l):
+        sys.exit(f"M6 Toll: the prices from {day} not read ({got})")
+    std, breeze = got
+    # Class 6 pays as class 5 (checked for today's prices).
+    return day, {c: {k: [std[i][int(c) - 1], breeze[i][int(c) - 1]] for i, k in enumerate(("all", "span2", "only2"))} for c in ("4", "5")}
+
+
 def main(fetched, out, browser=BROWSER):
     page = open(os.path.join(fetched, "gb-m6toll.html"), encoding="utf-8").read()
     m = re.search(r'data-price-table="([^"]+)"', page)
@@ -110,7 +136,7 @@ def main(fetched, out, browser=BROWSER):
     # The pricing tables page: the same prices, "all prices inclusive of VAT".
     tt = open(os.path.join(fetched, "gb-m6toll-tables.html"), encoding="utf-8").read()
     tt = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", tt)))
-    std = re.search(r"Standard pricing tariff, including zonal pricing \(all prices inclusive of VAT\) Class 1 Class 2 Class 3 Class 4 Class 5 3 zones (.*?) 2 zones (.*?) 1 zone (.*?) breeze", tt)
+    std = re.search(r"Standard pricing tariff, including zonal pricing \(all prices inclusive of VAT\) Class 1 Class 2 Class 3 Class 4 Class 5 " + ROWS + " breeze", tt)
     if not std:
         sys.exit("M6 Toll: the pricing tables page changed")
     for row, key in zip(std.groups(), ("all", "span2", "only2")):
@@ -130,7 +156,15 @@ def main(fetched, out, browser=BROWSER):
     order = ["M6S", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "M6N"]
     if sorted(zones) != sorted(order) or [zones[j] for j in order] != sorted(zones[j] for j in order):
         sys.exit(f"M6 Toll: zones {zones}")
-    read = re.search(r"read on (\d{4}-\d\d-\d\d)", z).group(1)
+    full = table["5"]["all"][0]
+    if full not in START:
+        sys.exit(f"M6 Toll: new prices (class 5, three zones, GBP {full}): add their first day to START")
+    periods, nxt = [(START[full], None, table)], announced(tt)
+    if nxt and nxt[0] > START[full]:
+        if START.get(nxt[1]["5"]["all"][0]) != nxt[0]:
+            sys.exit(f"M6 Toll: prices announced from {nxt[0]} (class 5, three zones, GBP {nxt[1]['5']['all'][0]}): add them to START")
+        before = (datetime.date.fromisoformat(nxt[0]) - datetime.timedelta(days=1)).isoformat()
+        periods = [(START[full], before, table), (nxt[0], None, nxt[1])]
 
     d = json.load(open(os.path.join(fetched, "gb-m6toll-osm.json")))
     ways = [tuple((g["lon"], g["lat"]) for g in e["geometry"]) for e in d["elements"]
@@ -145,6 +179,11 @@ def main(fetched, out, browser=BROWSER):
     lines = [l for l in lines if along(l)[-1] > 30]
     if len(lines) != 2:
         sys.exit(f"M6 Toll: {len(lines)} carriageways over 30 km ({[round(along(l)[-1], 1) for l in chains(ways)]})")
+    for first, last, prices in periods:
+        write(out, first, last, prices, lines, nodes, zones, d)
+
+
+def write(out, first, last, table, lines, nodes, zones, d):
     stations, prices, etc = [], {}, {}
     for line in lines:
         cum = along(line)
@@ -178,7 +217,7 @@ def main(fetched, out, browser=BROWSER):
                 etc[f"{sa}|{sb}"] = {g: round(float(table[c][key][1]) / VAT, 4) for g, c in (("Class 4", "4"), ("Class 5", "5"))}
     t5 = table["5"]
     tb = {
-        "country": "GB", "currency": "GBP", "valid_from": read, "crossings": True,
+        "country": "GB", "currency": "GBP", "valid_from": first, **({"valid_to": last} if last else {}), "crossings": True,
         "osm_extract": d.get("osm3s", {}).get("timestamp_osm_base", "")[:10],
         "name": "M6 Toll",
         "law": ("The M6 Toll (Birmingham Northern Relief Road, operated by Midland Expressway Ltd under its concession): prices by the number of zones a trip passes through, as the operator's pricing page publishes them, "
@@ -198,7 +237,7 @@ def main(fetched, out, browser=BROWSER):
         "rows": [],
     }
     os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, f"gb-m6toll-{read}.json")
+    path = os.path.join(out, f"gb-m6toll-{first}.json")
     json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)
     print(path, len(stations), "stations")
 

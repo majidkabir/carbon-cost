@@ -31,7 +31,8 @@ from the fetched law texts (sources.json, table fuelco2-*):
   2024 and 2025 from the Finance Ministry's 2025 rate table, 2026 from its
   2026 table, with the temporary reduction for road diesel from 1 May to
   31 August 2026 from its press release (the Internet Archive's copies:
-  regjeringen.no refuses the workflow);
+  regjeringen.no refuses the workflow), and 2027 from the Stortingsvedtak
+  of 14 December 2026, its text as in Innst. 3 S (2026-2027);
 - Finland, the hiilidioksidivero on diesel oil (product group 50) in the
   liquid fuels excise tax act's table (laki nestemäisten polttoaineiden
   valmisteverosta 1472/1994, liite), per litre, for each period of
@@ -47,7 +48,7 @@ from the fetched law texts (sources.json, table fuelco2-*):
   checked to add up to its total);
 - Albania, the taksa e karbonit on gazoil (Ligj nr. 9975/2008 për taksat
   kombëtare, neni 4 pika 6), per litre, from the Qendra e Botimeve
-  Zyrtare's consolidated versions 7 and 8 (the two in force since 2024),
+  Zyrtare's consolidated versions 7, 8 and 9 (those in force since 2024),
   while QBZ lists no later version.
 
 Taxes per litre (rate_per_l) are priced on litres of fossil diesel: the
@@ -503,6 +504,14 @@ def norway(fetched, out, srcs):
             if rates.get(int(y), (v,))[0] != v:
                 sys.exit(f"{sid}: {y} CO2-avgift {v}, the other table {rates[int(y)][0]}")
             rates.setdefault(int(y), (v, sid))
+    # 2027: the Storting's decision, from the committee's recommendation it
+    # adopted (the majority's text of § 2); lovdata.no, which has the
+    # decision, refuses robots.
+    t = " ".join(no_column(os.path.join(fetched, "no-innst-3s-2027.txt")).split())
+    m = re.search(r"«Stortingsvedtak om CO2-avgift på mineralske produkt- ?er for (\d{4}) §§ [\d, og]+ skal lyde: § 2 Avgiftssats for mineralolje Det skal betales avgift for mineralolje med kr (\d+,\d\d) per liter\.", t)
+    if not m or int(m.group(1)) != 2027:
+        sys.exit("no-innst-3s-2027: no CO2-avgift on mineral oil for 2027")
+    rates[2027] = (float(m.group(2).replace(",", ".")), "no-innst-3s-2027")
     t = text(os.path.join(fetched, "no-co2-mai-2026.html"))
     m = re.search(r"Avgiftssatser (\d{4})\. Sats før 1\. (\w+) Sats fra 1\. (\w+) Sats fra 1\. (\w+) .{0,200}?Autodiesel, kr/liter (\d,\d\d) (\d,\d\d) (\d,\d\d)", t)
     if not m or int(m.group(1)) not in rates or m.group(3) != m.group(2) or m.group(3) not in NO_MONTHS or m.group(4) not in NO_MONTHS:
@@ -518,14 +527,27 @@ def norway(fetched, out, srcs):
                 (cut_from, cut_to - datetime.timedelta(days=1), cut, [rates[y][1], "no-co2-mai-2026"]),
                 (cut_to, datetime.date(y, 12, 31), after, [rates[y][1], "no-co2-mai-2026"])]
     for s, e, v, sids in periods:
+        given = (", as the Stortingsvedtak of 14 December 2026 (FOR-2026-12-14-2936, on Lovdata) sets it, read in the committee's recommendation it follows, Innst. 3 S (2026-2027) 10.12.3"
+                 if sids == ["no-innst-3s-2027"] else ", as the Ministry of Finance's tables and press release give it")
         write(out, {"country": "NO", "currency": "NOK", "valid_from": s.isoformat(), "valid_to": e.isoformat(),
                     "name": "CO2-avgift on mineral oil", "rate_per_l": v,
                     "law": "Stortingets vedtak om CO2-avgift på mineralske produkter (under særavgiftsloven): "
                            + (f"the CO2-avgift on road diesel (autodiesel), temporarily reduced by regulation to kr {cut:.2f} per litre from {s} to {e} (the generell sats on mineral oil: kr {before:.2f})"
                               if s == cut_from else f"the CO2-avgift on mineral oil, generell sats, kr {v:.2f} per litre from {s} to {e}")
-                           + ", as the Ministry of Finance's tables and press release give it. The importer or producer pays it and passes it on in the pump price, so a trip pays it where its fuel is bought. "
+                           + given + ". The importer or producer pays it and passes it on in the pump price, so a trip pays it where its fuel is bought. "
                            "Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
-                    "sources": [src(srcs, sid) for sid in sids]})
+                    "sources": [src(srcs, sid) for sid in sids] + ([{"title": "Stortingsvedtak om CO2-avgift på mineralske produkter for 2027 (FOR-2026-12-14-2936), Lovdata", "url": "https://lovdata.no/dokument/STV/forskrift/2026-12-14-2936"}] if sids == ["no-innst-3s-2027"] else [])})
+
+
+def no_column(path):
+    """The left column of a two-column page's text (pdftotext -layout) from
+    the heading of the CO2-avgift's decision on: the lines' part before the
+    gap between the columns."""
+    lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    i = next((k for k, l in enumerate(lines) if l.startswith("«Stortingsvedtak om CO2-avgift på mineralske")), None)
+    if i is None:
+        return ""
+    return "\n".join(re.split(r"\s{3,}", l.rstrip())[0] if not l.startswith(" " * 40) else "" for l in (x if x.startswith(" " * 40) else x.strip() for x in lines[i:i + 40]))
 
 
 def finland(fetched, out, srcs):
@@ -593,18 +615,23 @@ def lithuania(fetched, out, srcs):
                     "sources": [source]})
 
 
-LU_SHEETS = ["lu-douanes-taux-2024", "lu-douanes-taux-2025", "lu-douanes-taux-2026"]
+LU_SHEETS = ["lu-douanes-taux-2024", "lu-douanes-taux-2025", "lu-douanes-taux-2026", "lu-douanes-taux-2027"]
 
 
 def luxembourg(fetched, out, srcs):
     for sid in LU_SHEETS:
         t = re.sub(r"\s+", " ", open(os.path.join(fetched, sid + ".txt"), encoding="utf-8", errors="replace").read())
-        y = re.search(r"Taux d'accises applicables pour l'année (\d{4})", t)
+        y = re.search(r"Taux d'accises? applicables pour l'année (\d{4})", t)
         # UEBL, ¹ accise autonome, total, VAT; ² contribution sociale; ³ taxe CO2.
         m = re.search(r"Gasoil /1000 l.{0,300}?contenant ≤ 10 mg/kg soufre (\d+,\d{4}) € \D{0,3}(\d+,\d{4}) € (\d+,\d{4}) € 17%.{0,300}?(\d+,\d{4}) €.{0,300}?(\d+,\d{4}) €", t)
+        if m:
+            uebl, auto, total, social, co2 = (float(v.replace(",", ".")) for v in m.groups())
+        elif m := re.search(r"Unité Accise UEBL Taxe CO₂ Total TVA autonome sociale.*? Gasoil Carburant – teneur ≤ 10 mg/kg soufre \d? ?/1000 l (\d+,\d{4}) € (\d+,\d{4}) € (\d+,\d{4}) € (\d+,\d{4}) € (\d+,\d{4}) € 17%", t):
+            # The sheets since 2027: a column each for UEBL, accise autonome,
+            # contribution sociale, taxe CO2 and the total.
+            uebl, auto, social, co2, total = (float(v.replace(",", ".")) for v in m.groups())
         if not y or not m:
             sys.exit(f"{sid}: no gas oil motor fuel row")
-        uebl, auto, total, social, co2 = (float(v.replace(",", ".")) for v in m.groups())
         if abs(uebl + auto + social + co2 - total) > 0.001:
             sys.exit(f"{sid}: gas oil parts {uebl} + {auto} + {social} + {co2} don't make {total}")
         yr = y.group(1)
@@ -699,14 +726,16 @@ def poland(fetched, out, srcs):
 
 
 AL_VERSIONS = {7: "8d0003921e21dac195d23ab5752446ffe3127d084dfff35955eeec44c11418ee",
-               8: "b5907d93045650237acd40393290f7e12189d9b62ee3f417533db37139f5dcc7"}  # as QBZ gives them
+               8: "b5907d93045650237acd40393290f7e12189d9b62ee3f417533db37139f5dcc7",
+               9: "84a44c4ac64dd4c08f253e04128b00df4ca76dd52f0b271ebb9d0dead08a6b46"}  # as QBZ gives them
 
 
 def albania(fetched, out, srcs):
     """Taksa e karbonit on gazoil (Ligj 9975/2008, neni 4 pika 6), from the
     consolidated versions in force since 2024 (7: ligj 38/2023; 8: ligj
-    96/2023, whose 15 days to entry into force ran into January 2024). Both
-    must give the same rate; QBZ's list of versions must hold no later one,
+    96/2023, whose 15 days to entry into force ran into January 2024; 9:
+    ligj 128/2026, from 27 December 2026). All must give the same rate;
+    QBZ's list of versions must hold no later one,
     or the table ends the day before it."""
     import hashlib
     vers = json.load(open(os.path.join(fetched, "al-qbz-9975-versions.json"), encoding="utf-8"))
@@ -724,15 +753,15 @@ def albania(fetched, out, srcs):
             sys.exit(f"Ligj 9975 version {n}: neni 4 pika 6 (taksa e karbonit) not read")
         rates[n] = float(m.group(2).replace(",", "."))
     if len(set(rates.values())) != 1:
-        sys.exit(f"Ligj 9975: versions 7 and 8 give different rates on gazoil ({rates}); split the table")
-    v = rates[8]
+        sys.exit(f"Ligj 9975: versions 7 to 9 give different rates on gazoil ({rates}); split the table")
+    v = rates[max(AL_VERSIONS)]
     f = {"country": "AL", "currency": "ALL", "valid_from": "2024-01-01",
          "name": "Taksa e karbonit on gazoil", "rate_per_l": v,
          "law": f"Ligj nr. 9975, datë 28.7.2008, Për taksat kombëtare, neni 4 pika 6 shkronja b: the taksa e karbonit (carbon tax) on gazoil (diesel), {v:g} lekë per litre, "
-                "the same in the consolidated versions 7 (ligj nr. 38/2023) and 8 (ligj nr. 96/2023) that QBZ publishes. It is a fixed amount per litre, not priced on CO2; "
+                "the same in the consolidated versions 7 (ligj nr. 38/2023), 8 (ligj nr. 96/2023) and 9 (ligj nr. 128/2026, from 27 December 2026) that QBZ publishes. It is a fixed amount per litre, not priced on CO2; "
                 "customs collects it on imported gazoil and the tax administration on gazoil produced in Albania (neni 5), and it is passed on in the pump price, so a trip pays it where its fuel is bought. "
                 "Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
-         "sources": [src(srcs, "al-qbz-9975-v7"), src(srcs, "al-qbz-9975-v8")]}
+         "sources": [src(srcs, f"al-qbz-9975-v{n}") for n in AL_VERSIONS]}
     later = sorted((v for v in vers if v.get("versionNo", 0) > max(AL_VERSIONS)), key=lambda v: v["versionNo"])
     if later:
         f["valid_to"] = (datetime.date.fromisoformat(later[0]["validFrom"]) - datetime.timedelta(days=1)).isoformat()

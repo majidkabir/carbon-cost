@@ -2113,7 +2113,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "5c786af5dc415c390fd068aee80957d2338ab0e4c0db145d01945bb2e985f2e6",
+   "sha256": "313931408ca766f6d027b2037b5816dc494a3d0a83cba07833852418a1da72e4",
    "coverage": "complete"
   },
   {
@@ -2124,7 +2124,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "08df4ae73c557a314c48d83e4584f1c4f93580f9b68fad6cffeda3a17febe2d0",
+   "sha256": "0376fedb864bb0c3ebc0fde0769f40ff03344e51078e86a51b32ab026f4079a0",
    "coverage": "complete"
   },
   {
@@ -2927,7 +2927,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2023-03-09",
    "valid_to": "2024-03-10",
-   "sha256": "2cd7427bc934961233f7ecb8cf725a2c0a09fe511868bc7771e5e930584ae7ec",
+   "sha256": "756b96a98a2c363f8503a8cd25bb29ee547620074d7df5d8a615dfe2dc5eb880",
    "coverage": "complete"
   },
   {
@@ -2938,7 +2938,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "ea2f54aa18a72a84f04d0d90adcb4d236545607813603a2e708fbe3f3769ee9f",
+   "sha256": "d66cb038c5abd6cc26ce7866b3cad6f70371cb71c4edbd740e52f30b4d7d1bbb",
    "coverage": "complete"
   },
   {
@@ -2949,7 +2949,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "dc081455b3f1bf8e44998043e179da771ff7f5bdbccae38795495364a3684481",
+   "sha256": "a8bd88b36ba900223fc331f17365d8679384e5d4406b3c811d06192a964764a9",
    "coverage": "complete"
   },
   {
@@ -2960,7 +2960,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "6657ccd020100d7f405436d70476ff18d51bac286f22be1c9e6638ad7164387e",
+   "sha256": "66e9e8704551cc0bd1eef4f8599984d25a83ac5f9886154a1409bf28bb80c957",
    "coverage": "complete"
   },
   {
@@ -2971,7 +2971,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "7d8b759015ad80f843ad3d37516227a1f2ea2ebfcd47fc06759280e1209f946f",
+   "sha256": "cd1a4b5af11df4dc3d3dd162f7ea51887c01015704bb37d0e574025ee00bd865",
    "coverage": "complete"
   },
   {
@@ -2982,7 +2982,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "1732c387efe350ad5ddf7a4648c8c322989d1bbcd17afb365328c65ad1f73d33",
+   "sha256": "6e7ec71bfa2899a4ee9cc2676e8fb6f96dbaa24acc09de152dd0b61e48d802b9",
    "coverage": "complete"
   },
   {
@@ -3004,7 +3004,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "8ab728a2d1576dd986e339d817407a57c5e76f2cbe787baa970b0e439c1312c4",
+   "sha256": "4cf2b5d41ea81c58a2e991265b6b99eb4f214d52255c4199899d2908b5b34386",
    "coverage": "complete"
   },
   {
@@ -3015,7 +3015,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "723f3ec16fa592098f4f490ede3f32c2a5422fb37d0706eeb5333d6388b33129",
+   "sha256": "8f1338b9cc6a7e9f15aa3c267fa1c34adbfebf79193b6f5cd656a2ca47a570a9",
    "coverage": "complete"
   },
   {
@@ -3026,7 +3026,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "e6140215c1355065f6f76cb6cf7fc73d12cfcbe378e11963df3f96bb02ba5702",
+   "sha256": "1119482e6e2a6dc585751c2e64de63bb78cbab0a574ba0d169fd237be6e72a98",
    "coverage": "complete"
   },
   {
@@ -3037,7 +3037,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "7ce2e6b4773de09807b6335c1f095ad8df9bb74c7068ce40cc6d30da9382dbda",
+   "sha256": "a02fa5f761de0e97aed69967ba87b9186c7a92a34d3333e2640429d6aac37d9f",
    "coverage": "complete"
   },
   {
@@ -3257,7 +3257,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "a79d20bd52c2b20e3d49f494657e80014c9a3bf1822052d7e0cc5308fbd204f4",
+   "sha256": "ade30b2b3056f15e5baddd1401f73930941bce30a7a44b39251064f15f2004c5",
    "coverage": "complete"
   },
   {
@@ -3268,7 +3268,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "8d35765fc8387bb6e1779363d5eb057d15dedd84971326542636cd77c23c5b9c",
+   "sha256": "1aeac55d867415eb640830b5b1e32973927a7482f16e66069bcf0c1d5e079782",
    "coverage": "complete"
   },
   {

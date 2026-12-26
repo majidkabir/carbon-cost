@@ -1,0 +1,22 @@
+[
+ {
+  "id": "fr-mont-blanc-tunnel",
+  "url": "https://www.atmb.com/telepeage-tarifs/les-tarifs-au-tunnel-du-mont-blanc-pour-les-poids-lourds/",
+  "capture": "20240909085534",
+  "original": "https://www.atmb.com/telepeage-tarifs/les-tarifs-au-tunnel-du-mont-blanc-pour-les-poids-lourds/",
+  "archived": "https://web.archive.org/web/20240909085534/https://www.atmb.com/telepeage-tarifs/les-tarifs-au-tunnel-du-mont-blanc-pour-les-poids-lourds/",
+  "size": 113104,
+  "sha256": "26a9a838e16bb83d9b4c1a0ace6771e984b6e7135983f124c4ba8ed0bfe4d828",
+  "reused": true
+ },
+ {
+  "id": "lv-aln",
+  "url": "https://likumi.lv/ta/id/185656-autocelu-lietosanas-nodevas-likums",
+  "capture": "20240414145630",
+  "original": "https://likumi.lv/ta/id/185656-autocelu-lietosanas-nodevas-likums",
+  "archived": "https://web.archive.org/web/20240414145630/https://likumi.lv/ta/id/185656-autocelu-lietosanas-nodevas-likums",
+  "size": 104871,
+  "sha256": "beb1f693226ef0e3a49b10217560f28b9824768281d579df6ee5bd19a4dc3f72",
+  "reused": true
+ }
+]

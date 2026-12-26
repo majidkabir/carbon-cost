@@ -1,0 +1,880 @@
+{
+ "orct": "0.3",
+ "dataset": {
+  "id": "carbon-cost/lt/2027-01-01",
+  "scheme": {
+   "id": "lt",
+   "name": "Lithuanian distance toll (kelių rinkliava, Via Toll)",
+   "country": "LT"
+  },
+  "publisher": {
+   "name": "carbon-cost",
+   "role": "third_party",
+   "url": "https://github.com/majidkabir/carbon-cost"
+  },
+  "valid_from": "2027-01-01",
+  "valid_to": "2027-12-31",
+  "currency": "EUR",
+  "timezone": "Europe/Vilnius",
+  "license": "MIT",
+  "method": "Lietuvos transporto saugos administracijos direktoriaus 2026-06-30 įsakymas Nr. 2BE-97 „Dėl kelių rinkliavos dydžių patvirtinimo“ (TAR 2026-11339), in force 1 January 2027: a toll in euro per km driven on the tolled state roads, by category (N2 over 3.5 to 12 t, N3 over 12 t), the motor vehicle's own axles (without the trailer's, as the operator's FAQ says), CO2 class and, in CO2 class 1, EURO class. It replaces the vignette of resolution No 447. The rates apply to 31 December; the administration sets the next year's by 1 July. The operator's FAQ also announces reliefs of 50% for vehicles driven only by electricity or hydrogen and 40% for those only on biomethane; the act that gives them wasn't read, so they aren't applied: zero-emission trucks (CO2 class 5) are priced at their full rate.",
+  "derived_from": {
+   "url": "https://github.com/majidkabir/carbon-cost",
+   "path": "lt-2027-01-01.json"
+  },
+  "required_features": ["type.distance"]
+ },
+ "sources": [
+  {
+   "id": "s1",
+   "title": "LTSA direktoriaus 2026-06-30 įsakymas Nr. 2BE-97 (e-TAR)",
+   "url": "https://www.e-tar.lt/portal/lt/legalAct/c195d646748911f1b53dfa020e517810"
+  },
+  {
+   "id": "s2",
+   "title": "Via Toll (Via Lietuva): the rates (Įkainiai)",
+   "url": "https://viatoll.lt/ikainiai/"
+  },
+  {
+   "id": "s3",
+   "title": "Via Toll: FAQ (which axles count; to when the rates apply)",
+   "url": "https://viatoll.lt/duk/"
+  },
+  {
+   "id": "s4",
+   "title": "Via Toll: the tolled roads (Mokami keliai)",
+   "url": "https://viatoll.lt/mokami-keliai/"
+  }
+ ],
+ "tax": {
+  "basis": "unknown",
+  "note": "carbon-cost states the tax basis in each table's text (dataset.method), not as a field."
+ },
+ "liable_vehicles": {
+  "description": "Goods vehicles over 3.5 t (categories N2 and N3)",
+  "criteria": {
+   "train_mass_kg": {
+    "min": 3501
+   }
+  }
+ },
+ "vehicle_class_sets": [
+  {
+   "id": "toll-1",
+   "classes": [
+    {
+     "id": "toll-1.1",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["0"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.2",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["0"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.3",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["1"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.4",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["1"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.5",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["2"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.6",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["2"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.7",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["3"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.8",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["3"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.9",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["4"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.10",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["4"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.11",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["5", "EEV"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.12",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["5", "EEV"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.13",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "euro_class": ["6"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.14",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "euro_class": ["6"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.15",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "co2_class": [2]
+     }
+    },
+    {
+     "id": "toll-1.16",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "co2_class": [2]
+     }
+    },
+    {
+     "id": "toll-1.17",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "co2_class": [3]
+     }
+    },
+    {
+     "id": "toll-1.18",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "co2_class": [3]
+     }
+    },
+    {
+     "id": "toll-1.19",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "co2_class": [4]
+     }
+    },
+    {
+     "id": "toll-1.20",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "co2_class": [4]
+     }
+    },
+    {
+     "id": "toll-1.21",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "max": 2
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "toll-1.22",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 3501,
+       "max": 12000
+      },
+      "axles": {
+       "min": 3
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "toll-1.23",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["0"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.24",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["0"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.25",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["0"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.26",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["1"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.27",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["1"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.28",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["1"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.29",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["2"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.30",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["2"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.31",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["2"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.32",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["3"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.33",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["3"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.34",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["3"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.35",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["4"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.36",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["4"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.37",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["4"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.38",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["5", "EEV"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.39",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["5", "EEV"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.40",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["5", "EEV"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.41",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "euro_class": ["6"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.42",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "euro_class": ["6"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.43",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "euro_class": ["6"],
+      "co2_class": [1]
+     }
+    },
+    {
+     "id": "toll-1.44",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "co2_class": [2]
+     }
+    },
+    {
+     "id": "toll-1.45",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "co2_class": [2]
+     }
+    },
+    {
+     "id": "toll-1.46",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "co2_class": [2]
+     }
+    },
+    {
+     "id": "toll-1.47",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "co2_class": [3]
+     }
+    },
+    {
+     "id": "toll-1.48",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "co2_class": [3]
+     }
+    },
+    {
+     "id": "toll-1.49",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "co2_class": [3]
+     }
+    },
+    {
+     "id": "toll-1.50",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "co2_class": [4]
+     }
+    },
+    {
+     "id": "toll-1.51",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "co2_class": [4]
+     }
+    },
+    {
+     "id": "toll-1.52",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "co2_class": [4]
+     }
+    },
+    {
+     "id": "toll-1.53",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "max": 3
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "toll-1.54",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 4,
+       "max": 4
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "toll-1.55",
+     "criteria": {
+      "train_mass_kg": {
+       "min": 12001
+      },
+      "axles": {
+       "min": 5
+      },
+      "co2_class": [5]
+     }
+    }
+   ]
+  }
+ ],
+ "charge_objects": [
+  {
+   "id": "roads",
+   "type": "network",
+   "network": {
+    "description": "44 sections of state roads, 2851 km (road, from km – to km): A1 10–91; A1 103–304; A2 12–132.55; A3 6.65–32.91; A4 15.56–133.91; A5 7.6–96.74; A6 5.95–66.8; A6 72.44–185.24; A7 2.5–41.92; A8 7.5–87.86; A9 5–75.29; A10 4.57–66.1; A11 2.65–146.52; A12 0–49.74; A12 59.49–151.82; A12 155.8–185.97; A13 11–43.83; A14 10.66–95.66; A15 10.78–48.83; A16 15.56–135.42; A17 0–22.24; A18 0–17.13; A20 0.02–7.64; 102 16.3–162.869; 107 0–17.498; 108 0–53.281; 122 0–106.175; 125 0–19.893; 128 0–44.187; 129 0–80.798; 130 5.82–60.146; 131 2.48–57.029; 132 2.623–43.79; 135 0–9.259; 137 0–57.828; 140 5.84–61.067; 145 0–45.136; 146 0–34.92; 150 0.029–67.221; 163 0–9.209; 164 0–142.011; 166 0–36.306; 190 0–21.616; 195 0–53.409."
+   }
+  }
+ ],
+ "charges": [
+  {
+   "id": "toll",
+   "type": "distance",
+   "component": "unspecified",
+   "unit": "km",
+   "component_label": "toll",
+   "columns": ["object", "vehicle_class", "amount"],
+   "rows": [
+    ["roads", "toll-1.1", "0.092"],
+    ["roads", "toll-1.2", "0.107"],
+    ["roads", "toll-1.3", "0.085"],
+    ["roads", "toll-1.4", "0.097"],
+    ["roads", "toll-1.5", "0.083"],
+    ["roads", "toll-1.6", "0.095"],
+    ["roads", "toll-1.7", "0.08"],
+    ["roads", "toll-1.8", "0.092"],
+    ["roads", "toll-1.9", "0.078"],
+    ["roads", "toll-1.10", "0.087"],
+    ["roads", "toll-1.11", "0.076"],
+    ["roads", "toll-1.12", "0.085"],
+    ["roads", "toll-1.13", "0.074"],
+    ["roads", "toll-1.14", "0.083"],
+    ["roads", "toll-1.15", "0.073"],
+    ["roads", "toll-1.16", "0.081"],
+    ["roads", "toll-1.17", "0.071"],
+    ["roads", "toll-1.18", "0.079"],
+    ["roads", "toll-1.19", "0.057"],
+    ["roads", "toll-1.20", "0.062"],
+    ["roads", "toll-1.21", "0.04"],
+    ["roads", "toll-1.22", "0.04"],
+    ["roads", "toll-1.23", "0.248"],
+    ["roads", "toll-1.24", "0.259"],
+    ["roads", "toll-1.25", "0.266"],
+    ["roads", "toll-1.26", "0.221"],
+    ["roads", "toll-1.27", "0.23"],
+    ["roads", "toll-1.28", "0.236"],
+    ["roads", "toll-1.29", "0.2"],
+    ["roads", "toll-1.30", "0.208"],
+    ["roads", "toll-1.31", "0.213"],
+    ["roads", "toll-1.32", "0.177"],
+    ["roads", "toll-1.33", "0.184"],
+    ["roads", "toll-1.34", "0.189"],
+    ["roads", "toll-1.35", "0.155"],
+    ["roads", "toll-1.36", "0.161"],
+    ["roads", "toll-1.37", "0.165"],
+    ["roads", "toll-1.38", "0.132"],
+    ["roads", "toll-1.39", "0.138"],
+    ["roads", "toll-1.40", "0.141"],
+    ["roads", "toll-1.41", "0.111"],
+    ["roads", "toll-1.42", "0.115"],
+    ["roads", "toll-1.43", "0.118"],
+    ["roads", "toll-1.44", "0.11"],
+    ["roads", "toll-1.45", "0.114"],
+    ["roads", "toll-1.46", "0.117"],
+    ["roads", "toll-1.47", "0.11"],
+    ["roads", "toll-1.48", "0.113"],
+    ["roads", "toll-1.49", "0.116"],
+    ["roads", "toll-1.50", "0.105"],
+    ["roads", "toll-1.51", "0.107"],
+    ["roads", "toll-1.52", "0.108"],
+    ["roads", "toll-1.53", "0.098"],
+    ["roads", "toll-1.54", "0.098"],
+    ["roads", "toll-1.55", "0.098"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4"],
+   "basis": "transcribed"
+  }
+ ],
+ "coverage": [
+  {
+   "scope": "dataset",
+   "status": "complete"
+  }
+ ]
+}

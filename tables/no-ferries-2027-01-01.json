@@ -1,0 +1,2946 @@
+{
+ "country": "NO",
+ "currency": "NOK",
+ "valid_from": "2027-01-01",
+ "valid_to": "2027-12-31",
+ "crossings": true,
+ "ferry": true,
+ "name": "Norwegian national road ferries (riksvegferjer)",
+ "law": "AutoPASS-regulativ for ferjetakster from 2027-01-01 (Statens vegvesen, set by the Ministry of Transport): the full price per crossing by zone and the vehicle's total length with trailer and load (AP1 up to 6 m ... AP6 14.51-17.5 m, AP7 17.51-19.5 m, AP8 19.51-22 m, AP9 over 22 m); the table includes 12% VAT, the prices here exclude it. Paying by AutoPASS tag with a prepaid business ferry account (`etc`) takes 40% off (a central AutoPASS agreement alone, 10%). Zero-emission trucks (CO2 class 5; the regulativ: registered with fuel code 5, electric, or 6, hydrogen, in the Norwegian register, or for a foreign one in AutoPASS's own routine, else full price) pay 70% (AP1) or 50% (AP2-AP9) of their group's price, to the krone, and the discounts apply on that. Each national road ferry route's zone by stretch from the Minister of Transport's answer to the Storting of 11 December 2025 (written question 699), checked against the table; the quays from NVDB, matched where a route goes out on OpenStreetMap's car ferry line from them. Mortavika–Arsvågen: the toll (bompenger) charged on board isn't included. Skipavik–Hjelmeland is free (priced 0 in the Minister's table). Skipavik–Nesvik is free (priced 0 in the Minister's table). Balestrand–Dragsvik: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Balestrand–Hella: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Balestrand–Vangsnes: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Bodø–Røst is free (priced 0 in the Minister's table). Bodø–Værøy is free (priced 0 in the Minister's table). Moskenes–Røst is free (priced 0 in the Minister's table). Moskenes–Værøy is free (priced 0 in the Minister's table). Værøy–Røst is free (priced 0 in the Minister's table).",
+ "sources": [
+  {
+   "title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster, takster (fullpris) fra 1. januar 2027",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris-fullpris-autopass-reg-1.-januar-2027.pdf"
+  },
+  {
+   "title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster fra 1. januar 2027",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/autopass-reg.-for-ferje-fra-01.01.2027-v2.pdf"
+  },
+  {
+   "title": "Samferdselsministeren: svar på skriftleg spørsmål nr. 699 (2025-2026), billettpris og takstsone for riksvegferjesambanda",
+   "url": "https://www.stortinget.no/globalassets/pdf/dokumentserien/2025-2026/dok15-202526-0699-vedlegg.pdf"
+  },
+  {
+   "title": "NVDB (Statens vegvesen): Ferjesamband (770) and Ferjekai (64)",
+   "url": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter/770"
+  },
+  {
+   "title": "OpenStreetMap (Overpass API): car ferry lines (route=ferry) by the quays",
+   "url": "https://www.openstreetmap.org/"
+  }
+ ],
+ "vehicles": "Vehicles over 3.5 t, by total length with trailer and load (give truck.length_m; 16.5 m assumed)",
+ "min_kg": 3501,
+ "tolled_roads": "Norway's national road ferry routes (riksvegferjesamband), from quay to quay: those priced by the AutoPASS-regulativ (not Moss-Horten).",
+ "not_priced": [
+  "Moss-Horten isn't priced: its own price list for 2027 wasn't found when this was built"
+ ],
+ "closed_systems": [
+  {
+   "name": "Mortavika–Arsvågen ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Mortavika–Arsvågen, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Arsvågen",
+     "points": [
+      {
+       "name": "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 4762432)",
+       "lat": 59.171673,
+       "lon": 5.462171
+      },
+      {
+       "name": "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 1238872247)",
+       "lat": 59.171623,
+       "lon": 5.46221
+      },
+      {
+       "name": "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 1238872248)",
+       "lat": 59.171829,
+       "lon": 5.461456
+      }
+     ]
+    },
+    {
+     "name": "Mortavika",
+     "points": [
+      {
+       "name": "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 4762432)",
+       "lat": 59.141796,
+       "lon": 5.590686
+      },
+      {
+       "name": "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 1238872247)",
+       "lat": 59.141718,
+       "lon": 5.590676
+      },
+      {
+       "name": "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 1238872248)",
+       "lat": 59.141728,
+       "lon": 5.591303
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Mortavika|Arsvågen": {
+     "AP1": 96.43,
+     "AP1 zero-emission": 67.86,
+     "AP2": 213.39,
+     "AP2 zero-emission": 107.14,
+     "AP3": 294.64,
+     "AP3 zero-emission": 147.32,
+     "AP4": 355.36,
+     "AP4 zero-emission": 177.68,
+     "AP5": 413.39,
+     "AP5 zero-emission": 207.14,
+     "AP6": 484.82,
+     "AP6 zero-emission": 242.86,
+     "AP7": 513.39,
+     "AP7 zero-emission": 257.14,
+     "AP8": 563.39,
+     "AP8 zero-emission": 282.14,
+     "AP9": 619.64,
+     "AP9 zero-emission": 309.82
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Hjelmeland–Skipavik–Nesvik ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Hjelmeland–Skipavik–Nesvik, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Hjelmeland",
+     "points": [
+      {
+       "name": "Hjelmeland ferry quay, 0.5 km out on the line to Nesvik (OSM way 23294306)",
+       "lat": 59.238928,
+       "lon": 6.165658
+      },
+      {
+       "name": "Hjelmeland ferry quay, 0.5 km out on the line to Nesvik (OSM way 1351532019)",
+       "lat": 59.238928,
+       "lon": 6.165561
+      },
+      {
+       "name": "Hjelmeland ferry quay, 0.5 km out on the line to Skipavik (OSM way 43767532)",
+       "lat": 59.237762,
+       "lon": 6.160271
+      }
+     ]
+    },
+    {
+     "name": "Nesvik",
+     "points": [
+      {
+       "name": "Nesvik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 23294306)",
+       "lat": 59.257421,
+       "lon": 6.162637
+      },
+      {
+       "name": "Nesvik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 1351532019)",
+       "lat": 59.257206,
+       "lon": 6.162635
+      },
+      {
+       "name": "Nesvik ferry quay, 0.5 km out on the line to Skipavik (OSM way 43767530)",
+       "lat": 59.258461,
+       "lon": 6.156285
+      },
+      {
+       "name": "Nesvik ferry quay, 0.5 km out on the line to Skipavik (OSM way 1351532020)",
+       "lat": 59.258345,
+       "lon": 6.155419
+      }
+     ]
+    },
+    {
+     "name": "Skipavik",
+     "points": [
+      {
+       "name": "Skipavik ferry quay, 0.5 km out on the line to Nesvik (OSM way 43767530)",
+       "lat": 59.252681,
+       "lon": 6.104039
+      },
+      {
+       "name": "Skipavik ferry quay, 0.5 km out on the line to Nesvik (OSM way 1351532020)",
+       "lat": 59.252725,
+       "lon": 6.104054
+      },
+      {
+       "name": "Skipavik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 43767532)",
+       "lat": 59.251727,
+       "lon": 6.103553
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Hjelmeland|Nesvik": {
+     "AP1": 58.04,
+     "AP1 zero-emission": 41.07,
+     "AP2": 132.14,
+     "AP2 zero-emission": 66.07,
+     "AP3": 191.07,
+     "AP3 zero-emission": 95.54,
+     "AP4": 241.07,
+     "AP4 zero-emission": 120.54,
+     "AP5": 291.07,
+     "AP5 zero-emission": 145.54,
+     "AP6": 350.89,
+     "AP6 zero-emission": 175.89,
+     "AP7": 380.36,
+     "AP7 zero-emission": 190.18,
+     "AP8": 429.46,
+     "AP8 zero-emission": 215.18,
+     "AP9": 472.32,
+     "AP9 zero-emission": 236.61
+    },
+    "Skipavik|Hjelmeland": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    },
+    "Skipavik|Nesvik": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Halhjem–Sandvikvåg ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Halhjem–Sandvikvåg, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Halhjem",
+     "points": [
+      {
+       "name": "Halhjem ferry quay, 1.7 km out on the line to Sandvikvåg (OSM way 781847955)",
+       "lat": 60.130535,
+       "lon": 5.426593
+      }
+     ]
+    },
+    {
+     "name": "Sandvikvåg",
+     "points": [
+      {
+       "name": "Sandvikvåg ferry quay, 1.0 km out on the line to Halhjem (OSM way 781847955)",
+       "lat": 59.977416,
+       "lon": 5.33536
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Halhjem|Sandvikvåg": {
+     "AP1": 163.39,
+     "AP1 zero-emission": 114.29,
+     "AP2": 353.57,
+     "AP2 zero-emission": 176.79,
+     "AP3": 469.64,
+     "AP3 zero-emission": 234.82,
+     "AP4": 555.36,
+     "AP4 zero-emission": 277.68,
+     "AP5": 626.79,
+     "AP5 zero-emission": 313.39,
+     "AP6": 708.04,
+     "AP6 zero-emission": 354.46,
+     "AP7": 748.21,
+     "AP7 zero-emission": 374.11,
+     "AP8": 795.54,
+     "AP8 zero-emission": 398.21,
+     "AP9": 875.0,
+     "AP9 zero-emission": 437.5
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Anda–Lote ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Anda–Lote, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Anda",
+     "points": [
+      {
+       "name": "Anda ferry quay, 0.5 km out on the line to Lote (OSM way 8117881)",
+       "lat": 61.850945,
+       "lon": 6.081818
+      }
+     ]
+    },
+    {
+     "name": "Lote",
+     "points": [
+      {
+       "name": "Lote ferry quay, 0.5 km out on the line to Anda (OSM way 8117881)",
+       "lat": 61.860314,
+       "lon": 6.083494
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Anda|Lote": {
+     "AP1": 58.04,
+     "AP1 zero-emission": 41.07,
+     "AP2": 132.14,
+     "AP2 zero-emission": 66.07,
+     "AP3": 191.07,
+     "AP3 zero-emission": 95.54,
+     "AP4": 241.07,
+     "AP4 zero-emission": 120.54,
+     "AP5": 291.07,
+     "AP5 zero-emission": 145.54,
+     "AP6": 350.89,
+     "AP6 zero-emission": 175.89,
+     "AP7": 380.36,
+     "AP7 zero-emission": 190.18,
+     "AP8": 429.46,
+     "AP8 zero-emission": 215.18,
+     "AP9": 472.32,
+     "AP9 zero-emission": 236.61
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Lavik–Oppedal ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Lavik–Oppedal, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Lavik",
+     "points": [
+      {
+       "name": "Lavik ferry quay, 0.5 km out on the line to Oppedal (OSM way 4689332)",
+       "lat": 61.100684,
+       "lon": 5.503677
+      },
+      {
+       "name": "Lavik ferry quay, 0.5 km out on the line to Oppedal (OSM way 1018197298)",
+       "lat": 61.100586,
+       "lon": 5.503743
+      }
+     ]
+    },
+    {
+     "name": "Oppedal",
+     "points": [
+      {
+       "name": "Oppedal ferry quay, 0.5 km out on the line to Lavik (OSM way 4689332)",
+       "lat": 61.058881,
+       "lon": 5.500738
+      },
+      {
+       "name": "Oppedal ferry quay, 0.5 km out on the line to Lavik (OSM way 1018197298)",
+       "lat": 61.058938,
+       "lon": 5.500878
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Lavik|Oppedal": {
+     "AP1": 75.0,
+     "AP1 zero-emission": 52.68,
+     "AP2": 166.96,
+     "AP2 zero-emission": 83.93,
+     "AP3": 235.71,
+     "AP3 zero-emission": 117.86,
+     "AP4": 291.07,
+     "AP4 zero-emission": 145.54,
+     "AP5": 342.86,
+     "AP5 zero-emission": 171.43,
+     "AP6": 408.04,
+     "AP6 zero-emission": 204.46,
+     "AP7": 441.07,
+     "AP7 zero-emission": 220.54,
+     "AP8": 487.5,
+     "AP8 zero-emission": 243.75,
+     "AP9": 536.61,
+     "AP9 zero-emission": 268.75
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Vangsnes–Hella–Dragsvik ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Vangsnes–Hella–Dragsvik, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Dragsvik",
+     "points": [
+      {
+       "name": "Dragsvik ferry quay, 0.5 km out on the line to Hella (OSM way 38086827)",
+       "lat": 61.212366,
+       "lon": 6.575107
+      },
+      {
+       "name": "Dragsvik ferry quay, 0.5 km out on the line to Hella (OSM way 1375717924)",
+       "lat": 61.212553,
+       "lon": 6.575309
+      }
+     ]
+    },
+    {
+     "name": "Hella",
+     "points": [
+      {
+       "name": "Hella ferry quay, 0.5 km out on the line to Vangsnes (OSM way 10120194)",
+       "lat": 61.204435,
+       "lon": 6.594277
+      },
+      {
+       "name": "Hella ferry quay, 0.5 km out on the line to Vangsnes (OSM way 14329891)",
+       "lat": 61.206186,
+       "lon": 6.590019
+      },
+      {
+       "name": "Hella ferry quay, 0.5 km out on the line to Dragsvik (OSM way 38086827)",
+       "lat": 61.208938,
+       "lon": 6.588818
+      },
+      {
+       "name": "Hella ferry quay, 0.5 km out on the line to Dragsvik (OSM way 1375717924)",
+       "lat": 61.209141,
+       "lon": 6.588811
+      }
+     ]
+    },
+    {
+     "name": "Vangsnes",
+     "points": [
+      {
+       "name": "Vangsnes ferry quay, 0.5 km out on the line to Hella (OSM way 10120194)",
+       "lat": 61.178981,
+       "lon": 6.635542
+      },
+      {
+       "name": "Vangsnes ferry quay, 0.5 km out on the line to Hella (OSM way 14329891)",
+       "lat": 61.178697,
+       "lon": 6.633634
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Hella|Dragsvik": {
+     "AP1": 52.68,
+     "AP1 zero-emission": 36.61,
+     "AP2": 119.64,
+     "AP2 zero-emission": 59.82,
+     "AP3": 176.79,
+     "AP3 zero-emission": 88.39,
+     "AP4": 225.0,
+     "AP4 zero-emission": 112.5,
+     "AP5": 271.43,
+     "AP5 zero-emission": 135.71,
+     "AP6": 332.14,
+     "AP6 zero-emission": 166.07,
+     "AP7": 362.5,
+     "AP7 zero-emission": 181.25,
+     "AP8": 412.5,
+     "AP8 zero-emission": 206.25,
+     "AP9": 453.57,
+     "AP9 zero-emission": 226.79
+    },
+    "Hella|Vangsnes": {
+     "AP1": 69.64,
+     "AP1 zero-emission": 49.11,
+     "AP2": 155.36,
+     "AP2 zero-emission": 77.68,
+     "AP3": 221.43,
+     "AP3 zero-emission": 110.71,
+     "AP4": 277.68,
+     "AP4 zero-emission": 139.29,
+     "AP5": 323.21,
+     "AP5 zero-emission": 161.61,
+     "AP6": 389.29,
+     "AP6 zero-emission": 194.64,
+     "AP7": 422.32,
+     "AP7 zero-emission": 211.61,
+     "AP8": 470.54,
+     "AP8 zero-emission": 235.71,
+     "AP9": 516.96,
+     "AP9 zero-emission": 258.93
+    },
+    "Vangsnes|Dragsvik": {
+     "AP1": 75.0,
+     "AP1 zero-emission": 52.68,
+     "AP2": 166.96,
+     "AP2 zero-emission": 83.93,
+     "AP3": 235.71,
+     "AP3 zero-emission": 117.86,
+     "AP4": 291.07,
+     "AP4 zero-emission": 145.54,
+     "AP5": 342.86,
+     "AP5 zero-emission": 171.43,
+     "AP6": 408.04,
+     "AP6 zero-emission": 204.46,
+     "AP7": 441.07,
+     "AP7 zero-emission": 220.54,
+     "AP8": 487.5,
+     "AP8 zero-emission": 243.75,
+     "AP9": 536.61,
+     "AP9 zero-emission": 268.75
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Mannheller–Fodnes ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Mannheller–Fodnes, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Fodnes",
+     "points": [
+      {
+       "name": "Fodnes ferry quay, 0.5 km out on the line to Mannheller (OSM way 5081186)",
+       "lat": 61.148813,
+       "lon": 7.373906
+      }
+     ]
+    },
+    {
+     "name": "Mannheller",
+     "points": [
+      {
+       "name": "Mannheller ferry quay, 0.5 km out on the line to Fodnes (OSM way 5081186)",
+       "lat": 61.155833,
+       "lon": 7.337458
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Mannheller|Fodnes": {
+     "AP1": 64.29,
+     "AP1 zero-emission": 44.64,
+     "AP2": 142.86,
+     "AP2 zero-emission": 71.43,
+     "AP3": 206.25,
+     "AP3 zero-emission": 103.57,
+     "AP4": 258.93,
+     "AP4 zero-emission": 129.46,
+     "AP5": 303.57,
+     "AP5 zero-emission": 151.79,
+     "AP6": 370.54,
+     "AP6 zero-emission": 185.71,
+     "AP7": 398.21,
+     "AP7 zero-emission": 199.11,
+     "AP8": 447.32,
+     "AP8 zero-emission": 224.11,
+     "AP9": 491.96,
+     "AP9 zero-emission": 246.43
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Festøya–Solavågen ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Festøya–Solavågen, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Festøya",
+     "points": [
+      {
+       "name": "Festøya ferry quay, 0.9 km out on the line to Solavågen (OSM way 23101179)",
+       "lat": 62.381225,
+       "lon": 6.339157
+      }
+     ]
+    },
+    {
+     "name": "Solavågen",
+     "points": [
+      {
+       "name": "Solavågen ferry quay, 0.5 km out on the line to Festøya (OSM way 23101179)",
+       "lat": 62.409353,
+       "lon": 6.330575
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Festøya|Solavågen": {
+     "AP1": 69.64,
+     "AP1 zero-emission": 49.11,
+     "AP2": 155.36,
+     "AP2 zero-emission": 77.68,
+     "AP3": 221.43,
+     "AP3 zero-emission": 110.71,
+     "AP4": 277.68,
+     "AP4 zero-emission": 139.29,
+     "AP5": 323.21,
+     "AP5 zero-emission": 161.61,
+     "AP6": 389.29,
+     "AP6 zero-emission": 194.64,
+     "AP7": 422.32,
+     "AP7 zero-emission": 211.61,
+     "AP8": 470.54,
+     "AP8 zero-emission": 235.71,
+     "AP9": 516.96,
+     "AP9 zero-emission": 258.93
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Molde–Vestnes ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Molde–Vestnes, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Furneset",
+     "points": [
+      {
+       "name": "Furneset ferry quay, 0.5 km out on the line to Molde (OSM way 16797483)",
+       "lat": 62.656269,
+       "lon": 7.086223
+      }
+     ]
+    },
+    {
+     "name": "Molde",
+     "points": [
+      {
+       "name": "Molde ferry quay, 2.7 km out on the line to Furneset (OSM way 16797483)",
+       "lat": 62.725794,
+       "lon": 7.123759
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Molde|Furneset": {
+     "AP1": 107.14,
+     "AP1 zero-emission": 75.0,
+     "AP2": 237.5,
+     "AP2 zero-emission": 118.75,
+     "AP3": 325.89,
+     "AP3 zero-emission": 163.39,
+     "AP4": 393.75,
+     "AP4 zero-emission": 197.32,
+     "AP5": 446.43,
+     "AP5 zero-emission": 223.21,
+     "AP6": 523.21,
+     "AP6 zero-emission": 261.61,
+     "AP7": 555.36,
+     "AP7 zero-emission": 277.68,
+     "AP8": 603.57,
+     "AP8 zero-emission": 301.79,
+     "AP9": 664.29,
+     "AP9 zero-emission": 332.14
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Volda–Folkestad ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Volda–Folkestad, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Folkestad",
+     "points": [
+      {
+       "name": "Folkestad ferry quay, 0.5 km out on the line to Volda (OSM way 270302770)",
+       "lat": 62.123987,
+       "lon": 6.036698
+      }
+     ]
+    },
+    {
+     "name": "Volda",
+     "points": [
+      {
+       "name": "Volda ferry quay, 1.0 km out on the line to Folkestad (OSM way 270302770)",
+       "lat": 62.137073,
+       "lon": 6.057246
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Volda|Folkestad": {
+     "AP1": 64.29,
+     "AP1 zero-emission": 44.64,
+     "AP2": 142.86,
+     "AP2 zero-emission": 71.43,
+     "AP3": 206.25,
+     "AP3 zero-emission": 103.57,
+     "AP4": 258.93,
+     "AP4 zero-emission": 129.46,
+     "AP5": 303.57,
+     "AP5 zero-emission": 151.79,
+     "AP6": 370.54,
+     "AP6 zero-emission": 185.71,
+     "AP7": 398.21,
+     "AP7 zero-emission": 199.11,
+     "AP8": 447.32,
+     "AP8 zero-emission": 224.11,
+     "AP9": 491.96,
+     "AP9 zero-emission": 246.43
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Halsa–Kanestraum ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Halsa–Kanestraum, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Halsa",
+     "points": [
+      {
+       "name": "Halsa ferry quay, 0.5 km out on the line to Kanestraum (OSM way 23112418)",
+       "lat": 63.066962,
+       "lon": 8.217532
+      }
+     ]
+    },
+    {
+     "name": "Kanestraum",
+     "points": [
+      {
+       "name": "Kanestraum ferry quay, 0.5 km out on the line to Halsa (OSM way 23112418)",
+       "lat": 63.054794,
+       "lon": 8.134546
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Halsa|Kanestraum": {
+     "AP1": 75.0,
+     "AP1 zero-emission": 52.68,
+     "AP2": 166.96,
+     "AP2 zero-emission": 83.93,
+     "AP3": 235.71,
+     "AP3 zero-emission": 117.86,
+     "AP4": 291.07,
+     "AP4 zero-emission": 145.54,
+     "AP5": 342.86,
+     "AP5 zero-emission": 171.43,
+     "AP6": 408.04,
+     "AP6 zero-emission": 204.46,
+     "AP7": 441.07,
+     "AP7 zero-emission": 220.54,
+     "AP8": 487.5,
+     "AP8 zero-emission": 243.75,
+     "AP9": 536.61,
+     "AP9 zero-emission": 268.75
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Bodø–Værøy–Røst–Moskenes ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Bodø–Værøy–Røst–Moskenes, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Bodø",
+     "points": [
+      {
+       "name": "Bodø ferry quay, 2.5 km out on the line to Moskenes (OSM way 23212730)",
+       "lat": 67.281185,
+       "lon": 14.339777
+      },
+      {
+       "name": "Bodø ferry quay, 2.7 km out on the line to Røst (OSM way 38285558)",
+       "lat": 67.279812,
+       "lon": 14.335878
+      },
+      {
+       "name": "Bodø ferry quay, 2.6 km out on the line to Værøy (OSM way 550211397)",
+       "lat": 67.280503,
+       "lon": 14.3378
+      }
+     ]
+    },
+    {
+     "name": "Moskenes",
+     "points": [
+      {
+       "name": "Moskenes ferry quay, 0.5 km out on the line to Bodø (OSM way 23212730)",
+       "lat": 67.896322,
+       "lon": 13.040182
+      },
+      {
+       "name": "Moskenes ferry quay, 0.5 km out on the line to Værøy (OSM way 37454739)",
+       "lat": 67.896654,
+       "lon": 13.039447
+      }
+     ]
+    },
+    {
+     "name": "Røst",
+     "points": [
+      {
+       "name": "Røst ferry quay, 0.5 km out on the line to Værøy (OSM way 37454740)",
+       "lat": 67.502768,
+       "lon": 12.060855
+      },
+      {
+       "name": "Røst ferry quay, 0.5 km out on the line to Bodø (OSM way 38285558)",
+       "lat": 67.503123,
+       "lon": 12.060411
+      }
+     ]
+    },
+    {
+     "name": "Værøy",
+     "points": [
+      {
+       "name": "Værøy ferry quay, 0.5 km out on the line to Moskenes (OSM way 37454739)",
+       "lat": 67.650179,
+       "lon": 12.718585
+      },
+      {
+       "name": "Værøy ferry quay, 0.5 km out on the line to Røst (OSM way 37454740)",
+       "lat": 67.649738,
+       "lon": 12.717925
+      },
+      {
+       "name": "Værøy ferry quay, 0.5 km out on the line to Bodø (OSM way 550211397)",
+       "lat": 67.649942,
+       "lon": 12.718248
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Bodø|Moskenes": {
+     "AP1": 559.82,
+     "AP1 zero-emission": 391.96,
+     "AP2": 1205.36,
+     "AP2 zero-emission": 602.68,
+     "AP3": 1552.68,
+     "AP3 zero-emission": 776.79,
+     "AP4": 1763.39,
+     "AP4 zero-emission": 882.14,
+     "AP5": 1932.14,
+     "AP5 zero-emission": 966.07,
+     "AP6": 2085.71,
+     "AP6 zero-emission": 1042.86,
+     "AP7": 2154.46,
+     "AP7 zero-emission": 1077.68,
+     "AP8": 2212.5,
+     "AP8 zero-emission": 1106.25,
+     "AP9": 2433.04,
+     "AP9 zero-emission": 1216.96
+    },
+    "Bodø|Røst": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    },
+    "Bodø|Værøy": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    },
+    "Moskenes|Røst": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    },
+    "Moskenes|Værøy": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    },
+    "Værøy|Røst": {
+     "AP1": 0,
+     "AP1 zero-emission": 0,
+     "AP2": 0,
+     "AP2 zero-emission": 0,
+     "AP3": 0,
+     "AP3 zero-emission": 0,
+     "AP4": 0,
+     "AP4 zero-emission": 0,
+     "AP5": 0,
+     "AP5 zero-emission": 0,
+     "AP6": 0,
+     "AP6 zero-emission": 0,
+     "AP7": 0,
+     "AP7 zero-emission": 0,
+     "AP8": 0,
+     "AP8 zero-emission": 0,
+     "AP9": 0,
+     "AP9 zero-emission": 0
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Bognes–Lødingen ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Bognes–Lødingen, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Bognes",
+     "points": [
+      {
+       "name": "Bognes ferry quay, 0.9 km out on the line to Lødingen (OSM way 19095068)",
+       "lat": 68.230622,
+       "lon": 16.084427
+      }
+     ]
+    },
+    {
+     "name": "Lødingen",
+     "points": [
+      {
+       "name": "Lødingen ferry quay, 0.5 km out on the line to Bognes (OSM way 19095068)",
+       "lat": 68.419539,
+       "lon": 16.005417
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Bognes|Lødingen": {
+     "AP1": 173.21,
+     "AP1 zero-emission": 121.43,
+     "AP2": 378.57,
+     "AP2 zero-emission": 189.29,
+     "AP3": 500.89,
+     "AP3 zero-emission": 250.89,
+     "AP4": 587.5,
+     "AP4 zero-emission": 293.75,
+     "AP5": 665.18,
+     "AP5 zero-emission": 333.04,
+     "AP6": 746.43,
+     "AP6 zero-emission": 373.21,
+     "AP7": 784.82,
+     "AP7 zero-emission": 392.86,
+     "AP8": 835.71,
+     "AP8 zero-emission": 417.86,
+     "AP9": 919.64,
+     "AP9 zero-emission": 459.82
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Drag–Kjøpsvik ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Drag–Kjøpsvik, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Drag",
+     "points": [
+      {
+       "name": "Drag ferry quay, 0.5 km out on the line to Kjøpsvik (OSM way 37041651)",
+       "lat": 68.051925,
+       "lon": 16.085049
+      }
+     ]
+    },
+    {
+     "name": "Kjøpsvik",
+     "points": [
+      {
+       "name": "Kjøpsvik ferry quay, 0.5 km out on the line to Drag (OSM way 37041651)",
+       "lat": 68.092036,
+       "lon": 16.34564
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Drag|Kjøpsvik": {
+     "AP1": 134.82,
+     "AP1 zero-emission": 94.64,
+     "AP2": 297.32,
+     "AP2 zero-emission": 149.11,
+     "AP3": 400.89,
+     "AP3 zero-emission": 200.89,
+     "AP4": 471.43,
+     "AP4 zero-emission": 235.71,
+     "AP5": 536.61,
+     "AP5 zero-emission": 268.75,
+     "AP6": 612.5,
+     "AP6 zero-emission": 306.25,
+     "AP7": 651.79,
+     "AP7 zero-emission": 325.89,
+     "AP8": 702.68,
+     "AP8 zero-emission": 351.79,
+     "AP9": 772.32,
+     "AP9 zero-emission": 386.61
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  },
+  {
+   "name": "Bognes–Skarberget ferry",
+   "law": "AutoPASS-regulativ for ferjetakster: Bognes–Skarberget, by stretch (zone)",
+   "groups": [
+    {
+     "name": "AP1 zero-emission",
+     "max_length_m": 6.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP2 zero-emission",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP3 zero-emission",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP4 zero-emission",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP5 zero-emission",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP6 zero-emission",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP7 zero-emission",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP8 zero-emission",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP9 zero-emission",
+     "min_length_m": 22.0,
+     "co2_class": [
+      5
+     ]
+    },
+    {
+     "name": "AP1",
+     "max_length_m": 6.0
+    },
+    {
+     "name": "AP2",
+     "min_length_m": 6.0,
+     "max_length_m": 8.0
+    },
+    {
+     "name": "AP3",
+     "min_length_m": 8.0,
+     "max_length_m": 10.0
+    },
+    {
+     "name": "AP4",
+     "min_length_m": 10.0,
+     "max_length_m": 12.5
+    },
+    {
+     "name": "AP5",
+     "min_length_m": 12.5,
+     "max_length_m": 14.5
+    },
+    {
+     "name": "AP6",
+     "min_length_m": 14.5,
+     "max_length_m": 17.5
+    },
+    {
+     "name": "AP7",
+     "min_length_m": 17.5,
+     "max_length_m": 19.5
+    },
+    {
+     "name": "AP8",
+     "min_length_m": 19.5,
+     "max_length_m": 22.0
+    },
+    {
+     "name": "AP9",
+     "min_length_m": 22.0
+    }
+   ],
+   "stations": [
+    {
+     "name": "Bognes",
+     "points": [
+      {
+       "name": "Bognes ferry quay, 0.7 km out on the line to Skarberget (OSM way 5070108)",
+       "lat": 68.228243,
+       "lon": 16.089761
+      }
+     ]
+    },
+    {
+     "name": "Skarberget",
+     "points": [
+      {
+       "name": "Skarberget ferry quay, 0.5 km out on the line to Bognes (OSM way 5070108)",
+       "lat": 68.236658,
+       "lon": 16.239808
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Bognes|Skarberget": {
+     "AP1": 96.43,
+     "AP1 zero-emission": 67.86,
+     "AP2": 213.39,
+     "AP2 zero-emission": 107.14,
+     "AP3": 294.64,
+     "AP3 zero-emission": 147.32,
+     "AP4": 355.36,
+     "AP4 zero-emission": 177.68,
+     "AP5": 413.39,
+     "AP5 zero-emission": 207.14,
+     "AP6": 484.82,
+     "AP6 zero-emission": 242.86,
+     "AP7": 513.39,
+     "AP7 zero-emission": 257.14,
+     "AP8": 563.39,
+     "AP8 zero-emission": 282.14,
+     "AP9": 619.64,
+     "AP9 zero-emission": 309.82
+    }
+   },
+   "discounts": [
+    {
+     "name": "AutoPASS ferry account, business, prepaid (40%)",
+     "etc": true,
+     "percent": 40
+    }
+   ]
+  }
+ ],
+ "rows": []
+}

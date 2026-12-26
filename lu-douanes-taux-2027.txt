@@ -1,0 +1,88 @@
+Taux d'accise applicables pour l'année 2027
+ nouveaux taux applicables à partir du 01.01.2027.
+
+
+                                                                                                                        Accise        Contribution
+Produit                                                                               Unité          Accise UEBL                                         Taxe CO₂       Total          TVA
+                                                                                                                       autonome         sociale
+
+ALCOOLS
+Bières                                      ≤ 50 000 hl/an (Cat. 1)                   /hl °Plato          0,3966 €                –                                         0,3966 €   17%
+                                            ≤ 200 000 hl/an (Cat. 2)                  /hl °Plato          0,4462 €                –                                         0,4462 €   17%
+                                            > 200 000 hl/an (Cat. 3)                  /hl °Plato          0,7933 €                –                                         0,7933 €   17%
+Vins tranquilles                            ≤ 13°                                     /hl                        –                –                                                –   14%
+                                            > 13°                                     /hl                        –                –                                                –   17%
+Vins mousseux                                                                         /hl                        –                –                                                –   17%
+Autres boissons fermentées                                                            /hl                        –                –                                                –   17%
+Autres boissons fermentées mousseuses                                                 /hl                        –                –                                                –   17%
+Produits intermédiaires               ≤ 15°                                           /hl                47,0998 €                –                                        47,0998 €   17%
+                                      > 15°                                           /hl                66,9313 €                –                                        66,9313 €   17%
+Surtaxe sur les boissons confectionnées                                               /hl                        –       600,0000 €                                       600,0000 €   17%
+Alcools 100 % vol.                                                                    /hl               223,1042 €     1 037,4958 €                                     1 260,6000 €   17%
+
+TABACS MANUFACTURÉS ET PRODUITS ASSIMILÉS
+Cigarettes                                  Accise minimale                           /1000 pièces                                                                         165,00 €    17%
+                                            Ad valorem                                                     31,50%           17,00%                                          48,50%
+                                            Spécifique                                /1000 pièces        6,8914 €        19,9000 €                                       26,7914 €
+Cigares / Cigarillos                        Accise minimale                           /1000 pièces                                                                          34,00 €    17%
+                                            Ad valorem                                                      5,00%            7,00%                                          12,00%
+Tabacs fine coupe et autres tabacs          Accise minimale                           /kg                                                                                   85,00 €    17%
+                                            Ad valorem                                                     31,50%            4,70%                                          36,20%
+                                            Spécifique                                /kg                       –         29,0000 €                                       29,0000 €
+Tabac à chauffer                            Accise minimale                           /kg                                                                                  330,00 €    17%
+                                            Ad valorem                                                             –        28,00%                                          28,00%
+                                            Spécifique                                /kg                          –      22,0000 €                                       22,0000 €
+E-liquide                                   Spécifique                                /l                           –     160,0000 €                                      160,0000 €    17%
+Sachets de nicotine                         Spécifique                                /kg                          –      26,0000 €                                       26,0000 €    17%
+
+PRODUITS ÉNERGÉTIQUES
+Essence                                     Au plomb                                  /1000 l           245,4146 €       118,0800 €      138,1700 €        133,1000 €    634,7646 €    17%
+                                            Sans plomb – teneur ≤ 10 mg/kg soufre 2   /1000 l           245,4146 €        20,7750 €      138,1700 €        133,4200 €    537,7796 €    17%
+Gasoil                                      Carburant – teneur ≤ 10 mg/kg soufre 2    /1000 l           198,3148 €        47,7502 €       31,2000 €        156,7400 €    434,0050 €    17%
+                                            Usage indust./comm. 1                     /1000 l            18,5920 €         2,4100 €                  –     121,7400 €    142,7420 €    17%
+                                            Fioul domestique (chauffage) 1            /1000 l                      –      10,0000 €                  –     133,7800 €    143,7800 €    14%
+                                            Usage agricole, horticole, etc.           /1000 l                      –              –                  –              –             –    17%
+                                            Navigation fluviale, usage commercial     /1000 l                      –              –                  –              –             –    17%
+                                                                                                                                              Accise        Contribution
+Produit                                                                                                         Unité      Accise UEBL                                         Taxe CO₂       Total         TVA
+                                                                                                                                             autonome         sociale
+Pétrole lampant                              Carburant (kérosène)                                               /1000 l       294,9933 €        35,0067 €                  –     123,9100 €   453,9100 €    17%
+                                             Navigation aérienne, usage commercial                              /1000 l                –                –                  –                           –    17%
+                                                                  1
+                                             Usage indust./comm.                                                /1000 l        18,5920 €         2,4100 €                  –     123,9100 €   144,9120 €    17%
+                                                         1
+                                             Combustible                                                        /1000 l                –        10,0000 €                  –     123,9100 €   133,9100 €    14%
+                                                             1
+Fuel lourd                                   Combustible                                                        /1000 kg       13,0000 €         2,0000 €                  –     154,8000 €   169,8000 €    14%
+                                                         2
+HVO (100 %)                                  Carburant                                                          /1000 l       198,3148 €        47,7502 €       31,2000 €                 –   277,2650 €    17%
+                                             Usage indust./comm.                                                /1000 l        18,5920 €         2,4100 €               –                 –    21,0020 €    17%
+                                             Combustible 1                                                      /1000 l                  –              –                  –              –            –    14%
+                                             Usage agricole, horticole, etc.                                    /1000 l                  –              –                  –              –            –    17%
+                                             Navigation fluviale, usage commercial                              /1000 l                  –              –                  –              –            –    17%
+LPG / Méthane                                Carburant                                                          /1000 kg                 –     101,6400 €                  –     149,5700 €   251,2100 €     8%
+                                                                    1
+                                             Usage indust./comm.                                                /1000 kg       37,1840 €                –                  –     149,5700 €   186,7540 €    8%
+                                                           1
+                                             Combustible                                                        /1000 kg               –        10,0000 €                  –     149,5700 €   159,5700 €    8%
+                                                                                                   1
+Houille, coke et lignite                     Combustible pour consommation professionnelle                      /1000 kg                 –       5,0000 €                  –     108,2300 €   113,2300 €    14%
+Gaz naturel                                  Carburant                                                          /MWh                     –              –                  –      10,0900 €    10,0900 €     8%
+                                             Combustible – conso/an ≤ 550 MWh (Cat. A)                          /MWh                     –       1,0800 €                  –      10,0900 €    11,1700 €     8%
+                                             Combustible – conso/an > 550 MWh (Cat. B)                          /MWh                     –       0,5400 €                  –      10,0900 €    10,6300 €     8%
+                                             Combustible – conso/an > 4 100 MWh (Cat. C1)                       /MWh                     –       0,0500 €                  –      10,0900 €    10,1400 €     8%
+                                             Combustible – conso/an > 4 100 MWh (Cat. C1 bis) ETS               /MWh                     –       0,0500 €                  –              –     0,0500 €     8%
+                                             Combustible – conso/an > 4 100 MWh (Cat. C2)                       /MWh                     –       0,3000 €                  –      10,0900 €    10,3900 €     8%
+                                             Cogénération (Cat. D)                                              /MWh                     –              –                  –              –            –     8%
+
+ÉLECTRICITÉ
+Électricité                                  Conso/an ≤ 25 MWh (Cat. A)                                         /MWh                     –       1,0000 €                  –              –      1,0000 €   8%
+                                             Conso/an > 25 MWh (Cat. B)                                         /MWh                     –       0,5000 €                  –              –      0,5000 €   8%
+                                             Procédés métallurgiques/minéralogiques (Cat. C)                    /MWh                     –       0,1000 €                  –              –      0,1000 €   8%
+
+Notes
+1
+  Exonération du droit d'accise autonome « taxe CO₂ » pour l'utilisation dans des activités couvertes par ETS
+2
+  Réduction de l’accise autonome de 42,7350 €/1 000 litres jusqu’au 28 février 2027 inclus, déjà déduite.
+

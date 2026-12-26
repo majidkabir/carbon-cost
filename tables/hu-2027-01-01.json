@@ -1,0 +1,894 @@
+{
+ "country": "HU",
+ "currency": "HUF",
+ "valid_from": "2027-01-01",
+ "valid_to": "2027-12-31",
+ "name": "Hungarian distance-based toll (HU-GO)",
+ "law": "25/2013. (V. 31.) NFM rendelet (in force from 1 July 2026): § 1 (2)-(4a) as set by 46/2025. (XII. 23.) ÉKM gives 2026's infrastructure charge in HUF/km including 27% VAT by category (J2-J5 by axles, 209/2013. (VI. 18.) Korm. rendelet § 2) and road level (expressway or main road); annex 2 gives the external-cost charge in eurocent/km excluding VAT (air and noise for suburban and interurban roads by EURO class, CO2 by EURO class, low- and zero-emission); annex 1 as set by 34/2025. (XI. 30.) ÉKM lists the 2,639 tolled elementary sections with their level and suburban share. From 2027 the infrastructure charge is the year before's raised by the year before's August consumer price index and rounded to 0.01 HUF (209/2013. (VI. 18.) Korm. rendelet § 3 (2), § 46 (8)-(9)); 2027's is as the toll collector published it (§ 9/A). Rates here exclude VAT: the infrastructure charge is divided by 1.27; the external-cost charge is converted at 367.18 HUF/EUR (ECB rate of 1 October 2026, in force from 1 January 2027 as it moved the one before by more than 5%, 209/2013 § 3/A (2)-(3)), rounded to 0.01 HUF.",
+ "sources": [
+  {
+   "title": "Magyar Közút Útdíj Üzletág: díjtáblázat, rates in force from 1 January 2027 (gross HUF/km; tools/tables/browser/hu-dijtablazat-2027.txt)",
+   "url": "https://nemzetiutdij.hu/hu/e-utdij/dijak-eud/dijtablazat"
+  },
+  {
+   "title": "25/2013. (V. 31.) NFM rendelet (Nemzeti Jogszabálytár, in force from 1 July 2026)",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-25-20-2W"
+  },
+  {
+   "title": "Magyar Közlöny 2025/143: 34/2025. (XI. 30.) ÉKM rendelet, annex 1 (tolled sections from 1 July 2026)",
+   "url": "https://magyarkozlony.hu/dokumentumok/ffc3529aaa9c6075ef082089b3ec049444bc554a/letoltes"
+  },
+  {
+   "title": "46/2025. (XII. 23.) ÉKM rendelet (its March 2026 step did not enter into force, 2/2026. (II. 26.) ÉKM 3. §)",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2025-46-20-8X"
+  },
+  {
+   "title": "209/2013. (VI. 18.) Korm. rendelet § 3/A (EUR/HUF conversion)",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-209-20-22"
+  }
+ ],
+ "vehicles": "Vehicles over 3.5 t maximum authorised mass (buses have their own rates)",
+ "min_kg": 3501,
+ "tolled_roads": "Expressways (1938 km) and main roads (5560 km) listed in annex 1. Km on other roads are priced at the main-road rate. The air and noise charge has suburban and interurban rates; each route km takes its section's suburban share from annex 1 where OpenStreetMap places the section, else the network share (8.7% on expressways, 15.3% on main roads). Low-emission means CO2 class 4.",
+ "motorway_share": 1,
+ "suburban_share": {
+  "motorway": 0.0872,
+  "other": 0.1528
+ },
+ "rows": [
+  {
+   "component": "infrastructure",
+   "road": "motorway",
+   "max_axles": 2,
+   "rate": 52.5591
+  },
+  {
+   "component": "infrastructure",
+   "road": "other",
+   "max_axles": 2,
+   "rate": 28.7402
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 7.34
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    0
+   ],
+   "rate": 68.3
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    1
+   ],
+   "rate": 46.26
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    2
+   ],
+   "rate": 45.9
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    3
+   ],
+   "rate": 35.25
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    4
+   ],
+   "rate": 26.8
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    5
+   ],
+   "rate": 16.16
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "suburban",
+   "euro": [
+    6
+   ],
+   "rate": 8.45
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 1.1
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    0
+   ],
+   "rate": 36.35
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    1
+   ],
+   "rate": 23.5
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    2
+   ],
+   "rate": 23.13
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    3
+   ],
+   "rate": 17.62
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    4
+   ],
+   "rate": 12.48
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    5
+   ],
+   "rate": 6.61
+  },
+  {
+   "component": "air_noise",
+   "max_axles": 2,
+   "area": "interurban",
+   "euro": [
+    6
+   ],
+   "rate": 1.84
+  },
+  {
+   "component": "co2",
+   "max_axles": 2,
+   "co2_class": [
+    5
+   ],
+   "rate": 0
+  },
+  {
+   "component": "co2",
+   "max_axles": 2,
+   "co2_class": [
+    4
+   ],
+   "rate": 7.34
+  },
+  {
+   "component": "co2",
+   "max_axles": 2,
+   "euro": [
+    0
+   ],
+   "rate": 16.52
+  },
+  {
+   "component": "co2",
+   "max_axles": 2,
+   "euro": [
+    1,
+    2,
+    3
+   ],
+   "rate": 14.69
+  },
+  {
+   "component": "co2",
+   "max_axles": 2,
+   "euro": [
+    4,
+    5,
+    6
+   ],
+   "rate": 14.69
+  },
+  {
+   "component": "infrastructure",
+   "road": "motorway",
+   "min_axles": 3,
+   "max_axles": 3,
+   "rate": 84.0079
+  },
+  {
+   "component": "infrastructure",
+   "road": "other",
+   "min_axles": 3,
+   "max_axles": 3,
+   "rate": 47.5276
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 8.45
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    0
+   ],
+   "rate": 90.33
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    1
+   ],
+   "rate": 58.01
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    2
+   ],
+   "rate": 58.01
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    3
+   ],
+   "rate": 45.9
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    4
+   ],
+   "rate": 33.78
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    5
+   ],
+   "rate": 20.56
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "suburban",
+   "euro": [
+    6
+   ],
+   "rate": 10.28
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 1.1
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    0
+   ],
+   "rate": 50.3
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    1
+   ],
+   "rate": 30.84
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    2
+   ],
+   "rate": 30.84
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    3
+   ],
+   "rate": 24.23
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    4
+   ],
+   "rate": 16.52
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    5
+   ],
+   "rate": 9.91
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 3,
+   "max_axles": 3,
+   "area": "interurban",
+   "euro": [
+    6
+   ],
+   "rate": 2.57
+  },
+  {
+   "component": "co2",
+   "min_axles": 3,
+   "max_axles": 3,
+   "co2_class": [
+    5
+   ],
+   "rate": 0
+  },
+  {
+   "component": "co2",
+   "min_axles": 3,
+   "max_axles": 3,
+   "co2_class": [
+    4
+   ],
+   "rate": 9.18
+  },
+  {
+   "component": "co2",
+   "min_axles": 3,
+   "max_axles": 3,
+   "euro": [
+    0
+   ],
+   "rate": 22.03
+  },
+  {
+   "component": "co2",
+   "min_axles": 3,
+   "max_axles": 3,
+   "euro": [
+    1,
+    2,
+    3
+   ],
+   "rate": 19.09
+  },
+  {
+   "component": "co2",
+   "min_axles": 3,
+   "max_axles": 3,
+   "euro": [
+    4,
+    5,
+    6
+   ],
+   "rate": 18.36
+  },
+  {
+   "component": "infrastructure",
+   "road": "motorway",
+   "min_axles": 4,
+   "max_axles": 4,
+   "rate": 130.2205
+  },
+  {
+   "component": "infrastructure",
+   "road": "other",
+   "min_axles": 4,
+   "max_axles": 4,
+   "rate": 81.4016
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 9.18
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    0
+   ],
+   "rate": 102.08
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    1
+   ],
+   "rate": 74.9
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    2
+   ],
+   "rate": 74.9
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    3
+   ],
+   "rate": 59.85
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    4
+   ],
+   "rate": 43.33
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    5
+   ],
+   "rate": 24.23
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "suburban",
+   "euro": [
+    6
+   ],
+   "rate": 11.38
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 1.1
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    0
+   ],
+   "rate": 58.01
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    1
+   ],
+   "rate": 41.49
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    2
+   ],
+   "rate": 41.12
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    3
+   ],
+   "rate": 32.68
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    4
+   ],
+   "rate": 22.03
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    5
+   ],
+   "rate": 12.48
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 4,
+   "max_axles": 4,
+   "area": "interurban",
+   "euro": [
+    6
+   ],
+   "rate": 2.94
+  },
+  {
+   "component": "co2",
+   "min_axles": 4,
+   "max_axles": 4,
+   "co2_class": [
+    5
+   ],
+   "rate": 0
+  },
+  {
+   "component": "co2",
+   "min_axles": 4,
+   "max_axles": 4,
+   "co2_class": [
+    4
+   ],
+   "rate": 12.48
+  },
+  {
+   "component": "co2",
+   "min_axles": 4,
+   "max_axles": 4,
+   "euro": [
+    0
+   ],
+   "rate": 29.01
+  },
+  {
+   "component": "co2",
+   "min_axles": 4,
+   "max_axles": 4,
+   "euro": [
+    1,
+    2,
+    3
+   ],
+   "rate": 25.34
+  },
+  {
+   "component": "co2",
+   "min_axles": 4,
+   "max_axles": 4,
+   "euro": [
+    4,
+    5,
+    6
+   ],
+   "rate": 24.6
+  },
+  {
+   "component": "infrastructure",
+   "road": "motorway",
+   "min_axles": 5,
+   "rate": 136.3465
+  },
+  {
+   "component": "infrastructure",
+   "road": "other",
+   "min_axles": 5,
+   "rate": 84.6772
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 10.28
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    0
+   ],
+   "rate": 123.01
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    1
+   ],
+   "rate": 91.8
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    2
+   ],
+   "rate": 91.43
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    3
+   ],
+   "rate": 73.8
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    4
+   ],
+   "rate": 52.14
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    5
+   ],
+   "rate": 27.91
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "suburban",
+   "euro": [
+    6
+   ],
+   "rate": 12.48
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "co2_class": [
+    4,
+    5
+   ],
+   "rate": 1.1
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    0
+   ],
+   "rate": 71.23
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    1
+   ],
+   "rate": 51.77
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    2
+   ],
+   "rate": 51.04
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    3
+   ],
+   "rate": 40.76
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    4
+   ],
+   "rate": 27.54
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    5
+   ],
+   "rate": 13.95
+  },
+  {
+   "component": "air_noise",
+   "min_axles": 5,
+   "area": "interurban",
+   "euro": [
+    6
+   ],
+   "rate": 2.94
+  },
+  {
+   "component": "co2",
+   "min_axles": 5,
+   "co2_class": [
+    5
+   ],
+   "rate": 0
+  },
+  {
+   "component": "co2",
+   "min_axles": 5,
+   "co2_class": [
+    4
+   ],
+   "rate": 14.69
+  },
+  {
+   "component": "co2",
+   "min_axles": 5,
+   "euro": [
+    0
+   ],
+   "rate": 33.41
+  },
+  {
+   "component": "co2",
+   "min_axles": 5,
+   "euro": [
+    1,
+    2,
+    3
+   ],
+   "rate": 29.74
+  },
+  {
+   "component": "co2",
+   "min_axles": 5,
+   "euro": [
+    4,
+    5,
+    6
+   ],
+   "rate": 29.37
+  }
+ ]
+}

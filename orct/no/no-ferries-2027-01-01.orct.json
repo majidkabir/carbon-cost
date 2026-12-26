@@ -1,0 +1,1605 @@
+{
+ "orct": "0.3",
+ "dataset": {
+  "id": "carbon-cost/no-ferries/2027-01-01",
+  "scheme": {
+   "id": "no-ferries",
+   "name": "Norwegian national road ferries (riksvegferjer)",
+   "country": "NO"
+  },
+  "publisher": {
+   "name": "carbon-cost",
+   "role": "third_party",
+   "url": "https://github.com/majidkabir/carbon-cost"
+  },
+  "valid_from": "2027-01-01",
+  "valid_to": "2027-12-31",
+  "currency": "NOK",
+  "timezone": "Europe/Oslo",
+  "license": "MIT",
+  "method": "AutoPASS-regulativ for ferjetakster from 2027-01-01 (Statens vegvesen, set by the Ministry of Transport): the full price per crossing by zone and the vehicle's total length with trailer and load (AP1 up to 6 m ... AP6 14.51-17.5 m, AP7 17.51-19.5 m, AP8 19.51-22 m, AP9 over 22 m); the table includes 12% VAT, the prices here exclude it. Paying by AutoPASS tag with a prepaid business ferry account (`etc`) takes 40% off (a central AutoPASS agreement alone, 10%). Zero-emission trucks (CO2 class 5; the regulativ: registered with fuel code 5, electric, or 6, hydrogen, in the Norwegian register, or for a foreign one in AutoPASS's own routine, else full price) pay 70% (AP1) or 50% (AP2-AP9) of their group's price, to the krone, and the discounts apply on that. Each national road ferry route's zone by stretch from the Minister of Transport's answer to the Storting of 11 December 2025 (written question 699), checked against the table; the quays from NVDB, matched where a route goes out on OpenStreetMap's car ferry line from them. Mortavika–Arsvågen: the toll (bompenger) charged on board isn't included. Skipavik–Hjelmeland is free (priced 0 in the Minister's table). Skipavik–Nesvik is free (priced 0 in the Minister's table). Balestrand–Dragsvik: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Balestrand–Hella: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Balestrand–Vangsnes: OpenStreetMap has no car ferry line from Balestrand, so it isn't priced. Bodø–Røst is free (priced 0 in the Minister's table). Bodø–Værøy is free (priced 0 in the Minister's table). Moskenes–Røst is free (priced 0 in the Minister's table). Moskenes–Værøy is free (priced 0 in the Minister's table). Værøy–Røst is free (priced 0 in the Minister's table).",
+  "derived_from": {
+   "url": "https://github.com/majidkabir/carbon-cost",
+   "path": "no-ferries-2027-01-01.json"
+  },
+  "required_features": ["rounding", "rule.discount", "type.od"]
+ },
+ "sources": [
+  {
+   "id": "s1",
+   "title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster, takster (fullpris) fra 1. januar 2027",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris-fullpris-autopass-reg-1.-januar-2027.pdf"
+  },
+  {
+   "id": "s2",
+   "title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster fra 1. januar 2027",
+   "url": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/autopass-reg.-for-ferje-fra-01.01.2027-v2.pdf"
+  },
+  {
+   "id": "s3",
+   "title": "Samferdselsministeren: svar på skriftleg spørsmål nr. 699 (2025-2026), billettpris og takstsone for riksvegferjesambanda",
+   "url": "https://www.stortinget.no/globalassets/pdf/dokumentserien/2025-2026/dok15-202526-0699-vedlegg.pdf"
+  },
+  {
+   "id": "s4",
+   "title": "NVDB (Statens vegvesen): Ferjesamband (770) and Ferjekai (64)",
+   "url": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter/770"
+  },
+  {
+   "id": "s5",
+   "title": "OpenStreetMap (Overpass API): car ferry lines (route=ferry) by the quays",
+   "url": "https://www.openstreetmap.org/"
+  }
+ ],
+ "tax": {
+  "basis": "unknown",
+  "note": "carbon-cost states the tax basis in each table's text (dataset.method), not as a field."
+ },
+ "liable_vehicles": {
+  "description": "Vehicles over 3.5 t, by total length with trailer and load (give truck.length_m; 16.5 m assumed)",
+  "criteria": {
+   "train_mass_kg": {
+    "min": 3501
+   }
+  }
+ },
+ "vehicle_class_sets": [
+  {
+   "id": "sys1-1",
+   "classes": [
+    {
+     "id": "sys1-1.AP1-zero-emission",
+     "label": "AP1 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "max": 6.0
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP2-zero-emission",
+     "label": "AP2 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 6.0,
+       "max": 8.0
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP3-zero-emission",
+     "label": "AP3 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 8.0,
+       "max": 10.0
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP4-zero-emission",
+     "label": "AP4 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 10.0,
+       "max": 12.5
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP5-zero-emission",
+     "label": "AP5 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 12.5,
+       "max": 14.5
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP6-zero-emission",
+     "label": "AP6 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 14.5,
+       "max": 17.5
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP7-zero-emission",
+     "label": "AP7 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 17.5,
+       "max": 19.5
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP8-zero-emission",
+     "label": "AP8 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 19.5,
+       "max": 22.0
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP9-zero-emission",
+     "label": "AP9 zero-emission",
+     "criteria": {
+      "train_length_m": {
+       "gt": 22.0
+      },
+      "co2_class": [5]
+     }
+    },
+    {
+     "id": "sys1-1.AP1",
+     "label": "AP1",
+     "criteria": {
+      "train_length_m": {
+       "max": 6.0
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP2",
+     "label": "AP2",
+     "criteria": {
+      "train_length_m": {
+       "gt": 6.0,
+       "max": 8.0
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP3",
+     "label": "AP3",
+     "criteria": {
+      "train_length_m": {
+       "gt": 8.0,
+       "max": 10.0
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP4",
+     "label": "AP4",
+     "criteria": {
+      "train_length_m": {
+       "gt": 10.0,
+       "max": 12.5
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP5",
+     "label": "AP5",
+     "criteria": {
+      "train_length_m": {
+       "gt": 12.5,
+       "max": 14.5
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP6",
+     "label": "AP6",
+     "criteria": {
+      "train_length_m": {
+       "gt": 14.5,
+       "max": 17.5
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP7",
+     "label": "AP7",
+     "criteria": {
+      "train_length_m": {
+       "gt": 17.5,
+       "max": 19.5
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP8",
+     "label": "AP8",
+     "criteria": {
+      "train_length_m": {
+       "gt": 19.5,
+       "max": 22.0
+      }
+     }
+    },
+    {
+     "id": "sys1-1.AP9",
+     "label": "AP9",
+     "criteria": {
+      "train_length_m": {
+       "gt": 22.0
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "charge_objects": [
+  {
+   "id": "st1:Arsvågen",
+   "type": "station",
+   "name": "Arsvågen",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.462171, 59.171673], [5.46221, 59.171623], [5.461456, 59.171829]]
+    },
+    "point_names": [
+     "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 4762432)",
+     "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 1238872247)",
+     "Arsvågen ferry quay, 0.5 km out on the line to Mortavika (OSM way 1238872248)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st1:Mortavika",
+   "type": "station",
+   "name": "Mortavika",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.590686, 59.141796], [5.590676, 59.141718], [5.591303, 59.141728]]
+    },
+    "point_names": [
+     "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 4762432)",
+     "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 1238872247)",
+     "Mortavika ferry quay, 0.5 km out on the line to Arsvågen (OSM way 1238872248)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st2:Hjelmeland",
+   "type": "station",
+   "name": "Hjelmeland",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.165658, 59.238928], [6.165561, 59.238928], [6.160271, 59.237762]]
+    },
+    "point_names": [
+     "Hjelmeland ferry quay, 0.5 km out on the line to Nesvik (OSM way 23294306)",
+     "Hjelmeland ferry quay, 0.5 km out on the line to Nesvik (OSM way 1351532019)",
+     "Hjelmeland ferry quay, 0.5 km out on the line to Skipavik (OSM way 43767532)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st2:Nesvik",
+   "type": "station",
+   "name": "Nesvik",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.162637, 59.257421], [6.162635, 59.257206], [6.156285, 59.258461], [6.155419, 59.258345]]
+    },
+    "point_names": [
+     "Nesvik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 23294306)",
+     "Nesvik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 1351532019)",
+     "Nesvik ferry quay, 0.5 km out on the line to Skipavik (OSM way 43767530)",
+     "Nesvik ferry quay, 0.5 km out on the line to Skipavik (OSM way 1351532020)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st2:Skipavik",
+   "type": "station",
+   "name": "Skipavik",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.104039, 59.252681], [6.104054, 59.252725], [6.103553, 59.251727]]
+    },
+    "point_names": [
+     "Skipavik ferry quay, 0.5 km out on the line to Nesvik (OSM way 43767530)",
+     "Skipavik ferry quay, 0.5 km out on the line to Nesvik (OSM way 1351532020)",
+     "Skipavik ferry quay, 0.5 km out on the line to Hjelmeland (OSM way 43767532)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st3:Halhjem",
+   "type": "station",
+   "name": "Halhjem",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.426593, 60.130535]]
+    },
+    "point_names": ["Halhjem ferry quay, 1.7 km out on the line to Sandvikvåg (OSM way 781847955)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st3:Sandvikvåg",
+   "type": "station",
+   "name": "Sandvikvåg",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.33536, 59.977416]]
+    },
+    "point_names": ["Sandvikvåg ferry quay, 1.0 km out on the line to Halhjem (OSM way 781847955)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st4:Anda",
+   "type": "station",
+   "name": "Anda",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.081818, 61.850945]]
+    },
+    "point_names": ["Anda ferry quay, 0.5 km out on the line to Lote (OSM way 8117881)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st4:Lote",
+   "type": "station",
+   "name": "Lote",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.083494, 61.860314]]
+    },
+    "point_names": ["Lote ferry quay, 0.5 km out on the line to Anda (OSM way 8117881)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st5:Lavik",
+   "type": "station",
+   "name": "Lavik",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.503677, 61.100684], [5.503743, 61.100586]]
+    },
+    "point_names": ["Lavik ferry quay, 0.5 km out on the line to Oppedal (OSM way 4689332)", "Lavik ferry quay, 0.5 km out on the line to Oppedal (OSM way 1018197298)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st5:Oppedal",
+   "type": "station",
+   "name": "Oppedal",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[5.500738, 61.058881], [5.500878, 61.058938]]
+    },
+    "point_names": ["Oppedal ferry quay, 0.5 km out on the line to Lavik (OSM way 4689332)", "Oppedal ferry quay, 0.5 km out on the line to Lavik (OSM way 1018197298)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st6:Dragsvik",
+   "type": "station",
+   "name": "Dragsvik",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.575107, 61.212366], [6.575309, 61.212553]]
+    },
+    "point_names": ["Dragsvik ferry quay, 0.5 km out on the line to Hella (OSM way 38086827)", "Dragsvik ferry quay, 0.5 km out on the line to Hella (OSM way 1375717924)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st6:Hella",
+   "type": "station",
+   "name": "Hella",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.594277, 61.204435], [6.590019, 61.206186], [6.588818, 61.208938], [6.588811, 61.209141]]
+    },
+    "point_names": [
+     "Hella ferry quay, 0.5 km out on the line to Vangsnes (OSM way 10120194)",
+     "Hella ferry quay, 0.5 km out on the line to Vangsnes (OSM way 14329891)",
+     "Hella ferry quay, 0.5 km out on the line to Dragsvik (OSM way 38086827)",
+     "Hella ferry quay, 0.5 km out on the line to Dragsvik (OSM way 1375717924)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st6:Vangsnes",
+   "type": "station",
+   "name": "Vangsnes",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.635542, 61.178981], [6.633634, 61.178697]]
+    },
+    "point_names": ["Vangsnes ferry quay, 0.5 km out on the line to Hella (OSM way 10120194)", "Vangsnes ferry quay, 0.5 km out on the line to Hella (OSM way 14329891)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st7:Fodnes",
+   "type": "station",
+   "name": "Fodnes",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[7.373906, 61.148813]]
+    },
+    "point_names": ["Fodnes ferry quay, 0.5 km out on the line to Mannheller (OSM way 5081186)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st7:Mannheller",
+   "type": "station",
+   "name": "Mannheller",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[7.337458, 61.155833]]
+    },
+    "point_names": ["Mannheller ferry quay, 0.5 km out on the line to Fodnes (OSM way 5081186)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st8:Festøya",
+   "type": "station",
+   "name": "Festøya",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.339157, 62.381225]]
+    },
+    "point_names": ["Festøya ferry quay, 0.9 km out on the line to Solavågen (OSM way 23101179)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st8:Solavågen",
+   "type": "station",
+   "name": "Solavågen",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.330575, 62.409353]]
+    },
+    "point_names": ["Solavågen ferry quay, 0.5 km out on the line to Festøya (OSM way 23101179)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st9:Furneset",
+   "type": "station",
+   "name": "Furneset",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[7.086223, 62.656269]]
+    },
+    "point_names": ["Furneset ferry quay, 0.5 km out on the line to Molde (OSM way 16797483)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st9:Molde",
+   "type": "station",
+   "name": "Molde",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[7.123759, 62.725794]]
+    },
+    "point_names": ["Molde ferry quay, 2.7 km out on the line to Furneset (OSM way 16797483)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st10:Folkestad",
+   "type": "station",
+   "name": "Folkestad",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.036698, 62.123987]]
+    },
+    "point_names": ["Folkestad ferry quay, 0.5 km out on the line to Volda (OSM way 270302770)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st10:Volda",
+   "type": "station",
+   "name": "Volda",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[6.057246, 62.137073]]
+    },
+    "point_names": ["Volda ferry quay, 1.0 km out on the line to Folkestad (OSM way 270302770)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st11:Halsa",
+   "type": "station",
+   "name": "Halsa",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[8.217532, 63.066962]]
+    },
+    "point_names": ["Halsa ferry quay, 0.5 km out on the line to Kanestraum (OSM way 23112418)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st11:Kanestraum",
+   "type": "station",
+   "name": "Kanestraum",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[8.134546, 63.054794]]
+    },
+    "point_names": ["Kanestraum ferry quay, 0.5 km out on the line to Halsa (OSM way 23112418)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st12:Bodø",
+   "type": "station",
+   "name": "Bodø",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[14.339777, 67.281185], [14.335878, 67.279812], [14.3378, 67.280503]]
+    },
+    "point_names": [
+     "Bodø ferry quay, 2.5 km out on the line to Moskenes (OSM way 23212730)",
+     "Bodø ferry quay, 2.7 km out on the line to Røst (OSM way 38285558)",
+     "Bodø ferry quay, 2.6 km out on the line to Værøy (OSM way 550211397)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st12:Moskenes",
+   "type": "station",
+   "name": "Moskenes",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[13.040182, 67.896322], [13.039447, 67.896654]]
+    },
+    "point_names": ["Moskenes ferry quay, 0.5 km out on the line to Bodø (OSM way 23212730)", "Moskenes ferry quay, 0.5 km out on the line to Værøy (OSM way 37454739)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st12:Røst",
+   "type": "station",
+   "name": "Røst",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[12.060855, 67.502768], [12.060411, 67.503123]]
+    },
+    "point_names": ["Røst ferry quay, 0.5 km out on the line to Værøy (OSM way 37454740)", "Røst ferry quay, 0.5 km out on the line to Bodø (OSM way 38285558)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st12:Værøy",
+   "type": "station",
+   "name": "Værøy",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[12.718585, 67.650179], [12.717925, 67.649738], [12.718248, 67.649942]]
+    },
+    "point_names": [
+     "Værøy ferry quay, 0.5 km out on the line to Moskenes (OSM way 37454739)",
+     "Værøy ferry quay, 0.5 km out on the line to Røst (OSM way 37454740)",
+     "Værøy ferry quay, 0.5 km out on the line to Bodø (OSM way 550211397)"
+    ],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st13:Bognes",
+   "type": "station",
+   "name": "Bognes",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.084427, 68.230622]]
+    },
+    "point_names": ["Bognes ferry quay, 0.9 km out on the line to Lødingen (OSM way 19095068)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st13:Lødingen",
+   "type": "station",
+   "name": "Lødingen",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.005417, 68.419539]]
+    },
+    "point_names": ["Lødingen ferry quay, 0.5 km out on the line to Bognes (OSM way 19095068)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st14:Drag",
+   "type": "station",
+   "name": "Drag",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.085049, 68.051925]]
+    },
+    "point_names": ["Drag ferry quay, 0.5 km out on the line to Kjøpsvik (OSM way 37041651)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st14:Kjøpsvik",
+   "type": "station",
+   "name": "Kjøpsvik",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.34564, 68.092036]]
+    },
+    "point_names": ["Kjøpsvik ferry quay, 0.5 km out on the line to Drag (OSM way 37041651)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st15:Bognes",
+   "type": "station",
+   "name": "Bognes",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.089761, 68.228243]]
+    },
+    "point_names": ["Bognes ferry quay, 0.7 km out on the line to Skarberget (OSM way 5070108)"],
+    "match_m": 150
+   }
+  },
+  {
+   "id": "st15:Skarberget",
+   "type": "station",
+   "name": "Skarberget",
+   "location": {
+    "geometry": {
+     "type": "MultiPoint",
+     "coordinates": [[16.239808, 68.236658]]
+    },
+    "point_names": ["Skarberget ferry quay, 0.5 km out on the line to Bognes (OSM way 5070108)"],
+    "match_m": 150
+   }
+  }
+ ],
+ "charges": [
+  {
+   "id": "system1",
+   "name": "Mortavika–Arsvågen ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Mortavika–Arsvågen, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP1", "96.43"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP1-zero-emission", "67.86"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP2", "213.39"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP2-zero-emission", "107.14"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP3", "294.64"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP3-zero-emission", "147.32"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP4", "355.36"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP4-zero-emission", "177.68"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP5", "413.39"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP5-zero-emission", "207.14"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP6", "484.82"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP6-zero-emission", "242.86"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP7", "513.39"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP7-zero-emission", "257.14"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP8", "563.39"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP8-zero-emission", "282.14"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP9", "619.64"],
+    ["st1:Mortavika", "st1:Arsvågen", "sys1-1.AP9-zero-emission", "309.82"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system2",
+   "name": "Hjelmeland–Skipavik–Nesvik ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Hjelmeland–Skipavik–Nesvik, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP1", "58.04"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP1-zero-emission", "41.07"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP2", "132.14"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP2-zero-emission", "66.07"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP3", "191.07"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP3-zero-emission", "95.54"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP4", "241.07"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP4-zero-emission", "120.54"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP5", "291.07"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP5-zero-emission", "145.54"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP6", "350.89"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP6-zero-emission", "175.89"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP7", "380.36"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP7-zero-emission", "190.18"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP8", "429.46"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP8-zero-emission", "215.18"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP9", "472.32"],
+    ["st2:Hjelmeland", "st2:Nesvik", "sys1-1.AP9-zero-emission", "236.61"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP1", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP1-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP2", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP2-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP3", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP3-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP4", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP4-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP5", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP5-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP6", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP6-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP7", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP7-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP8", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP8-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP9", "0"],
+    ["st2:Skipavik", "st2:Hjelmeland", "sys1-1.AP9-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP1", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP1-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP2", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP2-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP3", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP3-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP4", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP4-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP5", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP5-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP6", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP6-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP7", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP7-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP8", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP8-zero-emission", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP9", "0"],
+    ["st2:Skipavik", "st2:Nesvik", "sys1-1.AP9-zero-emission", "0"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system3",
+   "name": "Halhjem–Sandvikvåg ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Halhjem–Sandvikvåg, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP1", "163.39"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP1-zero-emission", "114.29"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP2", "353.57"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP2-zero-emission", "176.79"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP3", "469.64"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP3-zero-emission", "234.82"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP4", "555.36"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP4-zero-emission", "277.68"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP5", "626.79"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP5-zero-emission", "313.39"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP6", "708.04"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP6-zero-emission", "354.46"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP7", "748.21"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP7-zero-emission", "374.11"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP8", "795.54"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP8-zero-emission", "398.21"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP9", "875"],
+    ["st3:Halhjem", "st3:Sandvikvåg", "sys1-1.AP9-zero-emission", "437.5"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system4",
+   "name": "Anda–Lote ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Anda–Lote, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st4:Anda", "st4:Lote", "sys1-1.AP1", "58.04"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP1-zero-emission", "41.07"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP2", "132.14"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP2-zero-emission", "66.07"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP3", "191.07"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP3-zero-emission", "95.54"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP4", "241.07"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP4-zero-emission", "120.54"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP5", "291.07"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP5-zero-emission", "145.54"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP6", "350.89"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP6-zero-emission", "175.89"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP7", "380.36"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP7-zero-emission", "190.18"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP8", "429.46"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP8-zero-emission", "215.18"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP9", "472.32"],
+    ["st4:Anda", "st4:Lote", "sys1-1.AP9-zero-emission", "236.61"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system5",
+   "name": "Lavik–Oppedal ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Lavik–Oppedal, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP1", "75"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP1-zero-emission", "52.68"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP2", "166.96"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP2-zero-emission", "83.93"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP3", "235.71"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP3-zero-emission", "117.86"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP4", "291.07"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP4-zero-emission", "145.54"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP5", "342.86"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP5-zero-emission", "171.43"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP6", "408.04"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP6-zero-emission", "204.46"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP7", "441.07"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP7-zero-emission", "220.54"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP8", "487.5"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP8-zero-emission", "243.75"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP9", "536.61"],
+    ["st5:Lavik", "st5:Oppedal", "sys1-1.AP9-zero-emission", "268.75"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system6",
+   "name": "Vangsnes–Hella–Dragsvik ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Vangsnes–Hella–Dragsvik, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP1", "52.68"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP1-zero-emission", "36.61"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP2", "119.64"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP2-zero-emission", "59.82"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP3", "176.79"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP3-zero-emission", "88.39"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP4", "225"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP4-zero-emission", "112.5"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP5", "271.43"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP5-zero-emission", "135.71"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP6", "332.14"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP6-zero-emission", "166.07"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP7", "362.5"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP7-zero-emission", "181.25"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP8", "412.5"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP8-zero-emission", "206.25"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP9", "453.57"],
+    ["st6:Hella", "st6:Dragsvik", "sys1-1.AP9-zero-emission", "226.79"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP1", "69.64"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP1-zero-emission", "49.11"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP2", "155.36"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP2-zero-emission", "77.68"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP3", "221.43"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP3-zero-emission", "110.71"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP4", "277.68"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP4-zero-emission", "139.29"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP5", "323.21"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP5-zero-emission", "161.61"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP6", "389.29"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP6-zero-emission", "194.64"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP7", "422.32"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP7-zero-emission", "211.61"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP8", "470.54"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP8-zero-emission", "235.71"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP9", "516.96"],
+    ["st6:Hella", "st6:Vangsnes", "sys1-1.AP9-zero-emission", "258.93"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP1", "75"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP1-zero-emission", "52.68"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP2", "166.96"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP2-zero-emission", "83.93"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP3", "235.71"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP3-zero-emission", "117.86"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP4", "291.07"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP4-zero-emission", "145.54"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP5", "342.86"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP5-zero-emission", "171.43"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP6", "408.04"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP6-zero-emission", "204.46"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP7", "441.07"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP7-zero-emission", "220.54"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP8", "487.5"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP8-zero-emission", "243.75"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP9", "536.61"],
+    ["st6:Vangsnes", "st6:Dragsvik", "sys1-1.AP9-zero-emission", "268.75"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system7",
+   "name": "Mannheller–Fodnes ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Mannheller–Fodnes, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP1", "64.29"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP1-zero-emission", "44.64"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP2", "142.86"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP2-zero-emission", "71.43"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP3", "206.25"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP3-zero-emission", "103.57"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP4", "258.93"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP4-zero-emission", "129.46"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP5", "303.57"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP5-zero-emission", "151.79"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP6", "370.54"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP6-zero-emission", "185.71"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP7", "398.21"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP7-zero-emission", "199.11"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP8", "447.32"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP8-zero-emission", "224.11"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP9", "491.96"],
+    ["st7:Mannheller", "st7:Fodnes", "sys1-1.AP9-zero-emission", "246.43"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system8",
+   "name": "Festøya–Solavågen ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Festøya–Solavågen, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP1", "69.64"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP1-zero-emission", "49.11"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP2", "155.36"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP2-zero-emission", "77.68"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP3", "221.43"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP3-zero-emission", "110.71"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP4", "277.68"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP4-zero-emission", "139.29"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP5", "323.21"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP5-zero-emission", "161.61"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP6", "389.29"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP6-zero-emission", "194.64"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP7", "422.32"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP7-zero-emission", "211.61"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP8", "470.54"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP8-zero-emission", "235.71"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP9", "516.96"],
+    ["st8:Festøya", "st8:Solavågen", "sys1-1.AP9-zero-emission", "258.93"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system9",
+   "name": "Molde–Vestnes ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Molde–Vestnes, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP1", "107.14"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP1-zero-emission", "75"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP2", "237.5"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP2-zero-emission", "118.75"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP3", "325.89"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP3-zero-emission", "163.39"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP4", "393.75"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP4-zero-emission", "197.32"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP5", "446.43"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP5-zero-emission", "223.21"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP6", "523.21"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP6-zero-emission", "261.61"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP7", "555.36"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP7-zero-emission", "277.68"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP8", "603.57"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP8-zero-emission", "301.79"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP9", "664.29"],
+    ["st9:Molde", "st9:Furneset", "sys1-1.AP9-zero-emission", "332.14"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system10",
+   "name": "Volda–Folkestad ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Volda–Folkestad, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP1", "64.29"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP1-zero-emission", "44.64"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP2", "142.86"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP2-zero-emission", "71.43"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP3", "206.25"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP3-zero-emission", "103.57"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP4", "258.93"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP4-zero-emission", "129.46"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP5", "303.57"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP5-zero-emission", "151.79"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP6", "370.54"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP6-zero-emission", "185.71"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP7", "398.21"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP7-zero-emission", "199.11"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP8", "447.32"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP8-zero-emission", "224.11"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP9", "491.96"],
+    ["st10:Volda", "st10:Folkestad", "sys1-1.AP9-zero-emission", "246.43"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system11",
+   "name": "Halsa–Kanestraum ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Halsa–Kanestraum, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP1", "75"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP1-zero-emission", "52.68"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP2", "166.96"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP2-zero-emission", "83.93"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP3", "235.71"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP3-zero-emission", "117.86"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP4", "291.07"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP4-zero-emission", "145.54"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP5", "342.86"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP5-zero-emission", "171.43"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP6", "408.04"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP6-zero-emission", "204.46"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP7", "441.07"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP7-zero-emission", "220.54"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP8", "487.5"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP8-zero-emission", "243.75"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP9", "536.61"],
+    ["st11:Halsa", "st11:Kanestraum", "sys1-1.AP9-zero-emission", "268.75"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system12",
+   "name": "Bodø–Værøy–Røst–Moskenes ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Bodø–Værøy–Røst–Moskenes, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP1", "559.82"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP1-zero-emission", "391.96"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP2", "1205.36"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP2-zero-emission", "602.68"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP3", "1552.68"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP3-zero-emission", "776.79"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP4", "1763.39"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP4-zero-emission", "882.14"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP5", "1932.14"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP5-zero-emission", "966.07"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP6", "2085.71"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP6-zero-emission", "1042.86"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP7", "2154.46"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP7-zero-emission", "1077.68"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP8", "2212.5"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP8-zero-emission", "1106.25"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP9", "2433.04"],
+    ["st12:Bodø", "st12:Moskenes", "sys1-1.AP9-zero-emission", "1216.96"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP1", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP1-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP2", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP2-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP3", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP3-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP4", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP4-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP5", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP5-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP6", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP6-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP7", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP7-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP8", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP8-zero-emission", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP9", "0"],
+    ["st12:Bodø", "st12:Røst", "sys1-1.AP9-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP1", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP1-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP2", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP2-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP3", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP3-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP4", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP4-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP5", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP5-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP6", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP6-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP7", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP7-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP8", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP8-zero-emission", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP9", "0"],
+    ["st12:Bodø", "st12:Værøy", "sys1-1.AP9-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP1", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP1-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP2", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP2-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP3", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP3-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP4", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP4-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP5", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP5-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP6", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP6-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP7", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP7-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP8", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP8-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP9", "0"],
+    ["st12:Moskenes", "st12:Røst", "sys1-1.AP9-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP1", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP1-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP2", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP2-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP3", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP3-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP4", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP4-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP5", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP5-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP6", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP6-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP7", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP7-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP8", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP8-zero-emission", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP9", "0"],
+    ["st12:Moskenes", "st12:Værøy", "sys1-1.AP9-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP1", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP1-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP2", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP2-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP3", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP3-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP4", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP4-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP5", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP5-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP6", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP6-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP7", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP7-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP8", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP8-zero-emission", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP9", "0"],
+    ["st12:Værøy", "st12:Røst", "sys1-1.AP9-zero-emission", "0"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system13",
+   "name": "Bognes–Lødingen ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Bognes–Lødingen, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP1", "173.21"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP1-zero-emission", "121.43"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP2", "378.57"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP2-zero-emission", "189.29"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP3", "500.89"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP3-zero-emission", "250.89"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP4", "587.5"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP4-zero-emission", "293.75"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP5", "665.18"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP5-zero-emission", "333.04"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP6", "746.43"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP6-zero-emission", "373.21"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP7", "784.82"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP7-zero-emission", "392.86"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP8", "835.71"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP8-zero-emission", "417.86"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP9", "919.64"],
+    ["st13:Bognes", "st13:Lødingen", "sys1-1.AP9-zero-emission", "459.82"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system14",
+   "name": "Drag–Kjøpsvik ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Drag–Kjøpsvik, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP1", "134.82"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP1-zero-emission", "94.64"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP2", "297.32"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP2-zero-emission", "149.11"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP3", "400.89"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP3-zero-emission", "200.89"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP4", "471.43"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP4-zero-emission", "235.71"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP5", "536.61"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP5-zero-emission", "268.75"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP6", "612.5"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP6-zero-emission", "306.25"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP7", "651.79"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP7-zero-emission", "325.89"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP8", "702.68"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP8-zero-emission", "351.79"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP9", "772.32"],
+    ["st14:Drag", "st14:Kjøpsvik", "sys1-1.AP9-zero-emission", "386.61"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  },
+  {
+   "id": "system15",
+   "name": "Bognes–Skarberget ferry",
+   "type": "od",
+   "component": "unspecified",
+   "unit": "trip",
+   "method": "AutoPASS-regulativ for ferjetakster: Bognes–Skarberget, by stretch (zone)",
+   "rounding": {
+    "increment": "0.01",
+    "mode": "half_up",
+    "stage": "line"
+   },
+   "columns": ["entry", "exit", "vehicle_class", "amount"],
+   "rows": [
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP1", "96.43"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP1-zero-emission", "67.86"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP2", "213.39"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP2-zero-emission", "107.14"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP3", "294.64"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP3-zero-emission", "147.32"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP4", "355.36"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP4-zero-emission", "177.68"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP5", "413.39"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP5-zero-emission", "207.14"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP6", "484.82"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP6-zero-emission", "242.86"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP7", "513.39"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP7-zero-emission", "257.14"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP8", "563.39"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP8-zero-emission", "282.14"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP9", "619.64"],
+    ["st15:Bognes", "st15:Skarberget", "sys1-1.AP9-zero-emission", "309.82"]
+   ],
+   "sources": ["s1", "s2", "s3", "s4", "s5"],
+   "basis": "transcribed"
+  }
+ ],
+ "rules": [
+  {
+   "id": "r1",
+   "kind": "discount",
+   "applies_to": ["system1"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r2",
+   "kind": "discount",
+   "applies_to": ["system2"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r3",
+   "kind": "discount",
+   "applies_to": ["system3"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r4",
+   "kind": "discount",
+   "applies_to": ["system4"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r5",
+   "kind": "discount",
+   "applies_to": ["system5"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r6",
+   "kind": "discount",
+   "applies_to": ["system6"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r7",
+   "kind": "discount",
+   "applies_to": ["system7"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r8",
+   "kind": "discount",
+   "applies_to": ["system8"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r9",
+   "kind": "discount",
+   "applies_to": ["system9"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r10",
+   "kind": "discount",
+   "applies_to": ["system10"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r11",
+   "kind": "discount",
+   "applies_to": ["system11"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r12",
+   "kind": "discount",
+   "applies_to": ["system12"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r13",
+   "kind": "discount",
+   "applies_to": ["system13"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r14",
+   "kind": "discount",
+   "applies_to": ["system14"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  },
+  {
+   "id": "r15",
+   "kind": "discount",
+   "applies_to": ["system15"],
+   "params": {
+    "name": "AutoPASS ferry account, business, prepaid (40%)",
+    "percent": "40",
+    "payment": ["electronic"]
+   }
+  }
+ ],
+ "coverage": [
+  {
+   "scope": "dataset",
+   "status": "partial",
+   "reason": "Moss-Horten isn't priced: its own price list for 2027 wasn't found when this was built"
+  }
+ ],
+ "extensions": {
+  "io.github.majidkabir.carboncost": {
+   "crossings": true,
+   "ferry": true
+  }
+ }
+}

@@ -17,7 +17,7 @@
   "currency": "EUR",
   "timezone": "Europe/Lisbon",
   "license": "MIT",
-  "method": "IMT, Taxas de Portagem de 2025: the toll of each lanço by class, set by the concession contracts and validated by IMT; class 2 (two axles, 1.1 m or higher at the front axle), 3 (three axles), 4 (more than three), excluding IVA (23%; 6% on the Lusoponte Tejo crossings, which charge northbound only). A trip pays each lanço it drives: each is a toll point in its middle, placed along the motorway by IMT's lengths at OpenStreetMap's junctions (extract of 2026-12-25). 19 lanços that couldn't be placed (branches, short runs, misfits) aren't charged. Only the concessions IMT's page lists (Brisa, Oeste, Brisal, Douro Litoral, Lusoponte, IP's A21). Built from the Internet Archive's copies of the 2025 pages.",
+  "method": "IMT, Taxas de Portagem de 2025: the toll of each lanço by class, set by the concession contracts and validated by IMT; class 2 (two axles, 1.1 m or higher at the front axle), 3 (three axles), 4 (more than three), excluding IVA (23%; 6% on the Lusoponte Tejo crossings, which charge northbound only). A trip pays each lanço it drives: each is a toll point in its middle, placed along the motorway by IMT's lengths at OpenStreetMap's junctions (extract of 2026-12-26). 19 lanços that couldn't be placed (branches, short runs, misfits) aren't charged. Only the concessions IMT's page lists (Brisa, Oeste, Brisal, Douro Litoral, Lusoponte, IP's A21). Built from the Internet Archive's copies of the 2025 pages.",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
    "path": "pt-2025-01-01.json"
@@ -2507,7 +2507,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.822338, 39.875672]
+     "coordinates": [-8.822341, 39.875668]
     },
     "match_m": 50
    }
@@ -2531,7 +2531,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.790798, 39.922914]
+     "coordinates": [-8.790807, 39.922909]
     },
     "match_m": 50
    }
@@ -2555,7 +2555,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.780962, 39.969331]
+     "coordinates": [-8.78096, 39.969327]
     },
     "match_m": 50
    }
@@ -2579,7 +2579,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.810142, 40.016912]
+     "coordinates": [-8.810139, 40.016908]
     },
     "match_m": 50
    }
@@ -2603,7 +2603,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.750285, 40.100367]
+     "coordinates": [-8.750293, 40.10036]
     },
     "match_m": 50
    }
@@ -2627,7 +2627,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.811777, 40.188724]
+     "coordinates": [-8.811786, 40.188711]
     },
     "match_m": 50
    }
@@ -2651,7 +2651,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.758039, 40.27462]
+     "coordinates": [-8.758042, 40.274613]
     },
     "match_m": 50
    }
@@ -2675,7 +2675,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.707385, 40.370346]
+     "coordinates": [-8.707381, 40.370339]
     },
     "match_m": 50
    }
@@ -2699,7 +2699,7 @@
    "location": {
     "geometry": {
      "type": "Point",
-     "coordinates": [-8.704791, 40.433863]
+     "coordinates": [-8.704793, 40.433856]
     },
     "match_m": 50
    }
@@ -4027,7 +4027,7 @@
  ],
  "extensions": {
   "io.github.majidkabir.carboncost": {
-   "osm_extract": "2026-12-25"
+   "osm_extract": "2026-12-26"
   }
  }
 }

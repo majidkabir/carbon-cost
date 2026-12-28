@@ -3773,8 +3773,19 @@
    "file": "si/si-2026-10-26.orct.json",
    "name": "Slovenian distance toll (DarsGo)",
    "valid_from": "2026-10-26",
+   "valid_to": "2026-12-31",
+   "sha256": "c3741f5bc8203af12b1988fbfe90939049fd195562cf2f9d9ee930b315934d2e",
+   "coverage": "partial"
+  },
+  {
+   "id": "carbon-cost/si/2027-01-01",
+   "scheme": "si",
+   "country": "SI",
+   "file": "si/si-2027-01-01.orct.json",
+   "name": "Slovenian distance toll (DarsGo)",
+   "valid_from": "2027-01-01",
    "valid_to": null,
-   "sha256": "fa1bb24bf71e064d46c309890f264ee932d7c11793b64e114a242784de3427ae",
+   "sha256": "7559dc8dc366eb566384706a05d701e47f1a3e6230baf026df5305821764e55e",
    "coverage": "partial"
   },
   {

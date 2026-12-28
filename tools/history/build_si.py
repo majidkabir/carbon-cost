@@ -417,7 +417,8 @@ FAILED = []  # tables not built: main() stops with them once the others are
 # The citations the register may give while the 2027 table is current.
 JANUARY_CITES = {
     "si-zbirka-ured9295": ["109/24 in 76/25", "109/24, 76/25 in 2572/26"],
-    "si-zbirka-skle11574": ["81/18, 4/20, 105/20, 70/21, 60/22, 155/22, 118/23, 100/24, 46/25 in 76/25"],
+    "si-zbirka-skle11574": ["81/18, 4/20, 105/20, 70/21, 60/22, 155/22, 118/23, 100/24, 46/25 in 76/25",
+                            "81/18, 4/20, 105/20, 70/21, 60/22, 155/22, 118/23, 100/24, 46/25, 76/25 in 2568/26"],
 }
 
 
@@ -442,10 +443,13 @@ def january(fetched, out, october_tb):
     kv = karavanke(fetched, "si-karavanke-109-24-npb2")
     rail = pribitek(fetched, 10)
     # The texts must be the 2027 ones: NPB 2 names the amendment of
-    # Uradni list RS 2572/26 (18 December 2026), and neither gives the
+    # Uradni list RS 2572/26 and NPB 10 that of 2568/26 (both 18 December
+    # 2026), and neither gives the
     # October table's amounts.
-    if "2572/26" not in text(os.path.join(fetched, "si-karavanke-109-24-npb2.json")):
+    if "(Uradni list RS, št. 2572/26 z dne 18. 12. 2026)" not in text(os.path.join(fetched, "si-karavanke-109-24-npb2.json")):
         sys.exit("si-karavanke-109-24-npb2 doesn't name the amendment 2572/26")
+    if "(Uradni list RS, št. 2568/26 z dne 18. 12. 2026)" not in text(os.path.join(fetched, "si-pribitek-npb10.json")):
+        sys.exit("si-pribitek-npb10 doesn't name the amendment 2568/26")
     if kv == {c: v[0] for c, v in october_tb["sections"]["list"][0]["classes"].items()}:
         sys.exit("si-karavanke-109-24-npb2 gives the October table's Karavanke toll")
     old = next(p for p in october_tb["sections"]["per_km"] if p["component"] == "rail_surcharge")["rates"]

@@ -756,6 +756,23 @@ func TestSlovenia(t *testing.T) {
 	if math.Abs(air-(round2(11.375*0.004)+round2(9.56*0.004))) > 0.001 {
 		t.Errorf("zev external cost %.2f", air)
 	}
+	// From 1 January 2027 the rail surcharge's tier a is 0.041592 EUR/km
+	// for R4 (the sklep's NPB 10, Uradni list RS 2568/26); the section
+	// prices and the external-cost charge stay.
+	r, err = Price(trip, all(t), Request{CargoKg: 20000, noFuel: true, Truck: truck40}, time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = map[string]float64{}
+	for _, l := range r.Lines {
+		got[l.Component] += l.Amount
+	}
+	want["rail_surcharge"] = round2(11.375*0.041592) + round2(9.56*0.041592)
+	for k, v := range want {
+		if math.Abs(got[k]-v) > 0.001 {
+			t.Errorf("2027 %s: %.2f, want %.2f (lines %+v)", k, got[k], v, r.Lines)
+		}
+	}
 	// A route that only crosses Slovenia elsewhere passes no section.
 	off := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 10, CountryKm: map[string]float64{"SI": 10}, Path: [][2]float64{{14.9, 45.5}, {14.95, 45.52}}}}}
 	r, _ = Price(off, all(t), Request{CargoKg: 1, noFuel: true, Truck: truck40}, date)

@@ -13,8 +13,9 @@ spēkā 01.03.2026").
 
 A transitional provision may hold back the annex's new rates for
 3001-3500 kg to a later day and give the rates until then (provision 5:
-the 22 January 2026 amendments apply to them from 1 January 2027, and
-until 31 December 2026 its own table applies): the table from the
+the 22 January 2026 amendments apply to them from 1 July 2027, and until
+30 June 2027 its own table applies, as amended on 18 December 2026; it
+said 1 January 2027 and 31 December 2026 before): the table from the
 annex's date then takes the provision's rates for that mass, and a second
 table from the later day takes the annex's.
 """

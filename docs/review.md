@@ -127,6 +127,10 @@ change keeps them green.
   can be used in; a reminder to read a page again comes before a page
   kept past its tariff year stops, and on the yearly change's day
   (test_next_year.py runs both).
+- A tariff "valid until recall" isn't used past the first day of a newer
+  edition the operator links, read or not: a newer file name the fetcher
+  doesn't know, or a fetch that failed, leaves those months unbuilt
+  (Scandlines' 2027 tariffs, test_next_year.py).
 
 ## Road classes (tools/roads)
 

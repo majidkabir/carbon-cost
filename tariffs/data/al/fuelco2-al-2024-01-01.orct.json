@@ -16,7 +16,7 @@
   "currency": "ALL",
   "timezone": "Europe/Tirane",
   "license": "MIT",
-  "method": "Ligj nr. 9975, datë 28.7.2008, Për taksat kombëtare, neni 4 pika 6 shkronja b: the taksa e karbonit (carbon tax) on gazoil (diesel), 3 lekë per litre, the same in the consolidated versions 7 (ligj nr. 38/2023) and 8 (ligj nr. 96/2023) that QBZ publishes. It is a fixed amount per litre, not priced on CO2; customs collects it on imported gazoil and the tax administration on gazoil produced in Albania (neni 5), and it is passed on in the pump price, so a trip pays it where its fuel is bought. Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
+  "method": "Ligj nr. 9975, datë 28.7.2008, Për taksat kombëtare, neni 4 pika 6 shkronja b: the taksa e karbonit (carbon tax) on gazoil (diesel), 3 lekë per litre, the same in the consolidated versions 7 (ligj nr. 38/2023), 8 (ligj nr. 96/2023) and 9 (ligj nr. 128/2026, from 27 December 2026) that QBZ publishes. It is a fixed amount per litre, not priced on CO2; customs collects it on imported gazoil and the tax administration on gazoil produced in Albania (neni 5), and it is passed on in the pump price, so a trip pays it where its fuel is bought. Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
    "path": "fuelco2-al-2024-01-01.json"
@@ -33,6 +33,11 @@
    "id": "s2",
    "title": "Albania: Ligj nr. 9975, datë 28.7.2008, Për taksat kombëtare, consolidated version 8 (amended by ligj nr. 96/2023), neni 4 pika 6 (taksa e karbonit), as the Qendra e Botimeve Zyrtare publishes it",
    "url": "https://qbz.gov.al/pdf/b5907d93045650237acd40393290f7e12189d9b62ee3f417533db37139f5dcc7.pdf"
+  },
+  {
+   "id": "s3",
+   "title": "Albania: Ligj nr. 9975, datë 28.7.2008, Për taksat kombëtare, consolidated version 9 (amended by ligj nr. 128/2026, from 27 December 2026), neni 4 pika 6 (taksa e karbonit), as the Qendra e Botimeve Zyrtare publishes it",
+   "url": "https://qbz.gov.al/pdf/84a44c4ac64dd4c08f253e04128b00df4ca76dd52f0b271ebb9d0dead08a6b46.pdf"
   }
  ],
  "tax": {
@@ -73,7 +78,7 @@
    "objects": ["country"],
    "columns": ["amount"],
    "rows": [["3"]],
-   "sources": ["s1", "s2"],
+   "sources": ["s1", "s2", "s3"],
    "basis": "transcribed"
   }
  ],

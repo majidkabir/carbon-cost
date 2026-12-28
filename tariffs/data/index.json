@@ -45,7 +45,7 @@
    "name": "Taksa e karbonit on gazoil",
    "valid_from": "2024-01-01",
    "valid_to": null,
-   "sha256": "27357c07154b4aa60a1953cb532f8b36eae8b7524a96edfd1afb5214b0e38ccb",
+   "sha256": "f4b645228fcd299525a972326061081016152588b8de13ee8ae753b0bb2335ec",
    "coverage": "complete"
   },
   {
@@ -804,7 +804,7 @@
    "name": "Danish km-based road toll (vejafgift)",
    "valid_from": "2027-01-05",
    "valid_to": "2027-12-31",
-   "sha256": "5ad280eba0ef2ca3376caa17f6e658dc62b6e05ba0636f935d5248852a29776e",
+   "sha256": "e0ef4ee53db0c02e90aa16a0c03f10aeb87ef4511e06a82dad85fff8cd25819e",
    "coverage": "complete"
   },
   {
@@ -968,8 +968,8 @@
    "file": "dk/dk-langelandslinjen-2026-01-01.orct.json",
    "name": "LANGELANDSLINJEN's ferries Spodsbjerg–Tårs, trucks",
    "valid_from": "2026-01-01",
-   "valid_to": "2026-12-31",
-   "sha256": "adb56062982d888f90158b47cfb0b56eb03d24aa767aaeb307b8a32718e557f4",
+   "valid_to": "2027-03-31",
+   "sha256": "5ab2c3bf7355eb0133aff65c9f9aecaf48b2cbc709a2a8953597e86a90c2d79a",
    "coverage": "complete"
   },
   {
@@ -1552,7 +1552,7 @@
    "name": "French motorway tolls",
    "valid_from": "2024-01-01",
    "valid_to": "2024-01-31",
-   "sha256": "35ffaa6a65bb26727d1d6a12b70111048d1fa48248adffac936fa5aae882dd9f",
+   "sha256": "67a4a56dde7ba140a980c4c7e1396b612a22002de94ffe3f793d2c8c17c36453",
    "coverage": "partial"
   },
   {
@@ -1563,7 +1563,7 @@
    "name": "French motorway tolls",
    "valid_from": "2024-02-01",
    "valid_to": "2025-01-31",
-   "sha256": "aa759ded2ad1ae761ba08aa457df312eae484e7434148017567adc071cd4555e",
+   "sha256": "0913caa3dd4ff7861b533928e293683e1e519ef04aad15b56a73cb967580ab46",
    "coverage": "partial"
   },
   {
@@ -1574,7 +1574,7 @@
    "name": "French motorway tolls",
    "valid_from": "2025-02-01",
    "valid_to": "2026-01-31",
-   "sha256": "7d3a266f8e60db05fbad98d0c3eb6ef8889f2f5f6190905c866d385aec9719ca",
+   "sha256": "b21a8a1554ea5c7863d17875072a3f6c8b57208c5cb8dc85e15ae79381066310",
    "coverage": "partial"
   },
   {
@@ -1585,7 +1585,7 @@
    "name": "French motorway tolls",
    "valid_from": "2026-02-01",
    "valid_to": "2026-04-30",
-   "sha256": "f8c0275afe268cd5e78042b4b4920f4c41801faaa1e86feed909ec48754003bb",
+   "sha256": "2c3e6403676a41579926c94134883e84a37c8524e40480182ed13c482bc6a067",
    "coverage": "partial"
   },
   {
@@ -1596,7 +1596,7 @@
    "name": "French motorway tolls",
    "valid_from": "2026-05-01",
    "valid_to": "2026-05-31",
-   "sha256": "de37ae72384b0be1687fe8562ddf9c0e8d010782fe7bc37b98fb89ebd7f1863b",
+   "sha256": "fc14d054ef68b1a799127ee96ac407f4424790b0b1a0f86cb12f1d3e36797df0",
    "coverage": "partial"
   },
   {
@@ -1607,7 +1607,7 @@
    "name": "French motorway tolls",
    "valid_from": "2026-06-01",
    "valid_to": "2027-01-31",
-   "sha256": "5d4f0be8725431f52be87b85980aeabd7a0c2eacd21b59d315b308e726535ce0",
+   "sha256": "02bb2c7785720d3e935330c52c438dcb6bc1e5348ea47d48c25c8b876b2fce6e",
    "coverage": "partial"
   },
   {
@@ -1674,6 +1674,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "4b8e98c40fcd5368bb70f861fe08303bdd80bef293ab518b94066e9ef3840496",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/mont-blanc/2027-01-01",
+   "scheme": "mont-blanc",
+   "country": "FR",
+   "file": "fr/mont-blanc-2027-01-01.orct.json",
+   "name": "Mont Blanc tunnel toll",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "b51f9b5406ce05d8a51990bda03a832f2e2701576414a4a7c9f991c34f2e15a6",
    "coverage": "complete"
   },
   {
@@ -1760,8 +1771,19 @@
    "file": "gb/gb-m6toll-2026-11-13.orct.json",
    "name": "M6 Toll",
    "valid_from": "2026-11-13",
+   "valid_to": "2027-01-04",
+   "sha256": "2fcf046e15c33283161eefda134bde3990fb65a0d546196b7d37342697e08665",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/gb-m6toll/2027-01-05",
+   "scheme": "gb-m6toll",
+   "country": "GB",
+   "file": "gb/gb-m6toll-2027-01-05.orct.json",
+   "name": "M6 Toll",
+   "valid_from": "2027-01-05",
    "valid_to": null,
-   "sha256": "f9f853a2fb2f9b29db2a0eeb71fcf77a879ba04d8caac30e36906e1c97bb5883",
+   "sha256": "e2d4e3ede1a84e37f13458ff9f5d3d3e239265a865a67a2e889de5a2f3d3e569",
    "coverage": "complete"
   },
   {
@@ -2091,7 +2113,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "c77e1030104c65542e8da82c551f2e447e093f31d89e1b4e4771a197b0026ff5",
+   "sha256": "6016122fc161f9be6cb039cc7e428c2866975dca2483f96b915df932114ddde2",
    "coverage": "complete"
   },
   {
@@ -2102,7 +2124,7 @@
    "name": "Irish national road tolls (M50 and the PPP toll roads)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "a77a223147c96116f7fa325bbab6cfa13f7321d9f7856c289dc34fdfdfd05d23",
+   "sha256": "de5ae6b8462f06e7159b1bc77ca28fe2179a21f0bfa109120bb5939339ee7698",
    "coverage": "complete"
   },
   {
@@ -2114,6 +2136,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "62f5aadb62a14a3820d8de67bdd15418c59a59ab0bfb4e403e40664591a0a980",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/ie/2027-01-01",
+   "scheme": "ie",
+   "country": "IE",
+   "file": "ie/ie-2027-01-01.orct.json",
+   "name": "Irish national road tolls (M50 and the PPP toll roads)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "48050684844b791e7d34be41a4f92a796131a795d4d12f38c81d79377ee1761b",
    "coverage": "complete"
   },
   {
@@ -2179,7 +2212,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
-   "sha256": "ec5edc655af610c246a752b15626949567d5f568a46997a5440258487d81139a",
+   "sha256": "19a94f174478b9f3233b2934a61306d86e93c428e9139e6b8fd9f46765af9771",
    "coverage": "complete"
   },
   {
@@ -2190,7 +2223,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2027-01-01",
    "valid_to": "2027-12-31",
-   "sha256": "3ac77858dbf71b103650654a7e80fe7360595bd5cd89ba2aec1650efc5e230dc",
+   "sha256": "05a6a1e267b6210a1b75e3556d0975256f424870193d87917b6180572bf8a4c9",
    "coverage": "complete"
   },
   {
@@ -2201,7 +2234,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2028-01-01",
    "valid_to": "2029-12-31",
-   "sha256": "4b5a2a082cb71af373ef70154de0e1e385c0578c0685d1f50f045dc4f2e35118",
+   "sha256": "a3a1fa24ad52cbbd631bb36d9be3a6c20ecaf1f14b72a071bf7b39c51bc56a53",
    "coverage": "complete"
   },
   {
@@ -2212,7 +2245,7 @@
    "name": "Kílómetragjald (km fee on vehicles)",
    "valid_from": "2030-01-01",
    "valid_to": null,
-   "sha256": "9d6be837b5006bc43f0a33da19aca9233a0fd06a13c2dde6fb38d704a009b575",
+   "sha256": "3947ec1544364634c7d847f4b1eec225672e2886bc868a87a434cc84e7ae8964",
    "coverage": "complete"
   },
   {
@@ -2447,6 +2480,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/lt/2027-01-01",
+   "scheme": "lt",
+   "country": "LT",
+   "file": "lt/lt-2027-01-01.orct.json",
+   "name": "Lithuanian distance toll (kelių rinkliava, Via Toll)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "0ace0dda3c5606f75090f62bc49e30a5598de1de7d10a953e8c12b2575b0db9e",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/fuelco2-lu/2024-01-01",
    "scheme": "fuelco2-lu",
    "country": "LU",
@@ -2477,6 +2521,17 @@
    "valid_from": "2026-01-01",
    "valid_to": "2026-12-31",
    "sha256": "5bd5f4585b12c1d3afab61fd9d08b43da4e23241b8c8c5335f3204abe0bb749e",
+   "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/fuelco2-lu/2027-01-01",
+   "scheme": "fuelco2-lu",
+   "country": "LU",
+   "file": "lu/fuelco2-lu-2027-01-01.orct.json",
+   "name": "Taxe CO2 on gas oil used as motor fuel",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "a932dbab232d6b3b4eed72f58497369900359786fdc36d78d0d6894c95383f8f",
    "coverage": "complete"
   },
   {
@@ -2541,19 +2596,19 @@
    "file": "lv/lv-2026-03-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
    "valid_from": "2026-03-01",
-   "valid_to": "2026-12-31",
-   "sha256": "4c0a7f974883e347c8a8522e527944b4aa1b488977847846ac6f3fb840f3c98f",
+   "valid_to": "2027-06-30",
+   "sha256": "54279da318c17e41de88335c3ad262c314b8b63fb0dc2f55c4595d75a84e6781",
    "coverage": "partial"
   },
   {
-   "id": "carbon-cost/lv/2027-01-01",
+   "id": "carbon-cost/lv/2027-07-01",
    "scheme": "lv",
    "country": "LV",
-   "file": "lv/lv-2027-01-01.orct.json",
+   "file": "lv/lv-2027-07-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
-   "valid_from": "2027-01-01",
+   "valid_from": "2027-07-01",
    "valid_to": null,
-   "sha256": "a23130b070ddb71bf11ec6cfcda9f13f0704bc806dfaf914a76fb54d809e14d1",
+   "sha256": "ed6cfab85e2d4c9da4e80360a1b26bb702458737c6985295cc18057099304c37",
    "coverage": "partial"
   },
   {
@@ -2733,6 +2788,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/fuelco2-no/2027-01-01",
+   "scheme": "fuelco2-no",
+   "country": "NO",
+   "file": "no/fuelco2-no-2027-01-01.orct.json",
+   "name": "CO2-avgift on mineral oil",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "d5783cd833249f0c6cf292b12b58359c9fa307005ec1eaf979966fc46510f8cc",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/no/2024-01-01",
    "scheme": "no",
    "country": "NO",
@@ -2764,6 +2830,17 @@
    "valid_to": "2026-12-31",
    "sha256": "55689815ae56c83ec2ebbb3289f9fa5555cce40b8e37561812ccd8ff22b3572b",
    "coverage": "complete"
+  },
+  {
+   "id": "carbon-cost/no-ferries/2027-01-01",
+   "scheme": "no-ferries",
+   "country": "NO",
+   "file": "no/no-ferries-2027-01-01.orct.json",
+   "name": "Norwegian national road ferries (riksvegferjer)",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "b51ac198d39f209dfe230589af4919208b9d7bf358225d0a1860ed89d307dcc8",
+   "coverage": "partial"
   },
   {
    "id": "carbon-cost/fuelco2-pl/2024-01-01",
@@ -2850,7 +2927,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2023-03-09",
    "valid_to": "2024-03-10",
-   "sha256": "23cf43bffff7158f31b2a143128284778c089f41eb5e1fa6196aa76b78ab8e19",
+   "sha256": "d64da0ad7d9570c9437eaa5cc45d7990c93fce8be4796f2c770d11b0af7585df",
    "coverage": "complete"
   },
   {
@@ -2861,7 +2938,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "691a6c12a79413e637e40dd031726d45a22320284deb025d73acb23dafef7217",
+   "sha256": "26a7bca41e8ec6e69bd5f596cef69ef03d7723b667aae61ed5e93ba5d58bb249",
    "coverage": "complete"
   },
   {
@@ -2872,7 +2949,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "40ab7db83ec750e800e2dd4f41878a3c0333138ffbdf49d099ff6655d6672a72",
+   "sha256": "5ea1ba4f59b71a6c9bd92b0b46b47eb2145a21110dd1f36df636c89a9642339e",
    "coverage": "complete"
   },
   {
@@ -2883,7 +2960,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "3ceb80d6d04929f4cb84f399abe85f1b47786fe81f00da19b56390d6c81253cd",
+   "sha256": "b13b9d6bf8a7a581b074750391f8be89f57b2f8f5149cb8c0be858f845db2a34",
    "coverage": "complete"
   },
   {
@@ -2894,7 +2971,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "89dfe4e9de89dc6dc50ce851b6957852adc1e638113cbc2c35d0688941d0bda7",
+   "sha256": "3e6514fe0d3eb51509c5d46e7ac980e4161c96dd073d53124eb43cf748031f8c",
    "coverage": "complete"
   },
   {
@@ -2905,7 +2982,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "2ce989c1111f39d02daf72d8390f8fe7393fd58bd11d488ce82809d5e6eb6cf8",
+   "sha256": "9da0a208c651a1d385a2ce157b90c024988b85899e011155a168ca84fd822c74",
    "coverage": "complete"
   },
   {
@@ -2927,7 +3004,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "4ce7edf2e6558b71d9132cf025793a9856078d6d4fee6046e203f35bae3ae783",
+   "sha256": "3951380aa389ee21764dca734af66fecbda5eeaccec78b8298df58ece3fd05d2",
    "coverage": "complete"
   },
   {
@@ -2938,7 +3015,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "449823c8bddbf1938032b6eff473ef2053af37ab62c1e2775e259771c5007a99",
+   "sha256": "4b69477f8a91858e1ac20716d99c08a90e848cf718a55c9d5968866b3cb50046",
    "coverage": "complete"
   },
   {
@@ -2949,7 +3026,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "ccbb6693bbe3ae5c0ded3421cf62a2d68a3a23f7afb7cbb7601a0b89f10e2ba5",
+   "sha256": "9ff3a0012b5a59534301e4779a6dab93db1aef24f20c72cc2ca8fcb30352aff1",
    "coverage": "complete"
   },
   {
@@ -2960,7 +3037,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "825a180a68533b3c850001bbc6da0a9696dd6def21bd5e0a2911aec3e0f303a4",
+   "sha256": "b869ac16ffc9a9092433c4a94e5d9fcbb33dd7f8a522e4dec1b66cb63ff5408e",
    "coverage": "complete"
   },
   {
@@ -3180,7 +3257,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2024-01-01",
    "valid_to": "2024-12-31",
-   "sha256": "d9b2db876ea1271de53f5ab4f5e543cdcb6f61e437dc6175c865df3f437a02f8",
+   "sha256": "faff5f5a3b1a469f2b17eb420e0ca895547f741dc28cfec8ac549d4b279bf0e6",
    "coverage": "complete"
   },
   {
@@ -3191,7 +3268,7 @@
    "name": "Portuguese motorway tolls (portagens)",
    "valid_from": "2025-01-01",
    "valid_to": "2025-12-31",
-   "sha256": "a9fc5f88f342256af24070fffdd01c0060b809074a5b82ff73b03d80c1c3086d",
+   "sha256": "a52ca28b61f6fa3dc24a3c85b26c0f50fabd08473aab4d0676237ef18cc47615",
    "coverage": "complete"
   },
   {

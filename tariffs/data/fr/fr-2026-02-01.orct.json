@@ -1873,57 +1873,9 @@
    "location": {
     "geometry": {
      "type": "MultiPoint",
-     "coordinates": [
-      [5.88629, 45.60209],
-      [5.88634, 45.60212],
-      [5.88638, 45.60215],
-      [5.88642, 45.60218],
-      [5.88646, 45.60221],
-      [5.8865, 45.60224],
-      [5.88654, 45.60227],
-      [5.88658, 45.6023],
-      [5.88662, 45.60233],
-      [5.88666, 45.60236],
-      [5.8867, 45.60238],
-      [5.88674, 45.60241],
-      [5.88678, 45.60244],
-      [5.88682, 45.60247],
-      [5.88686, 45.6025],
-      [5.88695, 45.60257],
-      [5.88699, 45.6026],
-      [5.88704, 45.60263],
-      [5.88708, 45.60266],
-      [5.88712, 45.60269],
-      [5.88717, 45.60272],
-      [5.88721, 45.60275],
-      [5.88725, 45.60278]
-     ]
+     "coordinates": [[5.88629, 45.60209], [5.88653, 45.60227], [5.88708, 45.60266]]
     },
-    "point_names": [
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord",
-     "OSM: Chambéry Nord"
-    ]
+    "point_names": ["OSM: Chambéry Nord", "OSM: Chambéry Nord", "OSM: Chambéry Nord"]
    }
   },
   {

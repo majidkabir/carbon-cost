@@ -10,7 +10,10 @@ surcharges Scandlines gives), from
   – Denmark"); the transit tickets Puttgarden–Rødby plus Helsingør–
   Helsingborg and Rostock–Gedser plus Helsingør–Helsingborg, 10–26 m
   ("Transit Germany–Sweden North"); units up to 9 m on all of them ("small
-  freight units"); each valid from a date until recall; and
+  freight units"); each valid from a date until recall (2027's named
+  Freight_Tariffs_2027_DE_DK_Lorry_10m_26m, _DE_SE_north_Lorry_10m_26m
+  and _small_units_up_to_9m: a year's tariffs not read here leave its
+  months unbuilt, never priced with an older year's); and
   Øresundslinjen's own tariff for Helsingør–Helsingborg (trucks up to 8,
   13, 16 and 26 m, for a calendar year);
 - each month's surcharges notice (scl-surcharges-<yyyy>-<mm>.pdf, as
@@ -131,6 +134,37 @@ def surcharges(text):
     return month, out
 
 
+
+def tariff_years(page, eds, bad):
+    """The first days of the years whose Scandlines tariffs the tariffs page
+    links (Scandlines_Freight_Tariff_<year>_..., Freight_Tariffs_<year>_...),
+    and those of them not read: a year is read when a Germany–Denmark and a
+    small units tariff valid from a day in it were, and its small units
+    tariffs (2027 has two) agree; a fetch that failed leaves it unread."""
+    years = set(re.findall(r"(?:Scandlines_Freight_Tariff|Freight_Tariffs)_(\d{4})_", page)) | set(bad)
+    unread = set(bad)
+    for y in years:
+        if not any(f[:4] == y for f, _, _ in eds["std"]) or not any(f[:4] == y for f, _, _ in eds["small"]):
+            unread.add(y)
+        if len({(f, tuple(d)) for f, _, d in eds["small"] if f[:4] == y}) > len({f for f, _, _ in eds["small"] if f[:4] == y}):
+            print(f"::warning title=Scandlines' {y} tariffs::its small units tariffs give different rates; not read")
+            unread.add(y)
+    for k in eds:
+        eds[k] = [e for e in eds[k] if e[0][:4] not in unread]
+    return sorted(f"{y}-01-01" for y in years), {f"{y}-01-01" for y in unread}
+
+
+def unread_cut(month, until, starts, unread):
+    """(the unread year's first day the month falls in, or None; the
+    month's last day, not past the day before a later unread year)."""
+    cur = max((s for s in starts if s <= month), default=None)
+    if cur in unread:
+        return cur, until
+    later = [s for s in starts if s > month and s in unread]
+    if later and (until is None or until >= later[0]):
+        until = (datetime.date.fromisoformat(later[0]) - datetime.timedelta(days=1)).isoformat()
+    return None, until
+
 def in_force(eds, day):
     """The edition in force on a day, or None."""
     ok = [(f, t, d) for f, t, d in eds if f <= day and (t is None or day <= t)]
@@ -148,15 +182,35 @@ def main(fetched, out):
         print("Scandlines: OpenStreetMap wasn't fetched; not built")
         return
     eds = {"std": [], "transit": [], "small": [], "oresund": []}
+    bad = set()  # the years of new-style tariffs that weren't read
     for path in sorted(glob.glob(os.path.join(fetched, "scl-tariffs-*.txt"))):
         name, text = os.path.basename(path), read(path)
-        kind = ("std" if "-germany-denmark-10m-" in name else "transit" if "-transit-sweden-" in name else "small" if "-small-freight-units-" in name
+        # 2027's tariffs are named Freight_Tariffs_<year>_DE_DK_Lorry_10m_26m,
+        # _DE_SE_north_Lorry_10m_26m and _small_units_up_to_9m (two).
+        y = re.match(r"scl-tariffs-freight-tariffs-(\d{4})-", name)
+        kind = ("std" if "-germany-denmark-10m-" in name or "-de-dk-lorry-10m-26m" in name
+                else "transit" if "-transit-sweden-" in name or "-de-se-north-lorry-10m-26m" in name
+                else "small" if "-small-freight-units-" in name or "-small-units-up-to-9m" in name
                 else "oresund" if name.startswith("scl-tariffs-oresundslinjen-") else None)
         if kind is None:
             print(f"Scandlines: {name}: not a tariff read here")
+            if y:
+                bad.add(y.group(1))
             continue
-        f, t = edition(path, text)
-        eds[kind].append((f, t, {"std": standard, "transit": transit, "small": small, "oresund": oresund}[kind](text)))
+        try:
+            f, t = edition(path, text)
+            eds[kind].append((f, t, {"std": standard, "transit": transit, "small": small, "oresund": oresund}[kind](text)))
+        except (SystemExit, ValueError, IndexError) as e:
+            if not y:
+                raise
+            # A new year's tariff laid out otherwise: its year isn't built.
+            print(f"::warning title=Scandlines' {y.group(1)} tariffs::{name}: {e}; not read")
+            bad.add(y.group(1))
+    try:
+        page = read(os.path.join(fetched, "scl-tariffs.html"))
+    except OSError:
+        page = ""
+    starts, unread = tariff_years(page, eds, bad)
     notices = [surcharges(read(p)) for p in sorted(glob.glob(os.path.join(fetched, "scl-surcharges-*.txt")))]
     if not all(eds.values()) or not notices:
         print(f"Scandlines: tariffs or surcharges missing ({ {k: len(v) for k, v in eds.items()} }, {len(notices)} notices); not built")
@@ -183,6 +237,10 @@ def main(fetched, out):
         if until and until > month_end:
             print(f"Scandlines {month}: the next notice is {notices[k + 1][0]}'s; this one ends {month_end}, the months between aren't built")
             until = month_end
+        cur, until = unread_cut(month, until, starts, unread)
+        if cur:
+            print(f"::warning title=Scandlines {month}::the tariffs from {cur} aren't read; not built")
+            continue
         ed = {k_: in_force(v, month) for k_, v in eds.items()}
         if not ed["std"] or not ed["small"]:
             print(f"Scandlines {month}: no Germany–Denmark tariff in force; not built")

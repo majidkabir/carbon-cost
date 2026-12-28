@@ -315,6 +315,32 @@ def test_ch_exempt_until():
         shutil.rmtree(d)
 
 
+def test_scandlines_new_year():
+    """Scandlines' tariffs page links a new year's tariffs (2027: named
+    Freight_Tariffs_2027_...): a month of that year isn't built on the older
+    year's "until recall" tariff when the new one wasn't fetched or read,
+    two small units tariffs of a year that disagree leave it unread, an
+    unread year doesn't stop a later year that was read, and a month before
+    it ends the day before it."""
+    import scandlines as scl
+    page = ("Scandlines_Freight_Tariff_2026_Germany_Denmark_10m_2026_01_01_until_recall_6a109ca4de.pdf "
+            "Freight_Tariffs_2027_DE_DK_Lorry_10m_26m_88adfe8c11.pdf Freight_Tariffs_2027_small_units_up_to_9m_4f65da0fec.pdf")
+    ed = lambda f, d: (f, None, d)  # noqa: E731
+    eds = {"std": [ed("2026-01-01", 1)], "transit": [], "small": [ed("2026-01-01", [1])], "oresund": []}
+    starts, unread = scl.tariff_years(page, eds, set())
+    assert starts == ["2026-01-01", "2027-01-01"] and unread == {"2027-01-01"}, (starts, unread)
+    assert scl.unread_cut("2027-01-01", None, starts, unread) == ("2027-01-01", None)
+    assert scl.unread_cut("2026-12-01", None, starts, unread) == (None, "2026-12-31")
+    assert scl.unread_cut("2026-11-01", "2026-11-30", starts, unread) == (None, "2026-11-30")
+    eds = {"std": [ed("2026-01-01", 1), ed("2027-01-01", 2)], "transit": [], "small": [ed("2026-01-01", [1]), ed("2027-01-01", [2]), ed("2027-01-01", [3])], "oresund": []}
+    starts, unread = scl.tariff_years(page, eds, set())
+    assert unread == {"2027-01-01"} and all(f[:4] == "2026" for k in eds for f, _, _ in eds[k]), (unread, eds)
+    eds = {"std": [ed("2026-01-01", 1), ed("2027-01-01", 2)], "transit": [], "small": [ed("2026-01-01", [1]), ed("2027-01-01", [2]), ed("2027-01-01", [2])], "oresund": []}
+    assert scl.tariff_years(page, eds, set())[1] == set()
+    starts, unread = scl.tariff_years(page + " Freight_Tariffs_2028_DE_DK_x_1234567890.pdf", {"std": [ed("2028-01-01", 3)], "transit": [], "small": [ed("2028-01-01", [3])], "oresund": []}, {"2027"})
+    assert unread >= {"2027-01-01"} and "2028-01-01" not in unread and scl.unread_cut("2028-01-01", None, starts, unread)[0] is None, (starts, unread)
+
+
 if __name__ == "__main__":
     test_hu()
     test_fr()
@@ -326,4 +352,5 @@ if __name__ == "__main__":
     test_check_browser_fr()
     test_reuse_expect()
     test_ch_exempt_until()
+    test_scandlines_new_year()
     print("test_next_year: ok")

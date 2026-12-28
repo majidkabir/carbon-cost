@@ -188,6 +188,8 @@ def main(fetched, out):
         path = os.path.join(out, f"si-{start}.json")
         json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)
         print(path, len(secs), "sections", "rail", {t: v["rates"]["R4"] for t, v in rail.items()}, "karavanke", kv)
+    if FAILED:
+        sys.exit("failed: " + "; ".join(FAILED))
 
 
 
@@ -247,12 +249,16 @@ IN_FORCE = {
 }
 
 
-def until(fetched, start):
+def until(fetched, start, cites=None, reads=()):
     """The current table's last day: none while every act it reads is in
     force with no end date (veljaDo, uporabljaDo) and no amendment past
-    those read; else the day before the first change, with a warning."""
+    those read; else the day before the first change, with a warning.
+    cites: each act's citations the table may find in the register (by
+    default IN_FORCE's); reads: the acts whose consolidated text from the
+    table's first day it reads (any other act's stops it)."""
     ends = []
     for sid, citat in IN_FORCE.items():
+        allowed = (cites or {}).get(sid, [citat])
         d = json.load(open(os.path.join(fetched, sid + ".json"), encoding="utf-8"))["data"]
         e = d["evidencniPodatki"]
         got = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", e["citat"]))).strip()
@@ -267,9 +273,10 @@ def until(fetched, start):
         later = [v for v in versions if v > start]
         if later:
             ends.append(((datetime.date.fromisoformat(min(later)) - datetime.timedelta(days=1)).isoformat(), f"{sid}: a consolidated text from {min(later)}"))
-        elif got != "Uradni list RS, št. " + citat and max(versions, default="") != start:
-            # Amended, and no consolidated text from this table's first day that it reads.
+        elif got not in ["Uradni list RS, št. " + c for c in allowed]:
             sys.exit(f"{sid}: amended ({got}), and no date for it: read the amendment")
+        if start in versions and sid not in reads:
+            sys.exit(f"{sid}: a consolidated text from {start} the table doesn't read")
     if not ends:
         return None
     last, why = min(ends)
@@ -391,7 +398,7 @@ def october(fetched, out, april, extra, kv):
         if src["url"] == ACT % "URED9382":
             src["title"] = "Uredba o cestninskih cestah in cestnini (Uradni list RS, št. 46/25, 102/25, 129/26 in 1746/26), NPB 3, Annex: toll sections, their lengths and suburban/interurban type"
     tb["sources"].append({"title": "OpenStreetMap: the Serminska vpadnica's tolled way (way 498569140, toll:hgv=yes from 26 October 2026)", "url": "https://www.openstreetmap.org/way/498569140"})
-    last = until(fetched, start)
+    last = until(fetched, start, reads=("si-zbirka-akt-1550", "si-zbirka-ured9382"))
     if last:
         tb["valid_to"] = last
     path = os.path.join(out, f"si-{start}.json")
@@ -403,6 +410,15 @@ def october(fetched, out, april, extra, kv):
             january(fetched, out, tb)
         except (SystemExit, Exception) as e:  # noqa: BLE001
             print(f"::error title=build_si 2027-01-01::{e!r}; not built")
+            FAILED.append(f"si-2027-01-01: {e}")
+
+
+FAILED = []  # tables not built: main() stops with them once the others are
+# The citations the register may give while the 2027 table is current.
+JANUARY_CITES = {
+    "si-zbirka-ured9295": ["109/24 in 76/25", "109/24, 76/25 in 2572/26"],
+    "si-zbirka-skle11574": ["81/18, 4/20, 105/20, 70/21, 60/22, 155/22, 118/23, 100/24, 46/25 in 76/25"],
+}
 
 
 def npb_from(fetched, zbirka, name):
@@ -425,6 +441,16 @@ def january(fetched, out, october_tb):
             sys.exit(f"{sid} wasn't fetched: the table from {start} not built")
     kv = karavanke(fetched, "si-karavanke-109-24-npb2")
     rail = pribitek(fetched, 10)
+    # The texts must be the 2027 ones: NPB 2 names the amendment of
+    # Uradni list RS 2572/26 (18 December 2026), and neither gives the
+    # October table's amounts.
+    if "2572/26" not in text(os.path.join(fetched, "si-karavanke-109-24-npb2.json")):
+        sys.exit("si-karavanke-109-24-npb2 doesn't name the amendment 2572/26")
+    if kv == {c: v[0] for c, v in october_tb["sections"]["list"][0]["classes"].items()}:
+        sys.exit("si-karavanke-109-24-npb2 gives the October table's Karavanke toll")
+    old = next(p for p in october_tb["sections"]["per_km"] if p["component"] == "rail_surcharge")["rates"]
+    if {f"{c}/{t}": v["rates"][c] for t, v in rail.items() for c in ("R2", "R3", "R4")} == old:
+        sys.exit("si-pribitek-npb10 gives NPB 9's surcharge")
     tb = copy.deepcopy(october_tb)
     tb["valid_from"] = start
     tb.pop("valid_to", None)
@@ -452,7 +478,8 @@ def january(fetched, out, october_tb):
         elif src["url"] == NPB % ("SKLE11574", "SKLE14128"):
             src["title"], src["url"] = ("Sklep o uvedbi pribitka k cestnini na določenih odsekih cestninskih cest, consolidated text NPB 10 (from 1 January 2027)",
                                         "https://pisrs.si/api/rezultat/neuradno-precisceno-besedilo/686081576/details")
-    last = until(fetched, start)
+    # The register may still cite the acts without their 2027 amendments.
+    last = until(fetched, start, cites=JANUARY_CITES, reads=("si-zbirka-ured9295", "si-zbirka-skle11574"))
     if last:
         tb["valid_to"] = last
     path = os.path.join(out, f"si-{start}.json")

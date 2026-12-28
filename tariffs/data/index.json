@@ -1193,6 +1193,17 @@
    "coverage": "complete"
   },
   {
+   "id": "carbon-cost/scandlines/2027-01-01",
+   "scheme": "scandlines",
+   "country": "DK",
+   "file": "dk/scandlines-2027-01-01.orct.json",
+   "name": "Scandlines' ferries Puttgarden–Rødby and Rostock–Gedser and Øresundslinjen's Helsingør–Helsingborg, trucks",
+   "valid_from": "2027-01-01",
+   "valid_to": "2027-12-31",
+   "sha256": "fe3347ee520d96ff1c4b70f37e41f6692246940d492ad08732fdcca97bf1cff6",
+   "coverage": "complete"
+  },
+  {
    "id": "carbon-cost/ee/2024-01-01",
    "scheme": "ee",
    "country": "EE",

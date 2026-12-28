@@ -4189,6 +4189,7 @@ func TestScandlines(t *testing.T) {
 	both := append(append(append([][2]float64{}, pr...), [2]float64{12.0, 55.3}, [2]float64{12.5, 55.9}), hh...)
 	length := func(m float64) rates.Truck { tr := truck40; tr.LengthM = m; return tr }
 	nov, jun := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), time.Date(2026, 6, 15, 0, 0, 0, 0, time.UTC)
+	jan27 := time.Date(2027, 1, 20, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name  string
 		path  [][2]float64
@@ -4205,6 +4206,12 @@ func TestScandlines(t *testing.T) {
 		{"Rostock-Gedser, 16.5 m", rg, truck40, nov, 236.20 + 17*(4.59+1.66)},
 		{"Helsingør-Helsingborg, 16.5 m", hh, truck40, nov, 169.30 + 17*(1.18+0.45)},
 		{"Puttgarden-Rødby and Helsingør-Helsingborg: transit", both, truck40, nov, 403.70 + 17*(1.64+0.88+1.18+0.45)},
+		// January 2027: the 2027 tariffs (Freight_Tariffs_2027_...) and
+		// Øresundslinjen's 2027 tariff, with January 2027's surcharges.
+		{"Puttgarden-Rødby, 16.5 m, January 2027", pr, truck40, jan27, 270.60 + 17*(1.24+0.88)},
+		{"Rostock-Gedser, 16.5 m, January 2027", rg, truck40, jan27, 240.90 + 17*(3.44+1.66)},
+		{"Helsingør-Helsingborg, 16.5 m, January 2027", hh, truck40, jan27, 172.60 + 17*(1.96+0.45)},
+		{"transit, 16.5 m, January 2027", both, truck40, jan27, 411.80 + 17*(1.24+0.88+1.96+0.45)},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 200, CountryKm: map[string]float64{"DK": 200}, Path: tc.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck}, tc.date)

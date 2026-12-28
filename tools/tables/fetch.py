@@ -40,7 +40,9 @@ direction, which a station's charged direction refers to.
 Scandlines' freight pages (freight.scandlines.com) link their PDFs, whose
 names carry a hash that changes with each new edition: the tariffs page's
 freight tariffs are saved as <id>-<the file's name, less the hash>.pdf
-(e.g. scl-tariffs-scandlines-freight-tariff-2026-germany-denmark-10m-2026-01-01-until-recall.pdf),
+(e.g. scl-tariffs-scandlines-freight-tariff-2026-germany-denmark-10m-2026-01-01-until-recall.pdf,
+scl-tariffs-freight-tariffs-2027-de-dk-lorry-10m-26m.pdf; files named alike
+but for the hash keep it, e.g. scl-tariffs-freight-tariffs-2027-small-units-up-to-9m-<hash>.pdf),
 the surcharges page's monthly notices (English) as <id>-<yyyy>-<mm>.pdf.
 
 POLSCA Baltic Ferries' documents pages on unityline.eu link their PDFs
@@ -226,7 +228,7 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 
 def scandlines(out, manifest, sid, page_url, page):
     text = html.unescape(page.decode("utf-8", "replace"))
-    seen = {}
+    seen, tariffs = {}, {}
     for u in re.findall(r"""href=["']([^"']+\.pdf)(?:\?[^"']*)?["']""", text):
         u = urllib.parse.urljoin(page_url, u)
         name = os.path.basename(urllib.parse.urlparse(u).path)
@@ -234,9 +236,15 @@ def scandlines(out, manifest, sid, page_url, page):
         if m and m.group(2) in MONTHS:
             seen.setdefault(f"{sid}-{m.group(3)}-{MONTHS.index(m.group(2)) + 1:02d}.pdf", u)
             continue
-        m = re.match(r"((?:Scandlines|Oresundslinjen)_Freight_Tariff_.+?)_[0-9a-f]{8,}\.pdf$", name)
+        # 2027's are named Freight_Tariffs_<year>_..., and two of them alike
+        # but for the hash (small units, Germany–Denmark and to Sweden):
+        # those keep their hash.
+        m = re.match(r"((?:Scandlines|Oresundslinjen)_Freight_Tariff_.+?|Freight_Tariffs_\d{4}_.+?)_([0-9a-f]{8,})\.pdf$", name)
         if m:
-            seen.setdefault(f"{sid}-" + m.group(1).lower().replace("_", "-") + ".pdf", u)
+            tariffs.setdefault(f"{sid}-" + m.group(1).lower().replace("_", "-"), {}).setdefault(m.group(2), u)
+    for base, by_hash in tariffs.items():
+        for h, u in by_hash.items():
+            seen.setdefault(base + (f"-{h}" if len(by_hash) > 1 else "") + ".pdf", u)
     for name, u in sorted(seen.items()):
         status, body = get(u)
         save(out, manifest, name, u, status, body)

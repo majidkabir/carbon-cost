@@ -1282,8 +1282,10 @@ func TestAtlandesEuro(t *testing.T) {
 }
 
 // Latvia's 3001-3500 kg trucks pay transitional provision 5's rates until
-// 31 December 2026 (EURO VI 5 EUR a day, EURO V 6, EURO IV 7; zero-emission
-// nothing) and Annex 2's from 1 January 2027 (7, 9 and 10; nothing).
+// 30 June 2027 (EURO VI 5 EUR a day, EURO V 6, EURO IV 7; zero-emission
+// nothing) and Annex 2's from 1 July 2027 (7, 9 and 10; nothing): the
+// amendment of 18 December 2026 (Latvijas Vēstnesis 247, 2026) moved the
+// day from 1 January 2027.
 func TestLatvia3500(t *testing.T) {
 	for _, tc := range []struct {
 		date time.Time
@@ -1292,12 +1294,14 @@ func TestLatvia3500(t *testing.T) {
 	}{
 		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 6, 5},
 		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 5, 6},
-		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 6, 7},
-		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 5, 9},
-		{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), 6, 5},
-		{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 6, 7},
-		{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), 4, 7},
-		{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 4, 10},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 5, 6},
+		{time.Date(2027, 7, 4, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2027, 7, 4, 0, 0, 0, 0, time.UTC), 5, 9},
+		{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), 4, 7},
+		{time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC), 4, 10},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: tc.euro, CO2Class: 1}}, tc.date)
@@ -1315,7 +1319,7 @@ func TestLatvia3500(t *testing.T) {
 		}
 	}
 	// Zero-emission (CO2 class 5) 3001-3500 kg pays nothing in either table.
-	for _, d := range []time.Time{time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)} {
+	for _, d := range []time.Time{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC)} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: 6, CO2Class: 5}}, d)
 		if err != nil {

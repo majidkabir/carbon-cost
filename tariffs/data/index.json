@@ -2596,19 +2596,19 @@
    "file": "lv/lv-2026-03-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
    "valid_from": "2026-03-01",
-   "valid_to": "2026-12-31",
-   "sha256": "4c0a7f974883e347c8a8522e527944b4aa1b488977847846ac6f3fb840f3c98f",
+   "valid_to": "2027-06-30",
+   "sha256": "54279da318c17e41de88335c3ad262c314b8b63fb0dc2f55c4595d75a84e6781",
    "coverage": "partial"
   },
   {
-   "id": "carbon-cost/lv/2027-01-01",
+   "id": "carbon-cost/lv/2027-07-01",
    "scheme": "lv",
    "country": "LV",
-   "file": "lv/lv-2027-01-01.orct.json",
+   "file": "lv/lv-2027-07-01.orct.json",
    "name": "Latvian road user charge (autoceļu lietošanas nodeva)",
-   "valid_from": "2027-01-01",
+   "valid_from": "2027-07-01",
    "valid_to": null,
-   "sha256": "a23130b070ddb71bf11ec6cfcda9f13f0704bc806dfaf914a76fb54d809e14d1",
+   "sha256": "ed6cfab85e2d4c9da4e80360a1b26bb702458737c6985295cc18057099304c37",
    "coverage": "partial"
   },
   {

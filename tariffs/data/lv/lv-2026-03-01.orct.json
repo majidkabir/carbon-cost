@@ -13,11 +13,11 @@
    "url": "https://github.com/majidkabir/carbon-cost"
   },
   "valid_from": "2026-03-01",
-  "valid_to": "2026-12-31",
+  "valid_to": "2027-06-30",
   "currency": "EUR",
   "timezone": "Europe/Riga",
   "license": "MIT",
-  "method": "Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of 22 January 2026 (in force 1 March 2026): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (2 and 3, or 4 and more, over 12 t) and EURO class; zero-emission vehicles pay nothing. The table keeps the 1-day rate. A fee, without VAT. Transitional provision 5 holds the annex's new rates for 3001-3500 kg back to 1 January 2027: until then that mass pays the provision's own rates, which this table uses.",
+  "method": "Autoceļu lietošanas nodevas likums, Annex 2 as worded by the amendments of 22 January 2026 (in force 1 March 2026): a time-based charge in euro for 1 day, 7 days, 30 days or a year, by maximum mass (3001-3500 kg, 3501-12000 kg, 12001 kg and over), axles (2 and 3, or 4 and more, over 12 t) and EURO class; zero-emission vehicles pay nothing. The table keeps the 1-day rate. A fee, without VAT. Transitional provision 5 holds the annex's new rates for 3001-3500 kg back to 1 July 2027: until then that mass pays the provision's own rates, which this table uses.",
   "derived_from": {
    "url": "https://github.com/majidkabir/carbon-cost",
    "path": "lv-2026-03-01.json"

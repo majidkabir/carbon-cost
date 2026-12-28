@@ -31,7 +31,11 @@ cestah in cestnini, NPB 2 (46/25, 102/25 and 129/26); the external-cost
 charge per km from the Sklep 130/26 (in force 1 April 2026); the rail
 surcharge from its NPB 9; the Karavanke toll from its Uredba (109/24 and
 76/25). The sections' ends and display names are in
-transcribed/si-places.json.
+transcribed/si-places.json. From 1 January 2027 (january()): that table
+with the Karavanke toll of its uredba's NPB 2 and the rail surcharge of
+its sklep's NPB 10, which PISRS gives as applying from that day (a
+consolidated text applying after a table's first day ends the table,
+even before the register's citation names the amendment).
 
 Usage: python3 build_si.py fetched/ out-dir"""
 import copy, datetime, html, json, os, re, subprocess, sys
@@ -255,13 +259,17 @@ def until(fetched, start):
         for k in ("veljaDo", "uporabljaDo"):
             if e.get(k):
                 ends.append((e[k], f"{sid}: {k} {e[k]}"))
-        if got != "Uradni list RS, št. " + citat:
-            # A later amendment: its consolidated text's first day, as PISRS gives it.
-            later = [v["datumZacetkaUporabe"] for v in (d.get("besedilo") or {}).get("npbVerzije") or [] if (v.get("datumZacetkaUporabe") or "") > start]
-            if not later:
-                sys.exit(f"{sid}: amended ({got}), and no date for it: read the amendment")
-            last = (datetime.date.fromisoformat(max(later)) - datetime.timedelta(days=1)).isoformat()
-            ends.append((last, f"{sid}: {got}"))
+        versions = [v.get("datumZacetkaUporabe") or "" for v in (d.get("besedilo") or {}).get("npbVerzije") or []]
+        # A consolidated text applying after the table's first day: an
+        # amendment, even before the register's citation names it (the
+        # Karavanke uredba's NPB 2 and the surcharge's NPB 10, from 1
+        # January 2027, came out while it still read "109/24 in 76/25").
+        later = [v for v in versions if v > start]
+        if later:
+            ends.append(((datetime.date.fromisoformat(min(later)) - datetime.timedelta(days=1)).isoformat(), f"{sid}: a consolidated text from {min(later)}"))
+        elif got != "Uradni list RS, št. " + citat and max(versions, default="") != start:
+            # Amended, and no consolidated text from this table's first day that it reads.
+            sys.exit(f"{sid}: amended ({got}), and no date for it: read the amendment")
     if not ends:
         return None
     last, why = min(ends)
@@ -389,6 +397,67 @@ def october(fetched, out, april, extra, kv):
     path = os.path.join(out, f"si-{start}.json")
     json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)
     print(path, n, "sections")
+    if last == "2026-12-31":
+        # The next table, from 1 January 2027; the earlier tables are built whatever it does.
+        try:
+            january(fetched, out, tb)
+        except (SystemExit, Exception) as e:  # noqa: BLE001
+            print(f"::error title=build_si 2027-01-01::{e!r}; not built")
+
+
+def npb_from(fetched, zbirka, name):
+    """The day PISRS gives a consolidated text (by its name) of an act as applying from."""
+    v = [x for x in json.load(open(os.path.join(fetched, zbirka + ".json"), encoding="utf-8"))["data"]["besedilo"]["npbVerzije"] if x["naziv"] == name]
+    return v[0].get("datumZacetkaUporabe") if len(v) == 1 else None
+
+
+def january(fetched, out, october_tb):
+    """From 1 January 2027: the October table with the Karavanke toll of
+    its uredba's NPB 2 and the rail surcharge of its sklep's NPB 10, both
+    applying from that day (PISRS)."""
+    start = "2027-01-01"
+    for zb, name in (("si-zbirka-ured9295", "NPB 2"), ("si-zbirka-skle11574", "NPB 10")):
+        d = npb_from(fetched, zb, name)
+        if d != start:
+            sys.exit(f"{zb}: {name} applies from {d}, not {start}")
+    for sid in ("si-karavanke-109-24-npb2", "si-pribitek-npb10"):
+        if not os.path.exists(os.path.join(fetched, sid + ".json")):
+            sys.exit(f"{sid} wasn't fetched: the table from {start} not built")
+    kv = karavanke(fetched, "si-karavanke-109-24-npb2")
+    rail = pribitek(fetched, 10)
+    tb = copy.deepcopy(october_tb)
+    tb["valid_from"] = start
+    tb.pop("valid_to", None)
+    secs = tb["sections"]["list"]
+    assert secs[0]["id"] == "karavanke", secs[0]["id"]
+    secs[0]["classes"] = {c: [v] * 9 for c, v in kv.items()}
+    for s in secs[1:]:
+        s.pop("tier", None)
+        for tier, v in rail.items():
+            if key(s["name"]) in v["sections"]:
+                s["tier"] = tier
+    for t, v in rail.items():
+        n = sum(1 for s in secs if s.get("tier") == t)
+        if n != len(v["sections"]):
+            sys.exit(f"{start}: rail tier {t}: {n} sections priced, the Sklep's NPB 10 lists {len(v['sections'])}")
+    rail_pk = next(p for p in tb["sections"]["per_km"] if p["component"] == "rail_surcharge")
+    rail_pk["law"] = rail_pk["law"].replace("(NPB 9)", "(NPB 10, from 1 January 2027)")
+    rail_pk["rates"] = {f"{c}/{t}": v["rates"][c] for t, v in rail.items() for c in ("R2", "R3", "R4")}
+    ktitle = "Uredba o cestnini za uporabo cestnega predora Karavanke, consolidated text NPB 2 (from 1 January 2027), art. 3"
+    tb["tolled_roads"] = re.sub(r"The Karavanke tunnel's Slovenian toll is .*$",
+                                f"The Karavanke tunnel's Slovenian toll is a fixed amount per passage ({ktitle}: R2 {kv['R2']:.2f}, R3 {kv['R3']:.2f}, R4 {kv['R4']:.2f} EUR excluding VAT).", tb["tolled_roads"])
+    for src in tb["sources"]:
+        if src["url"] == ACT % "URED9295":
+            src["title"], src["url"] = ktitle, "https://pisrs.si/api/rezultat/neuradno-precisceno-besedilo/686768730/details"
+        elif src["url"] == NPB % ("SKLE11574", "SKLE14128"):
+            src["title"], src["url"] = ("Sklep o uvedbi pribitka k cestnini na določenih odsekih cestninskih cest, consolidated text NPB 10 (from 1 January 2027)",
+                                        "https://pisrs.si/api/rezultat/neuradno-precisceno-besedilo/686081576/details")
+    last = until(fetched, start)
+    if last:
+        tb["valid_to"] = last
+    path = os.path.join(out, f"si-{start}.json")
+    json.dump(tb, open(path, "w"), ensure_ascii=False, indent=1)
+    print(path, len(secs), "sections", "rail", {t: v["rates"]["R4"] for t, v in rail.items()}, "karavanke", kv)
 
 
 if __name__ == "__main__":

@@ -591,6 +591,18 @@
    "what": "PISRS: Uredba o cestnini za uporabo cestnega predora Karavanke (Uradni list RS, št. 109/24 ...), NPB 1 (JSON)"
   },
   {
+   "id": "si-karavanke-109-24-npb2",
+   "table": "si-2027-01-01",
+   "url": "https://pisrs.si/api/rezultat/neuradno-precisceno-besedilo/686768730/details",
+   "what": "PISRS: Uredba o cestnini za uporabo cestnega predora Karavanke (Uradni list RS, št. 109/24 ...), NPB 2, applying from 1 January 2027 (JSON)"
+  },
+  {
+   "id": "si-pribitek-npb10",
+   "table": "si-2027-01-01",
+   "url": "https://pisrs.si/api/rezultat/neuradno-precisceno-besedilo/686081576/details",
+   "what": "PISRS: Sklep o uvedbi pribitka k cestnini na določenih odsekih cestninskih cest, NPB 10, applying from 1 January 2027 (JSON)"
+  },
+  {
    "id": "si-zbirka-tari209",
    "table": "si-2024-01-01",
    "url": "https://pisrs.si/api/rezultat/zbirka/id/TARI209",

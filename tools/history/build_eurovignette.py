@@ -274,7 +274,8 @@ def denmark_2027(fetched, out):
     t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
     txt = t if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25 else None
     if txt is None:
-        sys.exit("dk-l40-2026: no five tables of four columns")
+        i = t.find("Afgiftssatser")
+        sys.exit("dk-l40-2026: no five tables of four columns; the text after 'Afgiftssatser': " + repr(t[i:i + 1500] if i >= 0 else t[:1500]))
     if ("Folketinget har vedtaget og Vi ved Vort samtykke stadfæstet" not in txt or "3.501-11.999 kg" not in txt
             or "4.250 kg er ikke omfattet" not in txt or "§ 1, nr. 1-3, 5 og 6, træder i kraft den 5. januar 2027" not in txt):
         sys.exit("dk-l40-2026: not lov nr. 1512's § 1 and § 3")

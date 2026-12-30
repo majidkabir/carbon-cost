@@ -5244,7 +5244,7 @@ func TestDenmarkSegments(t *testing.T) {
 }
 
 // From 5 January 2027 trucks of 3.501-11.999 kg pay the vejafgift
-// (lovforslag L 40): 100 km of a 7.5 t truck of CO2 class 1 is 78 kr.,
+// (lov nr. 1512, L 40): 100 km of a 7.5 t truck of CO2 class 1 is 78 kr.,
 // of class 4 41 kr.; a zero-emission one of 4.250 kg pays nothing (and
 // nothing is missing), one of 4.251 kg 13 kr.; the day before, a 7.5 t
 // truck pays none.

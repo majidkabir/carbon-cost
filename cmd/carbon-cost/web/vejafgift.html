@@ -53,7 +53,7 @@
 <main id="main">
 <select id="lang" aria-label="Sprog"><option value="da">Dansk</option><option value="en">English</option></select>
 <h1 data-t="h1">Vejafgift pr. levering for lastbiler fra 3,5 ton</h1>
-<p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/ft/202612L00040" rel="noopener" data-t="bill">lovforslag L 40</a>, <span data-t="reading">3. behandling 18. december 2026</span>). <span data-t="sub2">Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.</span></p>
+<p class="sub"><span data-t="sub1">Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet</span> (<a href="https://www.retsinformation.dk/eli/lta/2026/1512" rel="noopener" data-t="bill">lov nr. 1512 af 29. december 2026</a>, <span data-t="reading">L 40, vedtaget 18. december 2026</span>). <span data-t="sub2">Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.</span></p>
 
 <div class="panel">
   <h2 data-t="truck">Lastbilen</h2>
@@ -106,7 +106,7 @@
   <div class="notes" id="notes"></div>
 </div>
 
-<footer><span data-t="foot">Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</footer>
+<footer><span data-t="foot">Satserne er lovens (lov nr. 1512, § 1, nr. 3-6). Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).</span> <span data-t="oss">Åben kildekode (MIT):</span> <a href="https://github.com/majidkabir/carbon-cost">carbon-cost</a>.</footer>
 </main>
 </div>
 <!--topscript-->
@@ -121,7 +121,7 @@ const STR = {
     title: "Vejafgift pr. levering for lastbiler fra 3,5 ton", lang: "Sprog", skip: "Spring til indhold",
     h1: "Vejafgift pr. levering for lastbiler fra 3,5 ton",
     sub1: "Fra 5. januar 2027 skal lastbiler på 3,5-12 ton, der kører gods, betale kilometerbaseret og CO2-differentieret vejafgift på det afgiftsbelagte vejnet",
-    bill: "lovforslag L 40", reading: "3. behandling 18. december 2026",
+    bill: "lov nr. 1512 af 29. december 2026", reading: "L 40, vedtaget 18. december 2026",
     sub2: "Skriv adresserne eller klik dem ind på kortet, og se hvad runden koster, pr. levering og pr. år.",
     truck: "Lastbilen", mass: "Tilladt totalvægt, kg", co2: "CO2-emissionsklasse", co2_1: "1 (de fleste diesellastbiler)", co2_4: "4 (lavemission)", co2_5: "5 (nulemission, fx el)",
     date: "Dato for kørslen", perYearL: "Runder om året", round: "Runden",
@@ -130,7 +130,7 @@ const STR = {
     weights: "Vægt: hver levering betaler sin andel af rundens afgift efter tonkilometer (vægt × km fra depotet), som EN ISO 14083. Angiv vægt for alle leveringer, eller for ingen: så vejer de lige meget.",
     calc: "Beregn", result: "Resultat", kTotal: "Vejafgift for runden", kDrop: "Pr. levering (gennemsnit)", kYear: "Pr. år",
     delivery: "Levering", kmDepot: "Km fra depot", share: "Andel", vej: "Vejafgift",
-    foot: "Satserne er lovforslagets (L 40 § 1, nr. 3-6) indtil loven er vedtaget. Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).",
+    foot: "Satserne er lovens (lov nr. 1512, § 1, nr. 3-6). Afgiften beregnes som i vejafgiftslovens § 4: hele den listede længde af hvert afgiftsbelagt vejsegment (bilag 1), ruten kører ind på (det samme segment igen inden for 24 timer uden andre imellem tæller én gang), og miljøzonetillæg på de segmenter, bilaget placerer i miljøzoner. Ruter: OpenStreetMap (© OpenStreetMap-bidragydere).",
     addr: "Tilføj et stop efter adresse (første er depotet)", addrPh: "fx Vestergade 1, København", noAddr: "Ingen adresse fundet.", addrFail: "Adressesøgningen svarer ikke; klik stoppet på kortet.",
     legRoute: "Ruten", legToll: "Afgiftsbelagt segment (hele længden betales)", legZone: "Segment i miljøzone (+50 %)",
     segTip: "Segment{id}: {km} km{z}{n}", segZone: ", miljøzone", segTimes: ", talt {n} gange",
@@ -150,7 +150,7 @@ const STR = {
     title: "Danish road toll per delivery for trucks from 3.5 t", lang: "Language", skip: "Skip to content",
     h1: "Danish road toll (vejafgift) per delivery for trucks from 3.5 t",
     sub1: "From 5 January 2027, goods trucks of 3.5-12 t pay Denmark's km-based, CO2-differentiated road toll on the tolled road network",
-    bill: "bill L 40", reading: "third reading 18 December 2026",
+    bill: "Act no. 1512 of 29 December 2026", reading: "L 40, adopted 18 December 2026",
     sub2: "Type the addresses or click them on the map to see what the round costs, per delivery and per year.",
     truck: "The truck", mass: "Permissible maximum mass, kg", co2: "CO2 emission class", co2_1: "1 (most diesel trucks)", co2_4: "4 (low-emission)", co2_5: "5 (zero-emission, e.g. electric)",
     date: "Date driven", perYearL: "Rounds per year", round: "The round",
@@ -159,7 +159,7 @@ const STR = {
     weights: "Weight: each delivery pays its share of the round's toll by tonne-km (weight × km from the depot), as EN ISO 14083 does. Give a weight for every delivery, or for none: then they weigh the same.",
     calc: "Calculate", result: "Result", kTotal: "Road toll for the round", kDrop: "Per delivery (average)", kYear: "Per year",
     delivery: "Delivery", kmDepot: "Km from depot", share: "Share", vej: "Road toll",
-    foot: "The rates are the bill's (L 40 § 1, nos. 3-6) until the law is adopted. The toll is worked out as § 4 of the Danish road toll act says: the whole listed length of each tolled road segment (annex 1) the route enters (the same segment again within 24 hours with no other in between counts once), and the environmental-zone surcharge on the segments the annex puts in zones. Routes: OpenStreetMap (© OpenStreetMap contributors).",
+    foot: "The rates are those of Act no. 1512 (§ 1, nos. 3-6). The toll is worked out as § 4 of the Danish road toll act says: the whole listed length of each tolled road segment (annex 1) the route enters (the same segment again within 24 hours with no other in between counts once), and the environmental-zone surcharge on the segments the annex puts in zones. Routes: OpenStreetMap (© OpenStreetMap contributors).",
     addr: "Add a stop by address (the first is the depot)", addrPh: "e.g. Vestergade 1, København", noAddr: "No address found.", addrFail: "The address search isn't answering; click the stop on the map.",
     legRoute: "The route", legToll: "Tolled segment (its whole length is paid)", legZone: "Segment in an environmental zone (+50%)",
     segTip: "Segment{id}: {km} km{z}{n}", segZone: ", environmental zone", segTimes: ", counted {n} times",

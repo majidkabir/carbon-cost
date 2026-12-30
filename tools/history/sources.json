@@ -1539,9 +1539,9 @@
   {
    "id": "dk-l40-2026",
    "table": "dk-2027-01-05",
-   "url": "https://www.retsinformation.dk/eli/lta/2026/1512/pdf",
-   "what": "Lov nr. 1512 af 29. december 2026 (L 40, 2026-27): vejafgift for goods vehicles of 3.501 kg and over from 5 January 2027",
-   "expect": ["%PDF"]
+   "url": "https://www.retsinformation.dk/eli/lta/2026/1512/xml",
+   "what": "Lov nr. 1512 af 29. december 2026 (L 40, 2026-27): vejafgift for goods vehicles of 3.501 kg and over from 5 January 2027 (Retsinformation's XML of the law: the PDF's two columns interleave its tables)",
+   "expect": ["stadfæstet følgende lov"]
   },
   {
    "id": "nl-stcrt-2026-3872",

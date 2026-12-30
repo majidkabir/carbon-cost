@@ -363,14 +363,16 @@ func TestCongestionDays(t *testing.T) {
 }
 
 // Slovenia: the Serminska vpadnica (G2-114) to the port of Koper is a
-// toll section from 26 October 2026 (Uredba 1746/26, cenik 1771/26).
+// toll section from 26 October 2026 (Uredba 1746/26, cenik 1771/26); the
+// table from 1 January 2027 (Karavanke 2572/26, rail surcharge 2568/26)
+// keeps it.
 func TestSloveniaSerminska(t *testing.T) {
-	for day, want := range map[string]string{"2026-10-25": "2026-04-01", "2026-10-26": "2026-10-26", "2027-06-01": "2026-10-26"} {
+	for day, want := range map[string]string{"2026-10-25": "2026-04-01", "2026-10-26": "2026-10-26", "2026-12-31": "2026-10-26", "2027-06-01": "2027-01-01"} {
 		if got := found(t, "SI", day); got != want {
 			t.Errorf("SI on %s: the table from %s, want %s", day, got, want)
 		}
 	}
-	for day, want := range map[string]bool{"2026-10-25": false, "2026-11-01": true} {
+	for day, want := range map[string]bool{"2026-10-25": false, "2026-11-01": true, "2027-01-04": true} {
 		ds, _ := all(t).Find("SI", on(day))
 		has := false
 		for _, o := range ds.Objects() {

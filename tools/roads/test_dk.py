@@ -150,6 +150,21 @@ ID              Kommune­   Vejtype      Miljøzone   Længde       Start_N    S
             ["860_90_24908", "Statsvej", "", 2980, 57.36833, 10.02401, 57.39464, 10.02729]]
     if got != want:
         bad.append(f"dk_network: {got}")
+    # The law's XML (lov nr. 1512): a row a segment; an ID cell with a
+    # spreadsheet's residue after the ID (as two of Odense's have) is still
+    # its segment, and a header row isn't one.
+    def tr(*cells):
+        return "<Tr>" + "".join(f"<Td><Exitus><Linea><Char>{c}</Char></Linea></Exitus></Td>" for c in cells) + "</Tr>"
+    xml = ('<?xml version="1.0"?><Dokument><Char>Vejsegmenter af vejnettet og disses længde i meter</Char><Table>'
+           + tr("ID", "Kommunenavn", "Vejtype", "Miljøzone", "Længde", "Start_N", "Start_E", "Slut_N", "Slut_E")
+           + tr("101_1010004_00001", "Københavns", "Kommunevej", "København", "162", "55.67191", "12.55771", "55.67126", "12.56")
+           + tr("461_4616814_12298+A12401:I12498", "Odense", "Kommunevej", "Odense", "137", "55.39882", "10.36303", "55.39921", "10.36105")
+           + "</Table></Dokument>")
+    got = dk_network.parse_xml(xml)
+    want = [["101_1010004_00001", "Kommunevej", "København", 162, 55.67191, 12.55771, 55.67126, 12.56],
+            ["461_4616814_12298", "Kommunevej", "Odense", 137, 55.39882, 10.36303, 55.39921, 10.36105]]
+    if got != want:
+        bad.append(f"dk_network xml: {got}")
     # The road authority's lines (dk_official.py): a segment matched by its
     # road code, ends and length takes its line, with OpenStreetMap's ways
     # beside it; a line of another length or road isn't taken.

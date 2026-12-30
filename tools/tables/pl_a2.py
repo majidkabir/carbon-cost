@@ -8,8 +8,14 @@ stations to each other, standard (manual) prices.
 
 Categories: 2, two axles (at least one with twin wheels) or two axles with
 trailers; 3, three axles or two axles (twin wheels) with trailers; 4, more
-than three axles or three axles with trailers. The table counts the motor
-vehicle's axles (motor_axles); a semi-trailer counts as a trailer.
+than three axles or three axles with trailers. The plazas count the axles of
+the vehicle with its trailer, as the operators' payment partner Autopay
+says (category 4: "vehicles or combinations with more than 3 axles ... a
+typical tractor unit with semi-trailer"): 2 axles category 2, 3 axles
+category 3, 4 or more category 4.
+
+The price lists include 23% VAT (the plaza's ticket is the VAT invoice);
+the prices here exclude it: each is divided by 1.23.
 
 The stations are placed at the motorway junctions of their names on the
 A2 and at their toll booths in OpenStreetMap (pl-concessions-osm.json);
@@ -32,18 +38,22 @@ PDF = "https://www.autostrada-a2.pl/wp-content/uploads/{y}/{m}/AW-tabele-oplat-{
 # The announcement of the price list of 11 March 2025 (the page then gave no date).
 NEWS = "https://www.autostrada-a2.pl/en/news/change-of-toll-rates-for-a2-motorway-in-nowy-tomysl-konin-section/"
 MONTHS = {m: f"{i + 1:02d}" for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"])}
+# The Polish announcements' months (genitive): "Od 9 marca 2023 roku".
+MIESIACE = {m: f"{i + 1:02d}" for i, m in enumerate(["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"])}
 STATIONS = ["Konin Modła", "Sługocin", "Słupca", "Września", "Poznań Wschód", "Poznań Krzesiny", "Poznań Luboń", "Poznań Komorniki",
             "Poznań Zachód", "Buk", "Nowy Tomyśl", "Trzciel", "Jordanowo", "Torzym", "Rzepin", "Świecko"]
 # OpenStreetMap's names where they differ: the junction names without the town, the plazas' booths.
 OSM = {"Konin Modła": ["Modła"], "Świecko": ["PPO Świecko", "Świecko"]}
 BOX = (52.1, 14.5, 52.55, 18.4)  # south, west, north, east
-GROUPS = [  # (group, category, bounds on the motor vehicle's axles and the trailer)
+GROUPS = [  # (group, category, bounds on the axles of the vehicle with its trailer)
     ("4", "4", {"min_axles": 4}),
-    ("4 (3 axles with trailer)", "4", {"min_axles": 3, "max_axles": 3, "trailer": True}),
-    ("3", "3", {"min_axles": 3, "max_axles": 3, "trailer": False}),
-    ("3 (2 axles with trailer)", "3", {"max_axles": 2, "trailer": True}),
-    ("2", "2", {"max_axles": 2, "trailer": False}),
+    ("3", "3", {"min_axles": 3, "max_axles": 3}),
+    ("2", "2", {"max_axles": 2}),
 ]
+VAT = 1.23  # Poland's standard rate, in the price lists' prices
+TOTAL_AXLES = ("The plazas count the axles of the vehicle with its trailer (Autopay, the operators' payment partner: category 4 is "
+               "\"vehicles or combinations with more than 3 axles\", a typical tractor unit with semi-trailer): 2 axles category 2, "
+               "3 axles category 3, 4 or more category 4.")
 
 
 def matrix(path):
@@ -82,21 +92,24 @@ def main(fetched, out):
         # 11 March 2025, toll rates will change", "effective on 11 March 2026".
         desc = re.search(r'<meta name="description" content="([^"]*)"', raw)
         body = desc.group(1) if desc else re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S))
-        m = re.search(r"(?:[Aa]s of|[Ee]ffective(?: on)?) (\d{1,2}) (" + "|".join(MONTHS) + r") (\d{4})", re.sub(r"\s+", " ", html.unescape(body)))
+        flat = re.sub(r"\s+", " ", html.unescape(body))
+        m = re.search(r"(?:[Aa]s of|[Ee]ffective(?: on)?) (\d{1,2}) (" + "|".join(MONTHS) + r") (\d{4})", flat) or \
+            re.search(r"\b[Oo]d (\d{1,2}) (" + "|".join(MIESIACE) + r") (\d{4}) (?:roku|r\.) zmianie ulegają stawki", flat)
         if m:
-            head = (f"{int(m.group(1)):02d}", MONTHS[m.group(2)], m.group(3))
+            head = (f"{int(m.group(1)):02d}", {**MONTHS, **MIESIACE}[m.group(2)], m.group(3))
             link = re.search(r'<link rel="canonical" href="([^"]+)"', raw)
             title = re.search(r"<h1[^>]*>(.*?)</h1>", raw, re.S)
             title = html.unescape(re.sub(r"<[^>]+>|\s+", " ", title.group(1))).strip() if title else "announcement"
-            news = {"title": f"Autostrada Wielkopolska: {title} (from {m.group(1)} {m.group(2)} {m.group(3)})",
+            news = {"title": f"Autostrada Wielkopolska: {title} (from {int(m.group(1))} {list(MONTHS)[int(head[1]) - 1]} {m.group(3)})",
                     "url": link.group(1) if link else NEWS}
             # The rate it gives for each 50 km section between Nowy Tomyśl
             # and Konin, by category: "PLN 118 – class 4", "PLN 146 – Cat. 4".
             text_news = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S))))
             for amount, cat in re.findall(r"PLN (\d+) [–-] (?:[Cc]lass|Cat\.|[Cc]ategory) ([2-4])\b", text_news):
                 announced.setdefault(cat, set()).add(float(amount))
-    cats = re.search(r"Pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze oraz pojazdy samochodowe o dwóch osiach z przyczepami .{0,60}?"
-                     r"Pojazdy samochodowe o trzech osiach oraz pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze z przyczepami .{0,60}?"
+    # (Until 2024 the page gave each category's price per km between them.)
+    cats = re.search(r"Pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze oraz pojazdy samochodowe o dwóch osiach z przyczepami .{0,120}?"
+                     r"Pojazdy samochodowe o trzech osiach oraz pojazdy samochodowe o dwóch osiach, z których co najmniej jedna wyposażona jest w koła bliźniacze z przyczepami .{0,120}?"
                      r"Pojazdy samochodowe o więcej niż trzech osiach oraz pojazdy samochodowe o trzech osiach z przyczepami", text)
     if not (head and cats):
         sys.exit("A2 Świecko-Konin: the price list's date or categories not read")
@@ -108,7 +121,10 @@ def main(fetched, out):
     except (OSError, ValueError):
         got = {}
     pdf = lambda n: got.get(f"pl-a2-cat{n}") or PDF.format(y=head[2], m=head[1], n=n)
-    named = all(pdf(n).endswith(f"AW-tabele-oplat-{head[1]}.{head[2]}_0{n}.pdf") for n in ("2", "3", "4"))
+    # Named for the list: AW-tabele-oplat-<month>.<year>_0<n>.pdf, or until
+    # 2023 <year>-AW-tabele-oplat_0<n>.pdf uploaded in the list's month.
+    named = all(pdf(n).endswith(f"AW-tabele-oplat-{head[1]}.{head[2]}_0{n}.pdf")
+                or pdf(n).endswith(f"/uploads/{head[2]}/{head[1]}/{head[2]}-AW-tabele-oplat_0{n}.pdf") for n in ("2", "3", "4"))
     tables = {}
     for n in ("2", "3", "4"):
         sub = re.search(r'href="(/oplaty/cennik-kategoria-' + n + r'/|https://www\.autostrada-a2\.pl/oplaty/cennik-kategoria-' + n + r'/)"', page)
@@ -152,23 +168,22 @@ def main(fetched, out):
     placed = {s["name"] for s in stations}
     prices = {k: v for k, v in prices.items() if set(k.split("|")) <= placed}
     groups = [{"name": g, "min_kg": 3501} | b for g, _, b in GROUPS]
-    prices = {k: {g: v[cat] for g, cat, _ in GROUPS} for k, v in prices.items()}
+    prices = {k: {g: v[cat] / VAT for g, cat, _ in GROUPS} for k, v in prices.items()}
     full = {n: tables[n][0][15] for n in tables}
-    t = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True, "motor_axles": True,
+    t = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True,
          "osm_extract": d.get("osm3s", {}).get("timestamp_osm_base", "")[:10],
          "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
          "law": (f"Autostrada Wielkopolska's price list (cennik przejazdów) from {start} for the A2 Świecko-Nowy Tomyśl-Konin (Autostrada Wielkopolska II and Autostrada Wielkopolska), "
-                 f"the price from station to station paid at the plazas: category 2 (two axles with twin wheels, or two axles with trailers) PLN {full['2']:g} Konin Modła-Świecko, "
+                 f"the price from station to station paid at the plazas, including 23% VAT: category 2 (two axles with twin wheels, or two axles with trailers) PLN {full['2']:g} Konin Modła-Świecko, "
                  f"category 3 (three axles, or two axles with twin wheels with trailers) PLN {full['3']:g}, category 4 (more than three axles, or three axles with trailers) PLN {full['4']:g}. "
-                 "A semi-trailer counts as a trailer (Prawo o ruchu drogowym art. 2 pkt 44). The category goes by the motor vehicle's own axles (give truck.motor_axles; without it all the "
-                 "truck's axles count) and whether it tows a trailer. The Poznań ring between Poznań Zachód and Poznań Wschód is free. The e-TOLL doesn't charge this stretch. "
+                 f"{TOTAL_AXLES} Prices here exclude VAT: each is divided by 1.23. The Poznań ring between Poznań Zachód and Poznań Wschód is free. The e-TOLL doesn't charge this stretch. "
                  "The stations are placed at the motorway junctions of their names and their toll booths in OpenStreetMap. Videotolling prices (Poznań-Konin) aren't modelled."),
          "sources": [{"title": "Autostrada Wielkopolska: Cennik przejazdów", "url": URL}] + ([news] if news else [])
          + [{"title": f"Autostrada Wielkopolska: tabela opłat, kategoria {n}", "url": pdf(n)} for n in ("2", "3", "4")]
          + [{"title": "OpenStreetMap (Overpass API): A2 junctions and toll booths", "url": "https://www.openstreetmap.org/"}],
          "vehicles": "Vehicles over 3.5 t (categories 2-4)", "min_kg": 3501,
          "tolled_roads": "A2 Świecko (German border) - Konin (Modła), 255 km; free between Poznań Zachód and Poznań Wschód.",
-         "closed_systems": [{"name": "A2 Świecko-Konin (Autostrada Wielkopolska)", "law": "Autostrada Wielkopolska's tabele opłat, categories 2-4, PLN",
+         "closed_systems": [{"name": "A2 Świecko-Konin (Autostrada Wielkopolska)", "law": "Autostrada Wielkopolska's tabele opłat, categories 2-4, PLN excluding VAT (the tables' prices / 1.23)",
                              "groups": groups, "stations": stations, "prices": prices}],
          "rows": []}
     os.makedirs(out, exist_ok=True)

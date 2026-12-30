@@ -1,0 +1,99 @@
+{
+ "operator": "Transport Infrastructure Ireland (TII)",
+ "about": "Ireland: the tolls from 1 January 2027 on the M50 and the eight PPP toll roads, which TII announced on its page 'Toll Rates from 1st January 2027' only as images. Transcribed by hand; tools/tables fetches the images again and ie.py stops if one has changed (sha256). EUR; the PPP roads' include 23% VAT, the M50's have none. The M50 columns are tag, video account and unregistered.",
+ "source": {
+  "url": "https://www.tii.ie/media/qdrcimwu/tolling-rates-for-2027-table-3.png",
+  "sha256": "9e4e5aa60442fca1153d159a5a5e51a943c9fa6aaf4d41a1345f641a9c926a8a",
+  "page": "https://www.tii.ie/en/news/tii-news/toll-rates-from-1st-january-2027"
+ },
+ "title": "Toll Rates from 1st January 2027",
+ "page": "https://www.tii.ie/en/news/tii-news/toll-rates-from-1st-january-2027",
+ "year": 2027,
+ "images": [
+  {
+   "file": "ie-tii-2027-m50.png",
+   "url": "https://www.tii.ie/media/1nsieezu/m50-toll-table-1.png",
+   "sha256": "2d889e4eb18de43461e8164445ea41956a1796728d99c7d04b283b45e334d9b9"
+  },
+  {
+   "file": "ie-tii-2027-ppp.png",
+   "url": "https://www.tii.ie/media/qdrcimwu/tolling-rates-for-2027-table-3.png",
+   "sha256": "9e4e5aa60442fca1153d159a5a5e51a943c9fa6aaf4d41a1345f641a9c926a8a"
+  }
+ ],
+ "m50": [
+  {
+   "vehicle": "Goods Vehicles between 2,000kg and 10,000kg",
+   "tag": 5.4,
+   "video": 6.1,
+   "unreg": 6.8
+  },
+  {
+   "vehicle": "Goods Vehicles exceeding 10,000kg",
+   "tag": 6.8,
+   "video": 7.4,
+   "unreg": 8.1
+  }
+ ],
+ "ppp": [
+  {
+   "roads": "M1,N6,M7/M8,M8,N18-LT,N25WF",
+   "schemes": [
+    "m1",
+    "n6",
+    "m7m8",
+    "n8",
+    "limerick",
+    "n25"
+   ],
+   "hgv_2_3_axles": 6.1,
+   "hgv_4_axles": 7.8
+  },
+  {
+   "roads": "M3",
+   "schemes": [
+    "m3",
+    "m3-blackbull"
+   ],
+   "hgv_2_3_axles": 3.7,
+   "hgv_4_axles": 4.5
+  },
+  {
+   "roads": "M4",
+   "schemes": [
+    "m4"
+   ],
+   "hgv_2_3_axles": 7.4,
+   "hgv_4_axles": 9.1
+  }
+ ],
+ "previous": {
+  "year": 2026,
+  "m50": [
+   {
+    "tag": 5.2,
+    "video": 5.9,
+    "unreg": 6.5
+   },
+   {
+    "tag": 6.5,
+    "video": 7.2,
+    "unreg": 7.8
+   }
+  ],
+  "ppp": [
+   [
+    5.9,
+    7.5
+   ],
+   [
+    3.6,
+    4.4
+   ],
+   [
+    7.1,
+    8.8
+   ]
+  ]
+ }
+}

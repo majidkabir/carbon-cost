@@ -263,20 +263,25 @@ DK_BANDS_2027 = [{"min_kg": 3501, "max_kg": 11999}] + DK_BANDS
 
 
 def denmark_2027(fetched, out):
-    """From 5 January 2027: lovforslag L 40 (2026-27) extends the vejafgift to
+    """From 5 January 2027: lov nr. 1512 af 29/12/2026 (L 40, 2026-27) extends the vejafgift to
     goods vehicles of 3.501 kg and over (§ 1 nr. 1), exempts zero-emission
     vehicles of 3.501-4.250 kg (§ 1 nr. 2) and gives § 5 stk. 1-3 a column
     for 3.501-11.999 kg (§ 1 nr. 3, 5, 6); the columns of 12 t and over
     must equal LBK 647's."""
-    # The workflow's pdftotext -layout of the bill (the PDF, with annex 1's
-    # 25,000 segments, is too big to keep: only the text is).
-    t = open(os.path.join(fetched, "dk-l40-2026.txt"), encoding="utf-8").read()
-    t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
+    # Retsinformation's XML of the law (its PDF sets the tables in two
+    # columns that a text extraction interleaves): the tags dropped, the
+    # zero-width joiners and soft hyphens its words carry taken out, and
+    # "11. 999" (a number split at its line break) joined again.
+    t = open(os.path.join(fetched, "dk-l40-2026.html"), encoding="utf-8").read()
+    t = re.sub(r"[\u200b-\u200d\u00ad]", "", html.unescape(re.sub(r"<[^>]+>", " ", t)))
+    t = re.sub(r"(\d)\. (\d{3})(?!\d)", r"\1.\2", re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t)))
     txt = t if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25 else None
     if txt is None:
-        sys.exit("dk-l40-2026: no five tables of four columns")
-    if "3.501-11.999 kg" not in txt or "4.250 kg er ikke omfattet" not in txt or "træder i kraft den 5. januar 2027" not in txt:
-        sys.exit("dk-l40-2026: not lovforslag L 40's § 1 and § 3")
+        i = t.find("Afgiftssatser")
+        sys.exit("dk-l40-2026: no five tables of four columns; the text after 'Afgiftssatser': " + repr(t[i:i + 1500] if i >= 0 else t[:1500]))
+    if ("Folketinget har vedtaget og Vi ved Vort samtykke stadfæstet" not in txt or "3.501-11.999 kg" not in txt
+            or "4.250 kg er ikke omfattet" not in txt or "§ 1, nr. 1-3, 5 og 6, træder i kraft den 5. januar 2027" not in txt):
+        sys.exit("dk-l40-2026: not lov nr. 1512's § 1 and § 3")
     start = re.search(r"§ ?1 I lov om vejafgift", txt)
     if not start:
         sys.exit("dk-l40-2026: no § 1 amending lov om vejafgift")
@@ -313,12 +318,11 @@ def denmark_2027(fetched, out):
                     continue
                 rows.append({"component": comp, **band, "co2_class": [c], "rate": int(v) if v == 0 else v})
     tb = dict(cur, _file="dk-2027-01-05.json", valid_from="2027-01-05", valid_to="2027-12-31",
-              law="Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 1 and § 5 stk. 1-3 as lovforslag L 40 (2026-27) would word them from 5 January 2027 "
-                  "(§ 3, stk. 2): goods vehicles of 3.501 kg and over, zero-emission vehicles of 3.501-4.250 kg exempt, and a rate column for 3.501-11.999 kg; "
-                  "the rates for 12 t and over are unchanged. The bill was tabled on 7 October 2026 and set for its third reading on 18 December 2026: "
-                  "these are the tabled rates until the adopted law is published.",
-              sources=[{"title": "Lovforslag L 40 (2026-27) som fremsat, § 1 nr. 1-6 and § 3 (Retsinformation)", "url": "https://www.retsinformation.dk/eli/ft/202612L00040"},
-                       {"title": "Folketinget: L 40 (2026-27), the bill's progress", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/index.htm"}] + cur["sources"],
+              law="Lov om vejafgift, LBK nr. 647 af 28. maj 2025, § 1 and § 5 stk. 1-3 as lov nr. 1512 af 29. december 2026 (§ 1 nr. 1-3, 5 and 6) words them "
+                  "from 5 January 2027 (§ 3, stk. 2): goods vehicles of 3.501 kg and over, zero-emission vehicles of 3.501-4.250 kg exempt, and a rate "
+                  "column for 3.501-11.999 kg; the rates for 12 t and over are unchanged.",
+              sources=[{"title": "Lov nr. 1512 af 29/12/2026, § 1 nr. 1-6 and § 3 (Retsinformation)", "url": "https://www.retsinformation.dk/eli/lta/2026/1512"},
+                       {"title": "Folketinget: L 40 (2026-27), adopted 18 December 2026", "url": "https://www.ft.dk/samling/20261/lovforslag/L40/index.htm"}] + cur["sources"],
               vehicles="Goods vehicles of technically permissible maximum mass of 3.501 kg or more (zero-emission vehicles of 3.501-4.250 kg exempt)",
               min_kg=3501, rows=rows)
     save(out, tb)

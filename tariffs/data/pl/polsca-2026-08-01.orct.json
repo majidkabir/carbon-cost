@@ -32,11 +32,16 @@
   },
   {
    "id": "s2",
+   "title": "POLSCA Baltic Ferries: freight tariff valid from 2026-06-22",
+   "url": "https://www.unityline.se/__data/assets/pdf_file/0029/26597/POLSCA_Freight-Tariff_22.06.2026.pdf"
+  },
+  {
+   "id": "s3",
    "title": "POLSCA Baltic Ferries (Unity Line): BES announcements",
    "url": "https://www.unityline.eu/cargo/documents-polsca/bs-bunker-surcharge-announcement"
   },
   {
-   "id": "s3",
+   "id": "s4",
    "title": "OpenStreetMap (Overpass API): ferry lines and terminals",
    "url": "https://www.openstreetmap.org/"
   }
@@ -498,7 +503,7 @@
     ["st1:Świnoujście", "st1:Ystad", "sys1-1.9-10-m", "351"],
     ["st1:Świnoujście", "st1:Ystad", "sys1-1.up-to-4-m", "165.4"]
    ],
-   "sources": ["s1", "s2", "s3"],
+   "sources": ["s1", "s2", "s3", "s4"],
    "basis": "transcribed"
   },
   {
@@ -534,7 +539,7 @@
     ["st2:Świnoujście", "st2:Trelleborg", "sys1-1.9-10-m", "351"],
     ["st2:Świnoujście", "st2:Trelleborg", "sys1-1.up-to-4-m", "165.4"]
    ],
-   "sources": ["s1", "s2", "s3"],
+   "sources": ["s1", "s2", "s3", "s4"],
    "basis": "transcribed"
   },
   {
@@ -570,7 +575,7 @@
     ["st3:Gdańsk", "st3:Nynäshamn", "sys1-1.9-10-m", "592"],
     ["st3:Gdańsk", "st3:Nynäshamn", "sys1-1.up-to-4-m", "330.8"]
    ],
-   "sources": ["s1", "s2", "s3"],
+   "sources": ["s1", "s2", "s3", "s4"],
    "basis": "transcribed"
   },
   {
@@ -606,7 +611,7 @@
     ["st4:Gdańsk", "st4:Karlshamn", "sys1-1.9-10-m", "431.2"],
     ["st4:Gdańsk", "st4:Karlshamn", "sys1-1.up-to-4-m", "202.48"]
    ],
-   "sources": ["s1", "s2", "s3"],
+   "sources": ["s1", "s2", "s3", "s4"],
    "basis": "transcribed"
   }
  ],

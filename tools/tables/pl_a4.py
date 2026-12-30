@@ -6,11 +6,15 @@ by vehicle category, collected at each of its two toll plazas, Mysłowice
 (PPO Brzęczkowice) and Balice, in both directions. The plazas are placed at
 their named toll booths in OpenStreetMap (pl-concessions-osm.json).
 
-The categories go by the motor vehicle's axles and whether it tows a
-trailer: 2 axles, or 2 axles with trailers; 3 axles, or 2 axles (twin
-wheels) with trailers; more than 3 axles, or 3 axles with trailers. The
-table counts the motor vehicle's axles (motor_axles) and its classes say
-whether there is a trailer.
+The categories: 2 axles, or 2 axles with trailers; 3 axles, or 2 axles
+(twin wheels) with trailers; more than 3 axles, or 3 axles with trailers.
+The plazas count the axles of the vehicle with its trailer, as the
+operators' payment partner Autopay says (category 4: "vehicles or
+combinations with more than 3 axles ... a typical tractor unit with
+semi-trailer"): 2 axles category 2, 3 axles category 3, 4 or more category 4.
+
+The tolls include 23% VAT (the plaza's ticket is the VAT invoice); the rates
+here exclude it: each is divided by 1.23.
 
 Usage: python3 pl_a4.py <fetched dir> <out dir>
 """
@@ -98,7 +102,11 @@ def from_news(d, path, out):
     build(d, start, c3, c3, c4, False, source, out)
 
 
+VAT = 1.23  # Poland's standard rate, in the tolls paid at the plazas
+
+
 def build(d, start, c2, c3, c4, inv, source, out):
+    n2, n3, n4 = c2 / VAT, c3 / VAT, c4 / VAT
     stamp = d.get("osm3s", {}).get("timestamp_osm_base", "")[:10]
     points = []
     for name, pat in PLAZAS:
@@ -110,18 +118,18 @@ def build(d, start, c2, c3, c4, inv, source, out):
         if max(math.hypot((b["lat"] - lat) * 111.2, (b["lon"] - lon) * 111.2 * math.cos(math.radians(lat))) for b in booths) > 0.5:
             sys.exit(f"A4 Katowice-Kraków: {name}'s booths are more than 500 m apart")
         points.append({"name": f"A4 {name} toll plaza", "lat": round(lat, 6), "lon": round(lon, 6), "rate": 0,
-                       "classes": [{"min_axles": 4, "rate": c4},
-                                   {"min_axles": 3, "max_axles": 3, "trailer": True, "rate": c4},
-                                   {"min_axles": 3, "max_axles": 3, "trailer": False, "rate": c3},
-                                   {"max_axles": 2, "trailer": True, "rate": c3},
-                                   {"max_axles": 2, "trailer": False, "rate": c2}]})
-    tb = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True, "motor_axles": True, "osm_extract": stamp,
+                       "classes": [{"min_axles": 4, "rate": n4},
+                                   {"min_axles": 3, "max_axles": 3, "rate": n3},
+                                   {"max_axles": 2, "rate": n2}]})
+    tb = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True, "osm_extract": stamp,
           "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
           "law": (f"Stalexport Autostrada Małopolska's tolls (cennik) from {start}, collected at each of the two toll plazas (Mysłowice and Balice), either way, as the price paid at the plaza"
-                  + (" (VAT included: the plaza's ticket is the VAT invoice, rozporządzenie Ministra Finansów of 29 October 2021, Dz.U. 2021 poz. 1979, § 3)" if inv else "") + ": "
+                  + (" (VAT included: the plaza's ticket is the VAT invoice, rozporządzenie Ministra Finansów of 29 October 2021, Dz.U. 2021 poz. 1979, § 3)" if inv else ", including 23% VAT") + ": "
                   f"category 2 (two axles with twin wheels, or two axles with trailers) PLN {c2}, category 3 (three axles, or two axles with twin wheels with trailers) PLN {c3}, "
-                  f"category 4 (more than three axles, or three axles with trailers) PLN {c4}. A semi-trailer counts as a trailer (Prawo o ruchu drogowym art. 2 pkt 44). "
-                  "The category goes by the motor vehicle's own axles (give truck.motor_axles; without it all the truck's axles count) and whether it tows a trailer. "
+                  f"category 4 (more than three axles, or three axles with trailers) PLN {c4}. "
+                  "The plazas count the axles of the vehicle with its trailer (Autopay, the operators' payment partner: category 4 is \"vehicles or combinations with more "
+                  "than 3 axles\", a typical tractor unit with semi-trailer): 2 axles category 2, 3 axles category 3, 4 or more category 4. "
+                  f"Rates here exclude VAT: each is divided by 1.23 (PLN {n2:.2f}, {n3:.2f}, {n4:.2f}). "
                   "The e-TOLL doesn't charge this stretch. The plazas are placed at their named toll booths in OpenStreetMap. Discounts for automatic payment (A4Go, videotolling) aren't modelled."),
           "sources": [source,
                       {"title": "OpenStreetMap (Overpass API): toll booths of the Mysłowice (Brzęczkowice) and Balice plazas", "url": "https://www.openstreetmap.org/"}],

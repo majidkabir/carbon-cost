@@ -28,6 +28,12 @@ Moss-Horten has a regulativ of its own: its price list (no-ferje-mh-pris.txt,
 the operator's fares for the year) by length; the dataset ends with it. Prices exclude the 12% VAT.
 The toll (bompenger) charged on board Mortavika-Arsvågen isn't included.
 
+The next year's regulativ, published in December (no-ferje-autopass-pris-<year>.txt,
+-reg-<year>.txt), makes a dataset of its own: the zones are the Minister's
+answer's, its prices the new table's, held to the year before's (a rise of
+at most 8%). Moss-Horten is left out of it, and said so, until its own price
+list for that year is fetched (no-ferje-mh-pris-<year>.txt).
+
 Usage: python3 no_ferries.py <fetched dir> <out dir>
 """
 import glob
@@ -57,6 +63,8 @@ MONTHS = {m: i + 1 for i, m in enumerate(("januar", "februar", "mars", "april", 
 URLS = {"price": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris---autopass-regulativ---fullpris---01.01.2026.pdf",
         "rules": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/autopass-reg.-for-ferje-fra-01.01.2026.pdf",
         "mh": "https://cdn.sanity.io/files/ufla9djl/production/5620c5955d8c702afa5cb2b98fae987d75981e97.pdf",
+        "price-2027": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/pris-fullpris-autopass-reg-1.-januar-2027.pdf",
+        "rules-2027": "https://www.vegvesen.no/globalassets/fag/trafikk/ferje/autopass-reg.-for-ferje-fra-01.01.2027-v2.pdf",
         "answer": "https://www.stortinget.no/globalassets/pdf/dokumentserien/2025-2026/dok15-202526-0699-vedlegg.pdf"}
 
 
@@ -159,13 +167,23 @@ def quay_points(route, qs, lines):
 
 
 def main(fetched, out):
+    zones = build(fetched, out)
+    if zones and os.path.exists(os.path.join(fetched, "no-ferje-autopass-pris-2027.txt")):
+        build(fetched, out, "-2027", zones)
+
+
+def build(fetched, out, year="", before=None):
+    """One regulativ's dataset; `before` gives the zones' prices of the one
+    before (the next year's). Returns the zones' prices."""
+    mh = ""
     try:
-        price = open(os.path.join(fetched, "no-ferje-autopass-pris.txt"), encoding="utf-8").read()
-        rules = flat(os.path.join(fetched, "no-ferje-autopass-reg.txt"))
+        price = open(os.path.join(fetched, f"no-ferje-autopass-pris{year}.txt"), encoding="utf-8").read()
+        rules = flat(os.path.join(fetched, f"no-ferje-autopass-reg{year}.txt"))
         answer = open(os.path.join(fetched, "no-stortinget-699.txt"), encoding="utf-8").read()
         routes, quays = objects(fetched, "no-nvdb-770"), {o["id"]: o for o in objects(fetched, "no-nvdb-64")}
         osm = json.load(open(os.path.join(fetched, "no-ferry-ways.json")))
-        mh = open(os.path.join(fetched, "no-ferje-mh-pris.txt"), encoding="utf-8").read()
+        if not year or os.path.exists(os.path.join(fetched, f"no-ferje-mh-pris{year}.txt")):
+            mh = open(os.path.join(fetched, f"no-ferje-mh-pris{year}.txt"), encoding="utf-8").read()
     except (OSError, ValueError):
         print("Norwegian ferries: a source wasn't fetched; not built")
         return
@@ -181,6 +199,8 @@ def main(fetched, out):
             zones[int(m.group(1))] = [int(x) for x in m.group(2).split()]
     if sorted(zones)[:2] != [0, 1] or len(zones) < 100:
         sys.exit(f"Norwegian ferries: the price table's zones not read ({len(zones)})")
+    if before and (sorted(zones) != sorted(before) or any(not a <= b <= a * 1.08 + 1 for z in zones for a, b in zip(before[z], zones[z]))):
+        sys.exit(f"Norwegian ferries: {start}'s zone prices don't follow the year before's")
     # The rules: priced by total length with trailer and load; 40% off with a business account.
     for needle in ("Kjøretøy takstberegnes etter kjøretøyets målte totallengde", "Kjøretøy over 6 meter og med tilhenger takseres som ett kjøretøy",
                    "Bedriftskunder kan oppnå 40 % rabatt",
@@ -196,7 +216,7 @@ def main(fetched, out):
     toll_note = re.search(r"\* Taksten er inklusive (\d+) kr i bompengar", answer)
     # The rise the 2025 prices took to the table's year (3.6% to 2026).
     rise = re.search(r"billettprisane\s+foreslått\s+auka\s+med\s+(\d+),(\d)\s+pst\.\s+frå\s+1\.\s+januar\s+(\d{4})", answer)
-    if not rise or rise.group(3) != start[:4]:
+    if not rise or (not before and rise.group(3) != start[:4]):
         sys.exit(f"Norwegian ferries: the Minister's answer gives no rise of the prices to {start[:4]}")
     rise = 1 + int(rise.group(1)) / 100 + int(rise.group(2)) / 1000
     if len(stretches) < 14:
@@ -234,7 +254,7 @@ def main(fetched, out):
             if not free:
                 # The 2025 AP1 price (less the on-board toll) is the 2026 one less its rise.
                 ferry_2025 = ap1_2025 - (int(toll_note.group(1)) if toll and toll_note else 0)
-                if abs(zones[zone][0] / rise - ferry_2025) > 3:
+                if abs((before or zones)[zone][0] / rise - ferry_2025) > 3:
                     sys.exit(f"Norwegian ferries: {route} {stretch}: zone {zone}'s AP1 {zones[zone][0]} doesn't follow from {ferry_2025} in 2025")
             if any(e not in points for e in found):
                 notes.append(f"{stretch}: OpenStreetMap has no car ferry line from {' or '.join(e for e in found if e not in points)}, so it isn't priced")
@@ -265,47 +285,51 @@ def main(fetched, out):
                         "stations": [{"name": n, "points": pts} for n, pts in sorted(stations.items())], "station_match_km": MATCH_KM,
                         "prices": prices, "discounts": [{"name": "AutoPASS ferry account, business, prepaid (40%)", "etc": True, "percent": 40}]})
         print(route, {k: v["AP6"] for k, v in prices.items()}, {n: len(p) for n, p in stations.items()})
-    # Moss-Horten: its own price list (the operator's, under its own AutoPASS-regulativ), by length.
-    head = re.search(r"Fares (\d\d)\.(\d\d)\.(\d{4}) - (\d\d)\.(\d\d)\.(\d{4})", mh)
-    for needle in ("RV.19 Moss - Horten", "All fares are in Norwegian kroner and include 12% VAT.", "To obtain a 30% discount, you must have a valid AutoPASS-chip",
-                   "Double fare for vehicles with a width of more than 2,6 meters", "has a trailer, the vehicle is assessed according to the total lenght including cargo"):
-        if needle not in re.sub(r"\s+", " ", mh):
-            sys.exit(f"Norwegian ferries: Moss-Horten's price list no longer says {needle!r}")
-    if not head:
-        sys.exit("Norwegian ferries: Moss-Horten's price list has no dates")
-    mh_from, mh_to = f"{head.group(3)}-{head.group(2)}-{head.group(1)}", f"{head.group(6)}-{head.group(5)}-{head.group(4)}"
-    mh_groups, mh_full, mh_etc = [], {}, {}
-    if "Electric and Hydrogen vehicle" not in mh or "registered in the Norwegian Vehicle Register with fuel code 5 (electric) and fuel code 6 (hydrogen)" not in re.sub(r"\s+", " ", mh):
-        sys.exit("Norwegian ferries: Moss-Horten's price list no longer has the electric and hydrogen columns")
-    for m in re.finditer(r"^AP(\d) (Inntil [\d,]+|[\d,]+ - [\d,]+|Over [\d,]+) meters" + r"\s+(\d+),(\d\d)" * 6, mh, re.M):
-        name, span = f"AP{m.group(1)}", m.group(2).replace(",", ".")
-        full, tag, deal, ze_full, ze_tag, ze_deal = (int(m.group(k)) + int(m.group(k + 1)) / 100 for k in range(3, 15, 2))
-        if abs(full * 0.9 - tag) > 0.01 or abs(full * 0.7 - deal) > 0.01:
-            sys.exit(f"Norwegian ferries: Moss-Horten {name}: {tag} and {deal} aren't 10% and 30% off {full}")
-        if ze_full != krone(full * (0.7 if name == "AP1" else 0.5)) or abs(ze_full * 0.9 - ze_tag) > 0.01 or abs(ze_full * 0.7 - ze_deal) > 0.01:
-            sys.exit(f"Norwegian ferries: Moss-Horten {name}: the electric and hydrogen prices {ze_full}, {ze_tag}, {ze_deal} don't follow from {full}")
-        g = {"name": name}
-        if span.startswith("Inntil "):
-            g["max_length_m"] = float(span.split()[1])
-        elif span.startswith("Over "):
-            g["min_length_m"] = float(span.split()[1])
-        else:
-            lo, hi = span.split(" - ")
-            g["min_length_m"], g["max_length_m"] = round(float(lo) - 0.01, 2), float(hi)
-        mh_groups.append(g)
-        mh_full[name], mh_etc[name] = round(full / VAT, 2), round(deal / VAT, 2)
-        mh_full[f"{name} {ZE}"], mh_etc[f"{name} {ZE}"] = round(ze_full / VAT, 2), round(ze_deal / VAT, 2)
-    if [g["name"] for g in mh_groups] != [f"AP{k}" for k in range(1, 10)]:
-        sys.exit(f"Norwegian ferries: Moss-Horten's length groups not read ({[g['name'] for g in mh_groups]})")
-    o = by_name.get(key("Moss - Horten"))
-    qs = quays_of(o, quays) if o else {}
-    points = quay_points("Moss-Horten", qs, lines)
-    if sorted(points) != ["Horten", "Moss"]:
-        sys.exit(f"Norwegian ferries: Moss-Horten's quays or car ferry line not found ({sorted(qs)}, {sorted(points)})")
-    systems.append({"name": "Moss–Horten ferry", "law": f"Rv. 19 Moss-Horten's price list {mh_from} to {mh_to} (its own AutoPASS-regulativ): the full price by length; `etc` with an AutoPASS tag and a prepaid Moss-Horten agreement (30% off)",
-                    "groups": ze_groups(mh_groups), "stations": [{"name": n, "points": pts} for n, pts in sorted(points.items())], "station_match_km": MATCH_KM,
-                    "prices": {"Moss|Horten": mh_full}, "etc_prices": {"Moss|Horten": mh_etc}})
-    print("Moss–Horten", mh_full["AP6"], mh_etc["AP6"], {n: len(p) for n, p in points.items()})
+    mh_from, mh_to, gap = start, f"{start[:4]}-12-31", []
+    if mh:
+        # Moss-Horten: its own price list (the operator's, under its own AutoPASS-regulativ), by length.
+        head = re.search(r"Fares (\d\d)\.(\d\d)\.(\d{4}) - (\d\d)\.(\d\d)\.(\d{4})", mh)
+        for needle in ("RV.19 Moss - Horten", "All fares are in Norwegian kroner and include 12% VAT.", "To obtain a 30% discount, you must have a valid AutoPASS-chip",
+                       "Double fare for vehicles with a width of more than 2,6 meters", "has a trailer, the vehicle is assessed according to the total lenght including cargo"):
+            if needle not in re.sub(r"\s+", " ", mh):
+                sys.exit(f"Norwegian ferries: Moss-Horten's price list no longer says {needle!r}")
+        if not head:
+            sys.exit("Norwegian ferries: Moss-Horten's price list has no dates")
+        mh_from, mh_to = f"{head.group(3)}-{head.group(2)}-{head.group(1)}", f"{head.group(6)}-{head.group(5)}-{head.group(4)}"
+        mh_groups, mh_full, mh_etc = [], {}, {}
+        if "Electric and Hydrogen vehicle" not in mh or "registered in the Norwegian Vehicle Register with fuel code 5 (electric) and fuel code 6 (hydrogen)" not in re.sub(r"\s+", " ", mh):
+            sys.exit("Norwegian ferries: Moss-Horten's price list no longer has the electric and hydrogen columns")
+        for m in re.finditer(r"^AP(\d) (Inntil [\d,]+|[\d,]+ - [\d,]+|Over [\d,]+) meters" + r"\s+(\d+),(\d\d)" * 6, mh, re.M):
+            name, span = f"AP{m.group(1)}", m.group(2).replace(",", ".")
+            full, tag, deal, ze_full, ze_tag, ze_deal = (int(m.group(k)) + int(m.group(k + 1)) / 100 for k in range(3, 15, 2))
+            if abs(full * 0.9 - tag) > 0.01 or abs(full * 0.7 - deal) > 0.01:
+                sys.exit(f"Norwegian ferries: Moss-Horten {name}: {tag} and {deal} aren't 10% and 30% off {full}")
+            if ze_full != krone(full * (0.7 if name == "AP1" else 0.5)) or abs(ze_full * 0.9 - ze_tag) > 0.01 or abs(ze_full * 0.7 - ze_deal) > 0.01:
+                sys.exit(f"Norwegian ferries: Moss-Horten {name}: the electric and hydrogen prices {ze_full}, {ze_tag}, {ze_deal} don't follow from {full}")
+            g = {"name": name}
+            if span.startswith("Inntil "):
+                g["max_length_m"] = float(span.split()[1])
+            elif span.startswith("Over "):
+                g["min_length_m"] = float(span.split()[1])
+            else:
+                lo, hi = span.split(" - ")
+                g["min_length_m"], g["max_length_m"] = round(float(lo) - 0.01, 2), float(hi)
+            mh_groups.append(g)
+            mh_full[name], mh_etc[name] = round(full / VAT, 2), round(deal / VAT, 2)
+            mh_full[f"{name} {ZE}"], mh_etc[f"{name} {ZE}"] = round(ze_full / VAT, 2), round(ze_deal / VAT, 2)
+        if [g["name"] for g in mh_groups] != [f"AP{k}" for k in range(1, 10)]:
+            sys.exit(f"Norwegian ferries: Moss-Horten's length groups not read ({[g['name'] for g in mh_groups]})")
+        o = by_name.get(key("Moss - Horten"))
+        qs = quays_of(o, quays) if o else {}
+        points = quay_points("Moss-Horten", qs, lines)
+        if sorted(points) != ["Horten", "Moss"]:
+            sys.exit(f"Norwegian ferries: Moss-Horten's quays or car ferry line not found ({sorted(qs)}, {sorted(points)})")
+        systems.append({"name": "Moss–Horten ferry", "law": f"Rv. 19 Moss-Horten's price list {mh_from} to {mh_to} (its own AutoPASS-regulativ): the full price by length; `etc` with an AutoPASS tag and a prepaid Moss-Horten agreement (30% off)",
+                        "groups": ze_groups(mh_groups), "stations": [{"name": n, "points": pts} for n, pts in sorted(points.items())], "station_match_km": MATCH_KM,
+                        "prices": {"Moss|Horten": mh_full}, "etc_prices": {"Moss|Horten": mh_etc}})
+        print("Moss–Horten", mh_full["AP6"], mh_etc["AP6"], {n: len(p) for n, p in points.items()})
+    else:
+        gap = [f"Moss-Horten isn't priced: its own price list for {start[:4]} wasn't found when this was built"]
     start = max(start, mh_from)
     # To the end of Moss-Horten's price list (the year's).
     t = {"country": "NO", "currency": "NOK", "valid_from": start, "valid_to": mh_to, "crossings": True, "ferry": True,
@@ -316,22 +340,23 @@ def main(fetched, out):
                  "Zero-emission trucks (CO2 class 5; the regulativ: registered with fuel code 5, electric, or 6, hydrogen, in the Norwegian register, or for a foreign one in AutoPASS's own routine, else full price) "
                  "pay 70% (AP1) or 50% (AP2-AP9) of their group's price, to the krone, and the discounts apply on that. Each national road ferry route's zone by stretch from the Minister of Transport's answer to the Storting "
                  "of 11 December 2025 (written question 699), checked against the table; the quays from NVDB, matched where a route goes out on OpenStreetMap's car ferry line from them. "
-                 f"Moss-Horten has a regulativ of its own: the operator's price list from {mh_from} to {mh_to}, by length (AP4 10.01-12 m, AP5 12.01-14 m, AP6 14.01-17.5 m), 30% off with a prepaid Moss-Horten agreement (`etc`), its electric and hydrogen prices for zero-emission trucks, "
-                 "double for vehicles wider than 2.6 m (not applied). "
+                 + (f"Moss-Horten has a regulativ of its own: the operator's price list from {mh_from} to {mh_to}, by length (AP4 10.01-12 m, AP5 12.01-14 m, AP6 14.01-17.5 m), 30% off with a prepaid Moss-Horten agreement (`etc`), its electric and hydrogen prices for zero-emission trucks, "
+                 "double for vehicles wider than 2.6 m (not applied). " if mh else "")
                  + " ".join(f"{n}." for n in notes)),
-         "sources": [{"title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster, takster (fullpris) fra 1. januar 2026", "url": URLS["price"]},
-                     {"title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster fra 1. januar 2026", "url": URLS["rules"]},
+         "sources": [{"title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster, takster (fullpris) fra 1. januar " + start[:4], "url": URLS["price" + year]},
+                     {"title": "Statens vegvesen: AutoPASS-regulativ for ferjetakster fra 1. januar " + start[:4], "url": URLS["rules" + year]},
                      {"title": "Samferdselsministeren: svar på skriftleg spørsmål nr. 699 (2025-2026), billettpris og takstsone for riksvegferjesambanda", "url": URLS["answer"]},
                      {"title": "NVDB (Statens vegvesen): Ferjesamband (770) and Ferjekai (64)", "url": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter/770"},
-                     {"title": f"Rv. 19 Moss-Horten: fares {mh_from} to {mh_to} (Torghatten / Bastø Fosen)", "url": URLS["mh"]},
+                     *([{"title": f"Rv. 19 Moss-Horten: fares {mh_from} to {mh_to} (Torghatten / Bastø Fosen)", "url": URLS["mh" + year]}] if mh else []),
                      {"title": "OpenStreetMap (Overpass API): car ferry lines (route=ferry) by the quays", "url": "https://www.openstreetmap.org/"}],
          "vehicles": "Vehicles over 3.5 t, by total length with trailer and load (give truck.length_m; 16.5 m assumed)", "min_kg": 3501,
-         "tolled_roads": "Norway's national road ferry routes (riksvegferjesamband), from quay to quay: those priced by the AutoPASS-regulativ and Moss-Horten.",
-         "closed_systems": systems, "rows": []}
+         "tolled_roads": "Norway's national road ferry routes (riksvegferjesamband), from quay to quay: those priced by the AutoPASS-regulativ" + (" and Moss-Horten." if mh else " (not Moss-Horten)."),
+         **({"not_priced": gap} if gap else {}), "closed_systems": systems, "rows": []}
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"no-ferries-{start}.json")
     json.dump(t, open(path, "w"), ensure_ascii=False, indent=1)
     print(path, len(systems), "routes")
+    return zones
 
 
 if __name__ == "__main__":

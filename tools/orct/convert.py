@@ -824,9 +824,14 @@ def convert_sections(b, secs, row_charges):
         if label:
             ch["component_label"] = label
         b.charge(ch, prow)
-        missing = sum(1 for s in secs["list"] if not s.get("km"))
-        if missing:
-            b.partial(ch["id"], f"{missing} sections have no official length, so their per-km charge can't be priced")
+    # A section with no official length: its per-km charges can't be priced.
+    # The scope is the section (ORCT 8.9: an object an event is on), so a
+    # route that doesn't use it is complete.
+    if secs.get("per_km"):
+        per_km = ", ".join("km-" + pk["component"] for pk in secs["per_km"])
+        for s in secs["list"]:
+            if not s.get("km"):
+                b.partial("sec:" + s["id"], f"section {s['name']} has no official length, so its per-km charges ({per_km}) can't be priced")
 
 
 # --- zones and fuel ----------------------------------------------------------------

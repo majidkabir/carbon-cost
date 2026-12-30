@@ -2,7 +2,8 @@
 AmberOne's (Gdańsk Transport Company's) toll page (pl-a1-tolls.html): a
 closed system of twelve toll stations, priced from the station of entry to
 the station of exit, the same for categories 2, 3 and 4 (vehicles with
-twin wheels: two, three, or more than three axles), VAT included.
+twin wheels: two, three, or more than three axles), VAT included; the
+prices here exclude it (each divided by 1.23).
 
 The stations are placed at the motorway junctions of their names on the A1
 and at their toll booths in OpenStreetMap (pl-concessions-osm.json).
@@ -24,6 +25,7 @@ URL = "https://a1.com.pl/kalkulator-oplat-i-planowanie-podrozy/"
 STATIONS = ["Rusocin", "Stanisławie", "Swarożyn", "Pelplin", "Kopytkowo", "Warlubie", "Nowe Marzy", "Grudziądz", "Lisewo", "Turzno",
             "Lubicz", "Nowa Wieś"]
 BOX = (52.9, 18.3, 54.4, 19.0)  # south, west, north, east
+VAT = 1.23  # Poland's standard rate, in the page's prices
 
 
 def cells(row):
@@ -57,24 +59,24 @@ def main(fetched, out):
         for b, v in zip(STATIONS, r[1:]):
             if b == r[0]:
                 continue
-            prices[f"{r[0]}|{b}"] = {"2-4": float(v.replace(",", "."))}
+            prices[f"{r[0]}|{b}"] = {"2-4": float(v.replace(",", ".")) / VAT}
     for k, v in prices.items():
         a, b = k.split("|")
         if prices[f"{b}|{a}"] != v:
             sys.exit(f"A1 Rusocin-Toruń: {a}-{b} differs by direction")
     stations = pl_osm.place("A1 Rusocin-Toruń", d, BOX, STATIONS)
-    full = prices["Rusocin|Nowa Wieś"]["2-4"]
+    full = prices["Rusocin|Nowa Wieś"]["2-4"] * VAT
     t = {"country": "PL", "currency": "PLN", "valid_from": start, "crossings": True, "osm_extract": d.get("osm3s", {}).get("timestamp_osm_base", "")[:10],
          "name": "A1 Rusocin-Toruń (AmberOne, Gdańsk Transport Company)",
          "law": (f"AmberOne's tolls including VAT, in force from {start} (the per-km rates set by the Minister of Infrastructure): a closed system of twelve toll stations, "
                  f"priced from the station of entry to that of exit, the same for categories 2, 3 and 4 (two, three, or more than three axles, at least one with twin wheels): "
-                 f"PLN {full:g} Rusocin-Nowa Wieś. The e-TOLL doesn't charge this stretch. The stations are placed at the motorway junctions of their names and their toll booths in OpenStreetMap. "
+                 f"PLN {full:g} Rusocin-Nowa Wieś. Prices here exclude VAT: each is divided by 1.23. The e-TOLL doesn't charge this stretch. The stations are placed at the motorway junctions of their names and their toll booths in OpenStreetMap. "
                  "AmberGO automatic payment changes nothing in the price."),
          "sources": [{"title": "AmberOne Autostrada A1: Kalkulator opłat i planowanie podróży (tabela opłat, system poboru, klasyfikacja pojazdów)", "url": URL},
                      {"title": "OpenStreetMap (Overpass API): A1 junctions and toll booths", "url": "https://www.openstreetmap.org/"}],
          "vehicles": "Vehicles over 3.5 t (categories 2-4)", "min_kg": 3501,
          "tolled_roads": "A1 Rusocin (Gdańsk) - Nowa Wieś (Toruń), 152 km.",
-         "closed_systems": [{"name": "A1 Rusocin-Toruń (AmberOne)", "law": "AmberOne's tabela opłat, categories 2-4, PLN including VAT",
+         "closed_systems": [{"name": "A1 Rusocin-Toruń (AmberOne)", "law": "AmberOne's tabela opłat, categories 2-4, PLN excluding VAT (the table's prices / 1.23)",
                              "groups": [{"name": "2-4", "min_kg": 3501}], "stations": stations, "prices": prices}],
          "rows": []}
     os.makedirs(out, exist_ok=True)

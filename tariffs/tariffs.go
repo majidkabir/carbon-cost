@@ -147,6 +147,16 @@ func (s *Set) Raw(file string) ([]byte, bool) {
 	return nil, false
 }
 
+// Feed is the release's ORCT feed (ORCT 0.3 clause 11): index.json, each
+// dataset's id, scheme, file, days and SHA-256; false without one.
+func (s *Set) Feed() ([]byte, bool) {
+	if s.fsys == nil {
+		return nil, false
+	}
+	b, err := fs.ReadFile(s.fsys, path.Join(s.dir, "index.json"))
+	return b, err == nil
+}
+
 // Load reads the embedded datasets.
 func Load() (*Set, error) { return LoadFS(files, "data") }
 

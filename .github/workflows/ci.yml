@@ -14,6 +14,18 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test ./...
+  orct-reference:
+    # Stored usages priced by carbon-cost (POST /v1/carbon-cost/usage/price)
+    # against ORCT's reference calculator: the same totals and lines.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: mkdir -p /tmp/usages && USAGE_REF_DIR=/tmp/usages go test ./cost -run 'TestUsageIdentity|TestUsageVersions' -count=1
+      - run: git clone --quiet --depth 1 https://github.com/majidkabir/orct /tmp/orct
+      - run: python3 tools/usage_ref.py /tmp/usages /tmp/orct/tools/orct_calc.py tariffs/data
   tables:
     # The converter: the test tables convert to the test datasets; what
     # Publish data may publish on its own (tools/orct/publish.py).

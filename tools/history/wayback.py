@@ -246,6 +246,22 @@ def close(tables):
                 tb["valid_to"] = end
 
 
+def carry(s, out, prev):
+    made = []
+    d = s.get("dir", "wb-" + s["set"])
+    for name in (d, f"wb-{s['set']}-manifest.json", f"wb-{s['set']}-tables"):
+        src = os.path.join(prev, name)
+        if os.path.isdir(src) and not os.path.exists(os.path.join(out, name)):
+            shutil.copytree(src, os.path.join(out, name))
+        elif os.path.isfile(src):
+            shutil.copy(src, os.path.join(out, name))
+    for f in sorted(glob.glob(os.path.join(prev, f"wb-{s['set']}-tables", "*.json"))):
+        final = os.path.join(prev, "tables", os.path.basename(f))
+        if os.path.exists(final):
+            made.append((os.path.basename(f), json.load(open(final))))
+    return made
+
+
 def main(cfg, sources, out, prev=None):
     urls = {s["id"]: s["url"] for s in json.load(open(sources, encoding="utf-8"))["sources"]}
     tables = []
@@ -253,6 +269,10 @@ def main(cfg, sources, out, prev=None):
     only = [x for x in os.environ.get("WAYBACK_SETS", "").split(",") if x]
     for s in conf["sets"]:
         if only and s["set"] not in only:
+            # A run of some sets keeps the others' copies and tables from the
+            # last run, so its output still holds every set's tables.
+            if prev:
+                tables += carry(s, out, prev)
             continue
         d, manifest = fetch(s, urls, out, prev)
         if s.get("builders"):

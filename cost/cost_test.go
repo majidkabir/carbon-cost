@@ -756,6 +756,23 @@ func TestSlovenia(t *testing.T) {
 	if math.Abs(air-(round2(11.375*0.004)+round2(9.56*0.004))) > 0.001 {
 		t.Errorf("zev external cost %.2f", air)
 	}
+	// From 1 January 2027 the rail surcharge's tier a is 0.041592 EUR/km
+	// for R4 (the sklep's NPB 10, Uradni list RS 2568/26); the section
+	// prices and the external-cost charge stay.
+	r, err = Price(trip, all(t), Request{CargoKg: 20000, noFuel: true, Truck: truck40}, time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = map[string]float64{}
+	for _, l := range r.Lines {
+		got[l.Component] += l.Amount
+	}
+	want["rail_surcharge"] = round2(11.375*0.041592) + round2(9.56*0.041592)
+	for k, v := range want {
+		if math.Abs(got[k]-v) > 0.001 {
+			t.Errorf("2027 %s: %.2f, want %.2f (lines %+v)", k, got[k], v, r.Lines)
+		}
+	}
 	// A route that only crosses Slovenia elsewhere passes no section.
 	off := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 10, CountryKm: map[string]float64{"SI": 10}, Path: [][2]float64{{14.9, 45.5}, {14.95, 45.52}}}}}
 	r, _ = Price(off, all(t), Request{CargoKg: 1, noFuel: true, Truck: truck40}, date)
@@ -1097,6 +1114,123 @@ func TestAlpineTunnels(t *testing.T) {
 	}
 }
 
+// The rates of 1 January 2027 (the M6 Toll's: of the 5th), the last day of
+// the old and the first of the new:
+//
+//   - Mont Blanc tunnel (ATMB), classes 4 and 3: EUR 416.30 and 207.20 with
+//     20% VAT;
+//   - Ireland (TII's announcement): the M1 at 4 axles and more EUR 7.80 and at
+//     2 or 3 6.10 with 23% VAT, the M50 over 10 t 8.10 unregistered, 6.80 by tag;
+//   - the M6 Toll, class 5 through all three zones, GBP 21.20 with 20% VAT,
+//     18.60 with breeze;
+//   - Norway's Halhjem–Sandvikvåg ferry, 16.5 m (AP6): NOK 793 with 12% VAT;
+//     Moss–Horten's own list for 2027 isn't here: not priced, and missing.
+func TestRates2027(t *testing.T) {
+	two := rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}
+	montBlanc := [][2]float64{{6.85, 45.92}, {6.86072, 45.90100}, {6.90, 45.85}}
+	m1 := [][2]float64{{-6.3303, 53.6500}, {-6.3303, 53.6750}}
+	m50 := [][2]float64{{-6.3785, 53.3600}, {-6.3785, 53.3800}}
+	m6 := [][2]float64{{-1.7296, 52.5200}, {-1.729643, 52.529124}, {-1.729678, 52.54144}, {-1.74938, 52.557982}, {-1.796744, 52.595927},
+		{-1.822424, 52.643702}, {-1.881197, 52.650629}, {-1.966462, 52.662794}, {-2.033988, 52.670872}, {-2.064168, 52.664986}, {-2.0750, 52.6700}}
+	halhjem := [][2]float64{{5.45, 60.145}, {5.426593, 60.130535}, {5.33536, 59.977416}, {5.32, 59.97}}
+	for _, tc := range []struct {
+		name, cc, day string
+		path          [][2]float64
+		truck         rates.Truck
+		etc           bool
+		want          float64
+	}{
+		{"Mont Blanc", "FR", "2026-12-31", montBlanc, truck40, false, 337.33},
+		{"Mont Blanc", "FR", "2027-01-01", montBlanc, truck40, false, 346.92},
+		{"Mont Blanc", "FR", "2027-01-01", montBlanc, two, false, 172.67},
+		{"M1", "IE", "2026-12-31", m1, truck40, false, 7.50 / 1.23},
+		{"M1", "IE", "2027-01-01", m1, truck40, false, 7.80 / 1.23},
+		{"M1", "IE", "2027-01-01", m1, two, false, 6.10 / 1.23},
+		{"M50", "IE", "2027-01-01", m50, truck40, false, 8.10},
+		{"M50 by tag", "IE", "2027-01-01", m50, truck40, true, 6.80},
+		{"M6 Toll", "GB", "2027-01-04", m6, truck40, false, 20.90 / 1.2},
+		{"M6 Toll", "GB", "2027-01-05", m6, truck40, false, 21.20 / 1.2},
+		{"M6 Toll, breeze", "GB", "2027-01-05", m6, truck40, true, 18.60 / 1.2},
+		{"Halhjem-Sandvikvåg", "NO", "2026-12-31", halhjem, truck40, false, 765 / 1.12},
+		{"Halhjem-Sandvikvåg", "NO", "2027-01-01", halhjem, truck40, false, 793 / 1.12},
+	} {
+		date, _ := time.Parse(time.DateOnly, tc.day)
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{tc.cc: 50}, Path: tc.path}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, noFuel: true, Truck: tc.truck, ETC: tc.etc, FX: map[string]float64{"GBP": 0.84, "NOK": 11.7}}, date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			// (Not the UK's levy per day nor France's motorways: the passage.)
+			if l.Country == tc.cc && (tc.cc != "GB" || strings.Contains(l.Section, "M6 Toll")) && (tc.cc != "FR" || strings.Contains(l.Section, "Mont Blanc")) {
+				got += l.Amount
+			}
+		}
+		if math.Abs(got-tc.want) > 0.011 {
+			t.Errorf("%s %s etc %v: %.2f, want %.2f: %v", tc.name, tc.day, tc.etc, got, tc.want, r.Lines)
+		}
+	}
+}
+
+// Moss–Horten in 2027: its fare missing, not silently left out.
+func TestMossHorten2027Missing(t *testing.T) {
+	// (OpenStreetMap way 228431771, with a road at each end.)
+	path := [][2]float64{{10.67, 59.435}, {10.65425, 59.42944}, {10.65393, 59.42782}, {10.65345, 59.42646}, {10.6526, 59.4252}, {10.65066, 59.42344}, {10.64779, 59.42152}, {10.64459, 59.41958}, {10.63775, 59.41641}, {10.62495, 59.41207}, {10.60398, 59.41068}, {10.58273, 59.41043}, {10.56147, 59.41019}, {10.54022, 59.40994}, {10.51896, 59.40969}, {10.50001, 59.41088}, {10.49088, 59.41213}, {10.48938, 59.41214}, {10.47, 59.41}}
+	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 12.6, CountryKm: map[string]float64{"NO": 12.6}, Path: path, RouteParts: map[string]float64{"ferry": 9.9},
+		Parts:           []sootcase.Part{{Kind: "road", DistanceKm: 1.5}, {Kind: "ferry", DistanceKm: 9.9, TTWKg: 25}, {Kind: "road", DistanceKm: 1.2}},
+		CountrySections: []sootcase.CountrySection{{Country: "NO", FromKm: 0, ToKm: 1.5}, {Country: "NO", FromKm: 1.5, ToKm: 11.4, Ferry: true}, {Country: "NO", FromKm: 11.4, ToKm: 12.6}}}}}
+	for day, missing := range map[string]bool{"2026-12-31": false, "2027-01-15": true} {
+		d, _ := time.Parse(time.DateOnly, day)
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"NOK": 11.7}}, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.ContainsFunc(r.Missing, func(m Missing) bool { return m.Charge == FerryFare }); got != missing {
+			t.Errorf("Moss-Horten %s: ferry fare missing %v, want %v: %+v", day, got, missing, r.Missing)
+		}
+	}
+}
+
+// Lithuania's distance toll (Via Toll, LTSA order 2BE-97) replaces the
+// vignette on 1 January 2027: EUR per km by the motor vehicle's own axles,
+// EURO class in CO2 class 1, and CO2 class.
+func TestLithuaniaViaToll(t *testing.T) {
+	artic := rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}
+	with := func(f func(*rates.Truck)) rates.Truck { x := artic; f(&x); return x }
+	for _, tc := range []struct {
+		day   string
+		truck rates.Truck
+		want  float64 // for 100 km
+	}{
+		{"2026-12-31", artic, 13}, // the vignette's day
+		{"2027-01-01", artic, 11.1},
+		{"2027-06-01", with(func(x *rates.Truck) { x.MotorAxles = 3; x.Euro = 5 }), 13.2},
+		{"2027-06-01", with(func(x *rates.Truck) { x.MotorAxles = 3; x.CO2Class = 3 }), 11.0},
+		{"2027-06-01", with(func(x *rates.Truck) { x.MotorAxles = 3; x.CO2Class = 5 }), 9.8},
+		{"2027-06-01", rates.Truck{MaxMassKg: 32000, Axles: 4, MotorAxles: 4, Euro: 6, CO2Class: 1}, 11.5},
+		{"2027-06-01", rates.Truck{MaxMassKg: 12000, Axles: 2, MotorAxles: 2, Euro: 6, CO2Class: 1}, 7.4},
+		{"2027-12-31", rates.Truck{MaxMassKg: 7500, Axles: 2, MotorAxles: 2, Euro: 4, CO2Class: 1}, 7.8},
+		{"2027-06-01", rates.Truck{MaxMassKg: 3500, Axles: 2, MotorAxles: 2, Euro: 6, CO2Class: 1}, 0},
+	} {
+		date, _ := time.Parse(time.DateOnly, tc.day)
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 100, CountryKm: map[string]float64{"LT": 100}}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, noFuel: true, Truck: tc.truck}, date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if l.Country == "LT" {
+				got += l.Amount
+			}
+		}
+		if math.Abs(got-tc.want) > 0.001 {
+			t.Errorf("LT %s %+v: %.2f, want %.2f: %v", tc.day, tc.truck, got, tc.want, r.Lines)
+		}
+	}
+}
+
 // The Maurice-Lemaire tunnel (APRR, barrier at Lusse) and the Puymorens
 // tunnel (ASF): class 3 (two axles) 19.00 and 26.40 EUR with VAT, class 4
 // 31.90 and 43.50 (APRR's TML sheet of 1 February 2026, ASF's guide of 1
@@ -1160,6 +1294,58 @@ func TestAtlandesEuro(t *testing.T) {
 		}
 		if math.Abs(got-tc.want) > 0.011 {
 			t.Errorf("%+v: %.2f, want %.2f: %v", tc.truck, got, tc.want, r.Lines)
+		}
+	}
+}
+
+// Latvia's 3001-3500 kg trucks pay transitional provision 5's rates until
+// 30 June 2027 (EURO VI 5 EUR a day, EURO V 6, EURO IV 7; zero-emission
+// nothing) and Annex 2's from 1 July 2027 (7, 9 and 10; nothing): the
+// amendment of 18 December 2026 (Latvijas Vēstnesis 247, 2026) moved the
+// day from 1 January 2027.
+func TestLatvia3500(t *testing.T) {
+	for _, tc := range []struct {
+		date time.Time
+		euro int
+		want float64
+	}{
+		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC), 5, 6},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), 5, 6},
+		{time.Date(2027, 7, 4, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2027, 7, 4, 0, 0, 0, 0, time.UTC), 5, 9},
+		{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), 6, 5},
+		{time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC), 6, 7},
+		{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), 4, 7},
+		{time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC), 4, 10},
+	} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: tc.euro, CO2Class: 1}}, tc.date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if l.Country == "LV" {
+				got += l.Amount
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s EURO %d: %.2f, want %.2f: %v", tc.date.Format("2006-01-02"), tc.euro, got, tc.want, r.Lines)
+		}
+	}
+	// Zero-emission (CO2 class 5) 3001-3500 kg pays nothing in either table.
+	for _, d := range []time.Time{time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC), time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC)} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 50, CountryKm: map[string]float64{"LV": 50}}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 500, Truck: rates.Truck{MaxMassKg: 3500, Axles: 2, Euro: 6, CO2Class: 5}}, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range r.Lines {
+			if l.Country == "LV" && l.Amount != 0 {
+				t.Errorf("%s zero-emission: %.2f, want 0: %v", d.Format("2006-01-02"), l.Amount, r.Lines)
+			}
 		}
 	}
 }
@@ -1645,6 +1831,66 @@ func TestNetherlands2027(t *testing.T) {
 	}
 }
 
+// Passages are timed by Sootcase's driving time leg by leg, spread over
+// each leg's km; avg_speed_kmh given, at it; a leg without a time: 70.
+func TestLegClock(t *testing.T) {
+	// Two legs of about 10 km each: a slow city one (30 min), a fast one (6).
+	a, b := [][2]float64{{12, 55}, {12, 55.09}}, [][2]float64{{12, 55.09}, {12, 55.18}}
+	res := sootcase.Result{Legs: []sootcase.LegResult{{DurationH: 0.5, Path: a}, {DurationH: 0.1, Path: b}}}
+	c := legClock(res)
+	k1 := newTrack(a).cum[1]
+	if len(c) != 2 || c[0].km != k1 || math.Abs(c[1].km-k1-newTrack(b).cum[1]) > 1e-9 || math.Abs(c[1].h-0.6) > 1e-9 {
+		t.Fatalf("clock %+v", c)
+	}
+	req := Request{clock: c}
+	for _, x := range []struct{ km, h float64 }{{0, 0}, {k1 / 2, 0.25}, {k1, 0.5}, {k1 * 1.5, 0.55}, {k1 * 2, 0.6}, {k1 * 2.5, 0.75}} {
+		if got := driveH(req, x.km); math.Abs(got-x.h) > 1e-9 {
+			t.Errorf("%.2f km: %v h, want %v", x.km, got, x.h)
+		}
+	}
+	// Places by Sootcase's km (12 and 8 km legs) are put on the path leg
+	// by leg: Sootcase's km 16 is half way along the second leg's path.
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 12, 8
+	req.clock = legClock(res)
+	for _, x := range []struct{ skm, km float64 }{{0, 0}, {6, k1 / 2}, {12, k1}, {16, k1 * 1.5}, {20, k1 * 2}, {25, k1 * 2.5}} {
+		if got := req.onPath(x.skm); math.Abs(got-x.km) > 1e-9 {
+			t.Errorf("Sootcase's km %v: path km %v, want %v", x.skm, got, x.km)
+		}
+	}
+	if got := (Request{}).onPath(16); got != 16 {
+		t.Errorf("no clock: %v", got)
+	}
+	res.Legs[0].DistanceKm, res.Legs[1].DistanceKm = 0, 0
+	req.AvgSpeedKmh = 50
+	if got := req.onPath(16); got != 16 {
+		t.Errorf("avg_speed_kmh: %v", got)
+	}
+	if got := driveH(req, 10); got != 0.2 {
+		t.Errorf("avg_speed_kmh 50: %v h", got)
+	}
+	res.Legs[1].DurationH = 0
+	if c := legClock(res); c != nil {
+		t.Errorf("a leg without a time: clock %+v", c)
+	}
+	if got := driveH(Request{}, 7); got != 0.1 {
+		t.Errorf("no clock: %v h", got)
+	}
+	// Priced: the provenance says so; and a departure at 23:50 crosses
+	// midnight by Sootcase's time (30 min), not at 70 km/h (9 min).
+	res.Legs[1].DurationH = 0.1
+	for i := range res.Legs {
+		res.Legs[i].DistanceKm, res.Legs[i].CountryKm = k1, map[string]float64{"DK": k1}
+	}
+	r, err := Price(res, all(t), Request{CargoKg: 1000, Truck: truck40, Time: "08:00"}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(r.Provenance.Assumed) == 0 || !strings.HasPrefix(r.Provenance.Assumed[0], "station passage times: each leg's driving time from Sootcase") {
+		t.Errorf("%v: assumed %v", err, r.Provenance.Assumed)
+	}
+	at, _ := passage(Request{Time: "23:50", clock: c}, time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC), k1, "DK")
+	if at.Format("2006-01-02 15:04") != "2026-11-04 00:20" {
+		t.Errorf("passage %v", at)
+	}
+}
+
 // Driving time to elapsed time under Regulation 561/2006: a 45-minute
 // break after 4.5 hours, an 11-hour rest after 9.
 func TestWithRest(t *testing.T) {
@@ -1786,8 +2032,9 @@ func TestPrice_FuelCountry(t *testing.T) {
 		}
 	}
 	// Norway's CO2-avgift on mineral oil per litre: NOK 3.79 in 2025, 4.42 in
-	// 2026 but 3.09 on road diesel from 1 May to 31 August.
-	for d, want := range map[string]float64{"2024-06-01": 3.17, "2025-06-01": 3.79, "2026-06-01": 3.09, "2026-11-03": 4.42} {
+	// 2026 but 3.09 on road diesel from 1 May to 31 August, 5.13 in 2027
+	// (Stortingsvedtak of 14 December 2026).
+	for d, want := range map[string]float64{"2024-06-01": 3.17, "2025-06-01": 3.79, "2026-06-01": 3.09, "2026-12-31": 4.42, "2027-01-01": 5.13} {
 		date, _ := time.Parse("2006-01-02", d)
 		r, err = Price(cphHam, all(t), Request{CargoKg: 20000, Truck: truck40, FuelCountry: "NO", DieselL: 100, FX: map[string]float64{"NOK": 11.5}}, date)
 		if err != nil {
@@ -1799,7 +2046,8 @@ func TestPrice_FuelCountry(t *testing.T) {
 	}
 	// Albania's taksa e karbonit on gazoil: 3 lekë per litre (ligj 9975/2008,
 	// neni 4 pika 6), converted at the Bank of Albania's rate of the day.
-	for d := range map[string]bool{"2024-06-03": true, "2026-11-03": true} {
+	// (Version 9 of the law, from 27 December 2026, keeps it.)
+	for d := range map[string]bool{"2024-06-03": true, "2026-11-03": true, "2026-12-28": true} {
 		date, _ := time.Parse("2006-01-02", d)
 		perEUR, _, _, ok := fx.NationalOnDate("ALL", date)
 		if !ok {
@@ -1856,9 +2104,9 @@ func TestPrice_FuelCountry(t *testing.T) {
 			t.Errorf("PL %s: %+v", d, l)
 		}
 	}
-	// Luxembourg's taxe CO2 on gas oil motor fuel: EUR 120.86, 132.55 and
-	// 144.60 per 1,000 litres in 2024, 2025 and 2026.
-	for d, want := range map[string]float64{"2024-06-01": 0.12086, "2025-06-01": 0.13255, "2026-11-03": 0.1446} {
+	// Luxembourg's taxe CO2 on gas oil motor fuel: EUR 120.86, 132.55,
+	// 144.60 and 156.74 per 1,000 litres in 2024, 2025, 2026 and 2027.
+	for d, want := range map[string]float64{"2024-06-01": 0.12086, "2025-06-01": 0.13255, "2026-11-03": 0.1446, "2027-01-01": 0.15674} {
 		date, _ := time.Parse("2006-01-02", d)
 		r, err = Price(cphHam, all(t), Request{CargoKg: 20000, Truck: truck40, FuelCountry: "LU", DieselL: 1000}, date)
 		if err != nil {
@@ -1915,9 +2163,10 @@ func TestPrice_FuelCountry(t *testing.T) {
 		}
 	}
 	// Portugal's adicionamento: the portarias of 2024 (each in force the next
-	// working day), 67.395 in 2025, 70.0405 in 2026.
+	// working day), 67.395 in 2025, 70.0405 in 2026, 78.2859 in 2027
+	// (Ofício Circulado 25126/2026).
 	for d, want := range map[string]float64{"2024-08-23": 56.246, "2024-08-26": 68.368, "2024-09-13": 74.429,
-		"2024-09-16": 81, "2025-06-01": 67.395, "2026-11-03": 70.0405} {
+		"2024-09-16": 81, "2025-06-01": 67.395, "2026-11-03": 70.0405, "2027-03-01": 78.2859} {
 		date, _ := time.Parse("2006-01-02", d)
 		r, err = Price(cphHam, all(t), Request{CargoKg: 20000, Truck: truck40, FuelCountry: "PT"}, date)
 		if err != nil {
@@ -3231,18 +3480,24 @@ func TestBelarus(t *testing.T) {
 	}
 }
 
-// Poland's A4 Katowice-Kraków: PLN at each of its two plazas, by the motor
-// vehicle's axles and the trailer: a 2-axle tractor with a semi-trailer is
-// category 3 (32), a 3-axle one category 4 (55); without motor_axles all 5
-// axles count (55).
+// plNet is a Polish concession's price paid at the plaza, which includes 23%
+// VAT, as priced: without VAT, in cents.
+func plNet(gross float64) float64 { return math.Round(gross/1.23*100) / 100 }
+
+// Poland's A4 Katowice-Kraków: PLN at each of its two plazas, by the axles
+// of the vehicle with its trailer, without 23% VAT: a 5-axle tractor with
+// semi-trailer is category 4 (55 / 1.23) whatever the tractor's own axles;
+// a 3-axle rigid category 3 (32 / 1.23).
 func TestPolandA4(t *testing.T) {
 	path := [][2]float64{{19.10, 50.20}, {19.18585, 50.19675}, {19.40, 50.15}, {19.79135, 50.0832}, {19.85, 50.08}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 60, CountryKm: map[string]float64{"PL": 60}, Path: path}}}
+	rigid3 := rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}
 	for _, c := range []struct {
 		motor int
+		tr    rates.Truck
 		want  float64
-	}{{0, 110}, {2, 64}, {3, 110}} {
-		tr := truck40
+	}{{0, truck40, 2 * plNet(55)}, {2, truck40, 2 * plNet(55)}, {3, truck40, 2 * plNet(55)}, {0, rigid3, 2 * plNet(32)}} {
+		tr := c.tr
 		tr.MotorAxles = c.motor
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3255,13 +3510,14 @@ func TestPolandA4(t *testing.T) {
 			}
 		}
 		if math.Abs(got-c.want) > 0.001 {
-			t.Errorf("motor axles %d: %v, want %v: %+v", c.motor, got, c.want, r.Lines)
+			t.Errorf("%d axles, motor axles %d: %v, want %v: %+v", c.tr.Axles, c.motor, got, c.want, r.Lines)
 		}
 	}
 }
 
 // Poland's A1 Rusocin-Toruń (AmberOne): a closed system, PLN 71 including
-// VAT from Rusocin to Nowa Wieś for categories 2-4; Pelplin-Grudziądz 28.
+// VAT from Rusocin to Nowa Wieś for categories 2-4; Pelplin-Grudziądz 28;
+// priced without 23% VAT.
 func TestPolandA1(t *testing.T) {
 	full := [][2]float64{{18.60, 54.24}, {18.61234, 54.22681}, {18.6943, 54.0997}, {18.6743, 54.0349}, {18.6429, 53.9302}, {18.6333, 53.7387},
 		{18.6175, 53.6034}, {18.6176, 53.4740}, {18.6928, 53.4257}, {18.7078, 53.2900}, {18.7555, 53.0927}, {18.7376, 53.0356}, {18.7345, 53.0098}, {18.70, 52.98}}
@@ -3269,7 +3525,7 @@ func TestPolandA1(t *testing.T) {
 	for _, c := range []struct {
 		path [][2]float64
 		want float64
-	}{{full, 71}, {part, 28}} {
+	}{{full, plNet(71)}, {part, plNet(28)}} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 150, CountryKm: map[string]float64{"PL": 150}, Path: c.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: truck40, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3287,10 +3543,11 @@ func TestPolandA1(t *testing.T) {
 	}
 }
 
-// Poland's A2 Świecko-Konin (Autostrada Wielkopolska), Rzepin to Konin Modła:
-// category 4 (5 axles counted, or a 3-axle tractor with a trailer) 535,
-// category 3 (2-axle tractor with a semi-trailer) 364, category 2 (2-axle
-// rigid) 253.
+// Poland's A2 Świecko-Konin (Autostrada Wielkopolska), Rzepin to Konin Modła,
+// by the axles of the vehicle with its trailer, without 23% VAT: category 4
+// (4 or more axles: a tractor with semi-trailer, whatever the tractor's own
+// axles) 535 / 1.23, category 3 (3-axle rigid) 364 / 1.23, category 2
+// (2-axle rigid) 253 / 1.23.
 func TestPolandA2(t *testing.T) {
 	path := [][2]float64{{14.80, 52.33}, {14.8736, 52.3328}, {14.9035, 52.3348}, {15.0874, 52.3252}, {15.5504, 52.3236}, {15.8728, 52.3291}, {16.1008, 52.3589},
 		{16.5667, 52.3765}, {16.7318, 52.3506}, {16.7766, 52.3505}, {17.1212, 52.3199}, {17.1512, 52.3106}, {17.5300, 52.3159}, {17.8138, 52.2552}, {17.9515, 52.2219},
@@ -3300,10 +3557,11 @@ func TestPolandA2(t *testing.T) {
 		tr   rates.Truck
 		want float64
 	}{
-		{truck40, 535},
-		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, 364},
-		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, 535},
-		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, 253},
+		{truck40, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 40000, Axles: 6, MotorAxles: 3, Euro: 6, CO2Class: 1}, plNet(535)},
+		{rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, plNet(364)},
+		{rates.Truck{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, plNet(253)},
 	} {
 		r, err := Price(trip, all(t), Request{CargoKg: 8000, Truck: c.tr, FX: map[string]float64{"PLN": 1}}, time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
 		if err != nil {
@@ -3347,7 +3605,7 @@ func TestPolandLeftOutNote(t *testing.T) {
 }
 
 // The A2's earlier price lists, Konin Modła-Świecko in categories 2, 3
-// and 4: PLN 193, 274, 394 from 11 March 2024; 205, 292, 421 from 11 September 2024; 220, 316, 454 from 11
+// and 4 (priced without 23% VAT): PLN 193, 274, 394 from 11 March 2024; 205, 292, 421 from 11 September 2024; 220, 316, 454 from 11
 // March 2025; 229, 328, 478 from 11 September 2025; 247, 355, 520 from 11
 // March 2026.
 func TestPolandA2History(t *testing.T) {
@@ -3355,7 +3613,7 @@ func TestPolandA2History(t *testing.T) {
 		{16.5667, 52.3765}, {16.7318, 52.3506}, {16.7766, 52.3505}, {17.1212, 52.3199}, {17.1512, 52.3106}, {17.5300, 52.3159}, {17.8138, 52.2552}, {17.9515, 52.2219},
 		{18.0199, 52.2054}, {18.2152, 52.1622}, {18.30, 52.15}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 250, CountryKm: map[string]float64{"PL": 250}, Path: path}}}
-	trucks := []rates.Truck{{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, {MaxMassKg: 40000, Axles: 5, MotorAxles: 2, Euro: 6, CO2Class: 1}, truck40}
+	trucks := []rates.Truck{{MaxMassKg: 18000, Axles: 2, Euro: 6, CO2Class: 1}, {MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}, truck40}
 	for d, want := range map[string][3]float64{"2024-06-01": {193, 274, 394}, "2024-12-01": {205, 292, 421}, "2025-06-01": {220, 316, 454}, "2025-12-01": {229, 328, 478}, "2026-06-01": {247, 355, 520}} {
 		day, _ := time.Parse("2006-01-02", d)
 		for i, tr := range trucks {
@@ -3369,8 +3627,8 @@ func TestPolandA2History(t *testing.T) {
 					got += l.Amount
 				}
 			}
-			if math.Abs(got-want[i]) > 0.001 {
-				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, want[i])
+			if math.Abs(got-plNet(want[i])) > 0.001 {
+				t.Errorf("A2 %s category %d: %v, want %v", d, i+2, got, plNet(want[i]))
 			}
 		}
 	}
@@ -3444,9 +3702,9 @@ func TestIcelandCrossings(t *testing.T) {
 	}
 }
 
-// The A4 Katowice-Kraków's earlier price lists: a 2-axle tractor with a
-// semi-trailer (category 3) and a 3-axle one with a trailer (category 4)
-// at both plazas.
+// The A4 Katowice-Kraków's earlier price lists, without 23% VAT: a 3-axle
+// rigid (category 3) and a tractor with semi-trailer (category 4) at both
+// plazas.
 func TestPolandA4History(t *testing.T) {
 	path := [][2]float64{{19.10, 50.20}, {19.18585, 50.19675}, {19.40, 50.15}, {19.79135, 50.0832}, {19.85, 50.08}}
 	trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 60, CountryKm: map[string]float64{"PL": 60}, Path: path}}}
@@ -3459,9 +3717,11 @@ func TestPolandA4History(t *testing.T) {
 		{time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC), 58, 98},
 		{time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 60, 104},
 	} {
-		for motor, want := range map[int]float64{2: c.cat3, 3: c.cat4} {
+		for axles, want := range map[int]float64{3: 2 * plNet(c.cat3/2), 5: 2 * plNet(c.cat4/2)} { // two plazas, each in cents
 			tr := truck40
-			tr.MotorAxles = motor
+			if axles == 3 {
+				tr = rates.Truck{MaxMassKg: 26000, Axles: 3, Euro: 6, CO2Class: 1}
+			}
 			r, err := Price(trip, all(t), Request{CargoKg: 20000, Truck: tr, FX: map[string]float64{"PLN": 1}}, c.day)
 			if err != nil {
 				t.Fatal(err)
@@ -3473,7 +3733,7 @@ func TestPolandA4History(t *testing.T) {
 				}
 			}
 			if math.Abs(got-want) > 0.001 {
-				t.Errorf("%s motor axles %d: %v, want %v", c.day.Format("2006-01-02"), motor, got, want)
+				t.Errorf("%s %d axles: %v, want %v", c.day.Format("2006-01-02"), axles, got, want)
 			}
 		}
 	}
@@ -3835,10 +4095,48 @@ func TestMessina(t *testing.T) {
 	}
 }
 
+// The Strait of Messina in December 2026 (Caronte & Tourist's fares valid
+// 1-31 December, fuel surcharge 8.80 EUR): 15.51-16.50 m one way 165.30
+// EUR Messina-Villa San Giovanni and 224.00 back, 11.51-12.50 m 141.30 and
+// 197.10, plus 4.30 EUR per trip for the port company's services.
+func TestMessinaDecember(t *testing.T) {
+	date := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	toCalabria := [][2]float64{{15.522, 38.130}, {15.529591, 38.136352}, {15.615476, 38.213285}, {15.635, 38.218}}
+	toSicily := [][2]float64{{15.635, 38.218}, {15.615476, 38.213285}, {15.529591, 38.136352}, {15.522, 38.130}}
+	rigid := truck40
+	rigid.LengthM = 12
+	for _, tc := range []struct {
+		name  string
+		path  [][2]float64
+		truck rates.Truck
+		want  float64
+	}{
+		{"to Calabria, 16.5 m", toCalabria, truck40, 169.60},
+		{"to Sicily, 16.5 m", toSicily, truck40, 228.30},
+		{"to Calabria, 12 m", toCalabria, rigid, 145.60},
+		{"to Sicily, 12 m", toSicily, rigid, 201.40},
+	} {
+		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 20, CountryKm: map[string]float64{"IT": 20}, Path: tc.path}}}
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck}, date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := 0.0
+		for _, l := range r.Lines {
+			if strings.Contains(l.Section, "Strait of Messina") {
+				got += l.Amount
+			}
+		}
+		if math.Abs(got-tc.want) > 0.011 {
+			t.Errorf("%s: %.2f EUR, want %.2f: %v", tc.name, got, tc.want, r.Notes)
+		}
+	}
+}
+
 // Bornholmslinjen's freight prices (loaded, excluding VAT): 2026 Køge-Rønne
 // 1,013 DKK for a semi-trailer to 17 m (1,078 in 2027), Ystad-Rønne 1,065
 // DKK for a road train to 19 m, Rønne-Sassnitz 2,495 DKK; a 12 m rigid
-// truck, a lorry over 10 m, 703 DKK on Køge-Rønne.
+// truck, a lorry over 10 m, 703 DKK on Køge-Rønne (744 in 2027).
 func TestBornholm(t *testing.T) {
 	koge := [][2]float64{{12.19, 55.456}, {12.202263, 55.454895}, {14.625569, 55.087042}, {14.69, 55.10}}
 	ystad := [][2]float64{{13.826, 55.427}, {13.801016, 55.395578}, {14.627326, 55.08976}, {14.69, 55.10}}
@@ -3858,6 +4156,7 @@ func TestBornholm(t *testing.T) {
 		{"Køge-Rønne, semi-trailer, 2026", koge, truck40, d26, 1013},
 		{"Køge-Rønne, semi-trailer, 2027", koge, truck40, d27, 1078},
 		{"Køge-Rønne, 12 m lorry, 2026", koge, rigid, d26, 703},
+		{"Køge-Rønne, 12 m lorry, 2027", koge, rigid, d27, 744},
 		{"Ystad-Rønne, road train, 2026", ystad, train, d26, 1065},
 		{"Rønne-Sassnitz, semi-trailer, 2026", sassnitz, truck40, d26, 2495},
 	} {
@@ -3890,6 +4189,7 @@ func TestScandlines(t *testing.T) {
 	both := append(append(append([][2]float64{}, pr...), [2]float64{12.0, 55.3}, [2]float64{12.5, 55.9}), hh...)
 	length := func(m float64) rates.Truck { tr := truck40; tr.LengthM = m; return tr }
 	nov, jun := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), time.Date(2026, 6, 15, 0, 0, 0, 0, time.UTC)
+	jan27 := time.Date(2027, 1, 20, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name  string
 		path  [][2]float64
@@ -3906,6 +4206,12 @@ func TestScandlines(t *testing.T) {
 		{"Rostock-Gedser, 16.5 m", rg, truck40, nov, 236.20 + 17*(4.59+1.66)},
 		{"Helsingør-Helsingborg, 16.5 m", hh, truck40, nov, 169.30 + 17*(1.18+0.45)},
 		{"Puttgarden-Rødby and Helsingør-Helsingborg: transit", both, truck40, nov, 403.70 + 17*(1.64+0.88+1.18+0.45)},
+		// January 2027: the 2027 tariffs (Freight_Tariffs_2027_...) and
+		// Øresundslinjen's 2027 tariff, with January 2027's surcharges.
+		{"Puttgarden-Rødby, 16.5 m, January 2027", pr, truck40, jan27, 270.60 + 17*(1.24+0.88)},
+		{"Rostock-Gedser, 16.5 m, January 2027", rg, truck40, jan27, 240.90 + 17*(3.44+1.66)},
+		{"Helsingør-Helsingborg, 16.5 m, January 2027", hh, truck40, jan27, 172.60 + 17*(1.96+0.45)},
+		{"transit, 16.5 m, January 2027", both, truck40, jan27, 411.80 + 17*(1.24+0.88+1.96+0.45)},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 200, CountryKm: map[string]float64{"DK": 200}, Path: tc.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck}, tc.date)
@@ -3976,6 +4282,7 @@ func TestPOLSCA(t *testing.T) {
 	gk := [][2]float64{{18.68, 54.40}, {18.781135, 54.522891}, {14.904184, 56.07921}, {14.82, 56.16}}
 	length := func(m float64) rates.Truck { tr := truck40; tr.LengthM = m; return tr }
 	nov, apr, jun := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 15, 0, 0, 0, 0, time.UTC), time.Date(2026, 6, 30, 0, 0, 0, 0, time.UTC)
+	dec := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC) // the 10 December tariff, the BES from 1 December
 	for _, tc := range []struct {
 		name  string
 		path  [][2]float64
@@ -3991,6 +4298,9 @@ func TestPOLSCA(t *testing.T) {
 		{"Gdańsk-Nynäshamn, 16.5 m", gn, truck40, nov, 17 * (39 + 25.80)},
 		{"Gdańsk-Karlshamn, road train", gk, length(18.75), nov, 19 * (30 + 16.36)},
 		{"Gdańsk-Karlshamn before it opened", gk, truck40, jun, 0},
+		{"Świnoujście-Ystad, 16.5 m, December", sy, truck40, dec, 17 * (25 + 12.59)},
+		{"Gdańsk-Nynäshamn, 16.5 m, December", gn, truck40, dec, 17 * (39 + 25.03)},
+		{"Gdańsk-Karlshamn, road train, December", gk, length(18.75), dec, 19 * (30 + 15.87)},
 	} {
 		trip := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 300, CountryKm: map[string]float64{"PL": 150, "SE": 150}, Path: tc.path}}}
 		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: tc.truck, FX: map[string]float64{"PLN": 4.25, "SEK": 11}}, tc.date)
@@ -4047,6 +4357,7 @@ func TestDanishFerries(t *testing.T) {
 		{"Esbjerg-Nordby, road train, 2027", "FANØLINJEN", nordby, length(18.75), d27, 1980 / 1.25},
 		{"Spodsbjerg-Tårs, semi-trailer", "LANGELANDSLINJEN", tars, truck40, d26, 1330 / 1.25},
 		{"Spodsbjerg-Tårs, 25.25 m", "LANGELANDSLINJEN", tars, length(25.25), d26, 1993 / 1.25},
+		{"Spodsbjerg-Tårs, semi-trailer, to 31 March 2027", "LANGELANDSLINJEN", tars, truck40, d27, 1330 / 1.25},
 		{"Aarhus-Odden, semi-trailer", "MOLSLINJEN", aarhus, truck40, d26, 1500},
 		{"Aarhus-Odden, 12 m lorry", "MOLSLINJEN", aarhus, length(12), d26, 1100},
 		{"Ebeltoft-Odden, road train", "MOLSLINJEN", ebeltoft, length(18.75), d26, 1500},
@@ -4330,12 +4641,12 @@ func TestDanishFerries(t *testing.T) {
 		}
 	}
 	// Halhjem–Sandvikvåg (Norway's table, a crossing ferries/data hasn't):
-	// priced in 2026; in 2027, its table ended, "ended" only, not also
-	// "no_table".
+	// priced in 2026 and 2027; in 2028, its table ended, "ended" only, not
+	// also "no_table".
 	halhjem := sootcase.Result{Legs: []sootcase.LegResult{{DistanceKm: 20.8, CountryKm: map[string]float64{"NO": 20.8}, Path: [][2]float64{{5.45, 60.145}, {5.426593, 60.130535}, {5.33536, 59.977416}, {5.32, 59.97}}, RouteParts: map[string]float64{"ferry": 17.8},
 		Parts:           []sootcase.Part{{Kind: "road", DistanceKm: 2}, {Kind: "ferry", DistanceKm: 17.8, TTWKg: 25}, {Kind: "road", DistanceKm: 1}},
 		CountrySections: []sootcase.CountrySection{{Country: "NO", FromKm: 0, ToKm: 2}, {Country: "NO", FromKm: 2, ToKm: 19.8, Ferry: true}, {Country: "NO", FromKm: 19.8, ToKm: 20.8}}}}}
-	for day, want := range map[string]string{"2026-11-20": "", "2027-01-15": "ended"} {
+	for day, want := range map[string]string{"2026-11-20": "", "2027-01-15": "", "2028-01-15": "ended"} {
 		d, _ := time.Parse(time.DateOnly, day)
 		r, err := Price(halhjem, all(t), Request{CargoKg: 1000, Truck: truck40, FX: map[string]float64{"NOK": 11.7}}, d)
 		if err != nil {
@@ -4912,13 +5223,15 @@ func TestDenmarkSegments(t *testing.T) {
 		}
 	}
 	// A truck the version doesn't charge (7.5 t before 5 January 2027): none
-	// listed; across midnight into L 40's rates, once.
+	// listed; across midnight into L 40's rates (the DK km by the hour,
+	// spans as Calculate sets them), once.
 	for _, c := range []struct {
 		date time.Time
 		at   string
 		n    int
 	}{{time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC), "", 0}, {time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), "23:59", 2}} {
-		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at}, c.date)
+		r, err := Price(trip, all(t), Request{CargoKg: 1000, Truck: rates.Truck{MaxMassKg: 7500, Axles: 2, Euro: 6, CO2Class: 1}, roadKm: rk, Time: c.at,
+			spans: map[string][][2]float64{"DK": {{0, 2.26}}}}, c.date)
 		if err != nil || len(r.TollSegments) != c.n {
 			t.Errorf("7.5 t %s %s: %v, toll segments %+v, want %d", c.date.Format(time.DateOnly), c.at, err, r.TollSegments, c.n)
 		}
@@ -4931,7 +5244,7 @@ func TestDenmarkSegments(t *testing.T) {
 }
 
 // From 5 January 2027 trucks of 3.501-11.999 kg pay the vejafgift
-// (lovforslag L 40): 100 km of a 7.5 t truck of CO2 class 1 is 78 kr.,
+// (lov nr. 1512, L 40): 100 km of a 7.5 t truck of CO2 class 1 is 78 kr.,
 // of class 4 41 kr.; a zero-emission one of 4.250 kg pays nothing (and
 // nothing is missing), one of 4.251 kg 13 kr.; the day before, a 7.5 t
 // truck pays none.

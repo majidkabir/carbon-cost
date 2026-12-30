@@ -110,15 +110,23 @@ def bands(items, over=None):
         out[-1] = (out[-1][0], start, out[-1][2])  # the last band runs to where the price per metre begins
         base = out[-1][2]
         for m in range(start + 1, MAX_M + 1):  # each started metre over
-            out.append((m - 1, m, base + per * (m - start)))
+            out.append((m - 1, m, round(base + per * (m - start), 2)))
     return out
 
 
 def molslinjen_family(page, op):
-    """{year: (bands, VAT note)} from a "Priser <year>" freight page."""
+    """{year: (bands, VAT note, items, per metre, last day)} from a "Priser
+    <year>" freight page; the last day is the year's, or the one a "Priser
+    fra 1. januar <year> - <day>" heading gives."""
     years = re.findall(r"Gældende fra 1\. januar til 31\. december (\d{4})", page) or re.findall(r"Priser (\d{4}) Priser for lastbiler", page) \
         or re.findall(r"Priser (\d{4}) Priser opgives", page)
-    heads = []
+    heads, ends = [], {}
+    if m := re.search(r"Priser fra 1\. januar (\d{4}) - (\d{1,2})\. (\w+) (\d{4}) Priser opgives i DKK (?:inkl|ekskl)\. moms", page):
+        if m.group(3) not in DA_MONTHS:
+            sys.exit(f"{op}: the prices' last day not read: {m.group(0)}")
+        heads.append((m.group(1), m.start()))
+        ends[m.group(1)] = f"{m.group(4)}-{DA_MONTHS.index(m.group(3)) + 1:02d}-{int(m.group(2)):02d}"
+        years = [y for y in years if y != m.group(1)]
     for y in dict.fromkeys(years):
         i = page.find(f"Priser {y} ")
         if i < 0:
@@ -147,7 +155,7 @@ def molslinjen_family(page, op):
         b = bands(items, over)
         if vat == "inkl":
             b = [(lo, hi, round(p / 1.25, 2)) for lo, hi, p in b]
-        out[y] = (b, "excluding VAT" if vat == "ekskl" else "including 25% VAT, taken out", items, per.group(0) if per else "")
+        out[y] = (b, "excluding VAT" if vat == "ekskl" else "including 25% VAT, taken out", items, per.group(0) if per else "", ends.get(y, f"{y}-12-31"))
     return out
 
 
@@ -189,7 +197,8 @@ def aeroefaergerne(page):
         sys.exit("Ærøfærgerne: the prices' dates not found")
     vf = f"{m.group(3)}-{DA_MONTHS.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
     vt = f"{m.group(6)}-{DA_MONTHS.index(m.group(5)) + 1:02d}-{int(m.group(4)):02d}"
-    i = page.find("Lastbil inkl. fører (priserne er incl. moms)")
+    # 2027's page: "Lastbil / Traktor (priserne er incl. moms)".
+    i = max(page.find("Lastbil inkl. fører (priserne er incl. moms)"), page.find("Lastbil / Traktor (priserne er incl. moms)"))
     rows = re.findall(r"Lastbil (indtil 12|12-19|over 19) meter(?: - tillæg pr\. meter)? \(heraf moms " + NUM + r"\) kr\. " + NUM, page[i:i + 600])
     if i < 0 or [r[0] for r in rows] != ["indtil 12", "12-19", "over 19"]:
         sys.exit(f"Ærøfærgerne: the trucks' prices not found ({[r[0] for r in rows]})")
@@ -296,7 +305,13 @@ def main(fetched, out):
                        + f"; taken without the VAT, each started metre over 19 m added: DKK {band_text(b)}. Each crossing is priced on its own.")
                 build(line, cfg, b, vf, vt, law, osm, lines, permit, out, url)
         elif line == "aeroexpressen":
-            y, items, sur = aeroexpressen(page)
+            try:
+                y, items, sur = aeroexpressen(page)
+            except SystemExit as e:
+                # Its 2027 page no longer says the prices include VAT: not
+                # built (2026's table comes from an archived copy).
+                print(f"::warning title=ÆrøXpressen::{e}; not built")
+                continue
             periods = [(f"{y}-01-01", f"{y}-12-31", 0.0)]
             if sur and sur[0].startswith(y):
                 end = (datetime.date.fromisoformat(sur[0]) - datetime.timedelta(days=1)).isoformat()
@@ -309,13 +324,13 @@ def main(fetched, out):
                        + f"; taken without the VAT (25%): DKK {band_text(b)}. Lorries over 19 m aren't priced.")
                 build(line, cfg, b, vf, vt, law, osm, lines, permit, out)
         else:
-            for y, (b, vat, items, per) in molslinjen_family(page, cfg["op"]).items():
-                law = (f"{cfg['op']}'s freight prices for {y} per single trip ({vat}) on {routes}: "
+            for y, (b, vat, items, per, last) in molslinjen_family(page, cfg["op"]).items():
+                law = (f"{cfg['op']}'s freight prices {f'for {y}' if last == f'{y}-12-31' else f'from {y}-01-01 to {last}'} per single trip ({vat}) on {routes}: "
                        + "; ".join(f"{k} {'maks.' if bd == 'maks' else 'over'} {m} m DKK {p:g}" for k, bd, m, p in items) + (f"; {per}" if per else "")
                        + f". By length, without VAT: DKK {band_text(b)}.")
                 if "contract" in cfg:
                     law += " The road train's price runs to 20 m, where the price per metre over begins, as the state's contract prices goods vehicles over 10 m up to 20 m alike."
-                build(line, cfg, b, f"{y}-01-01", f"{y}-12-31", law, osm, lines, permit, out)
+                build(line, cfg, b, f"{y}-01-01", last, law, osm, lines, permit, out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+# Magyar Közút Útdíj Üzletág (the toll collector): its rate table page, the "2027. január 1-től hatályos árak" table.
+# Page: https://nemzetiutdij.hu/hu/e-utdij/dijak-eud/dijtablazat, opened in Chrome on 2026-12-12 (the page is drawn by script; fetch.py gets an empty page).
+# 209/2013. (VI. 18.) Korm. rendelet § 9/A: the toll collector publishes the corrected infrastructure charge and the
+# external-cost charge on its website at least 30 days before they apply. Its notice of 9 November 2026
+# (https://hu-go.hu/articles/article/hivatalos-a-2027-tol-fizetendo-e-utdij-merteke): the infrastructure charge rises by
+# August 2026's inflation, 1.3% (§ 3 (2)); the external-cost charge is converted at 367,18 Ft/EUR (§ 3/A, 1 October 2026).
+# Gross HUF/km for heavy goods vehicles (bus columns left out). Each line: the category, then the numbers in the
+# table's order; cells the table merges across rows appear once.
+Infrastruktúradíj-korrekció: 1,3
+J2: gyorsforgalmi 66,75 főút 36,50 | 86,74 46,17 20,98 EURO 0 | 58,76 29,84 18,65 EURO 1 | 58,29 29,38 EURO 2 | 44,77 22,38 EURO 3 | 34,04 15,85 EURO 4 | 20,52 8,39 EURO 5 | 10,73 2,33 EURO 6 | 9,33 1,40 9,33 alacsony kibocsátású | 0,00 kibocsátásmentes
+J3: gyorsforgalmi 106,69 főút 60,36 | 114,71 63,89 27,98 EURO 0 | 73,68 39,17 24,25 EURO 1 | EURO 2 | 58,29 30,78 EURO 3 | 42,90 20,98 23,32 EURO 4 | 26,11 12,59 EURO 5 | 13,06 3,26 EURO 6 | 10,73 1,40 11,66 alacsony kibocsátású | 0,00 kibocsátásmentes
+J4: gyorsforgalmi 165,38 főút 103,38 | 129,64 73,68 36,84 EURO 0 | 95,13 52,69 32,18 EURO 1 | 52,23 EURO 2 | 76,01 41,50 EURO 3 | 55,03 27,98 31,24 EURO 4 | 30,78 15,85 EURO 5 | 14,46 3,73 EURO 6 | 11,66 1,40 15,85 alacsony kibocsátású | 0,00 kibocsátásmentes
+J5: gyorsforgalmi 173,16 főút 107,54 | 156,22 90,47 42,43 EURO 0 | 116,58 65,75 37,77 EURO 1 | 116,11 64,82 EURO 2 | 93,73 51,76 EURO 3 | 66,22 34,97 37,31 EURO 4 | 35,44 17,72 EURO 5 | 15,85 3,73 EURO 6 | 13,06 1,40 18,65 alacsony kibocsátású | 0,00 kibocsátásmentes

@@ -13,6 +13,7 @@
    "url": "https://github.com/majidkabir/carbon-cost"
   },
   "valid_from": "2026-10-26",
+  "valid_to": "2026-12-31",
   "currency": "EUR",
   "timezone": "Europe/Ljubljana",
   "license": "MIT",
@@ -7144,14 +7145,9 @@
  ],
  "coverage": [
   {
-   "scope": "km-air_noise",
+   "scope": "sec:karavanke",
    "status": "partial",
-   "reason": "1 sections have no official length, so their per-km charge can't be priced"
-  },
-  {
-   "scope": "km-rail_surcharge",
-   "status": "partial",
-   "reason": "1 sections have no official length, so their per-km charge can't be priced"
+   "reason": "section Karavanke tunnel (Slovenian part) has no official length, so its per-km charges (km-air_noise, km-rail_surcharge) can't be priced"
   }
  ]
 }

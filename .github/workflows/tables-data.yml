@@ -167,6 +167,7 @@ jobs:
           run python3 tools/tables/me.py out out/tables
           run python3 tools/tables/gr.py out out/tables
           run python3 tools/tables/lt.py tools/tables/browser/lt-447.txt out/tables
+          run python3 tools/tables/lt_viatoll.py out out/tables
           run python3 tools/tables/tr.py out out/tables
           run python3 tools/tables/pt.py out out/tables
           run python3 tools/tables/es_seitt.py out out/tables

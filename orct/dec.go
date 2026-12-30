@@ -1,6 +1,7 @@
 package orct
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"strings"
@@ -296,3 +297,26 @@ func (d Dec) String() string {
 
 // MarshalJSON writes d as a JSON string.
 func (d Dec) MarshalJSON() ([]byte, error) { return []byte(`"` + d.String() + `"`), nil }
+
+// UnmarshalJSON reads a decimal written as a string (as MarshalJSON
+// writes it) or a number.
+func (d *Dec) UnmarshalJSON(b []byte) error {
+	s := strings.TrimSpace(string(b))
+	if s == "null" {
+		*d = Dec{}
+		return nil
+	}
+	if len(s) >= 2 && s[0] == '"' {
+		var str string
+		if err := json.Unmarshal(b, &str); err != nil {
+			return err
+		}
+		s = str
+	}
+	v, err := ParseDec(s)
+	if err != nil {
+		return err
+	}
+	*d = v
+	return nil
+}

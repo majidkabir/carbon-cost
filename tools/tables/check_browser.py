@@ -30,6 +30,7 @@ RULES = {
     "gr-egnatia": ("01-01", 366),
     "lt-447": (None, 183),
     "lt-viatoll-2027": ("06-30", 366),  # LTSA reviews the Via Toll rates each year by 30 June
+    "hu-dijtablazat-2027": ("12-01", 366),  # next year's corrected rates are published by 1 December (209/2013 § 9/A, 30 days ahead)
     "gb-humber": (None, 183),
     "gb-tamar": (None, 183),
     "nl-kiltunnel": (None, 183),

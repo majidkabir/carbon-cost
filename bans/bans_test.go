@@ -354,13 +354,24 @@ func TestAustrianDecrees(t *testing.T) {
 	if sure != 1 || listed != 5 || len(laws) != 3 {
 		t.Errorf("11 July: %d sure, %d listed, laws %v", sure, listed, laws)
 	}
-	if !slices.Equal(CalendarYears("AT"), []int{2026}) {
+	if !slices.Equal(CalendarYears("AT"), []int{2026, 2027}) {
 		t.Errorf("years %v", CalendarYears("AT"))
 	}
 	// Friday 10 April 2026: northbound from the Brenner, 07:00-22:00.
 	w = Windows("AT", 40000, 0, time.Date(2026, 4, 10, 0, 0, 0, 0, vie), time.Date(2026, 4, 10, 23, 0, 0, 0, vie), vie)
 	if len(w) != 1 || !w[0].Rule.Listed || !strings.Contains(w[0].Rule.Note, "towards Innsbruck") || w[0].To.Hour() != 22 {
 		t.Errorf("10 April: %+v", w)
+	}
+	// Friday 2 April 2027 (BGBl. II Nr. 385/2026, § 1 (2) b): northbound
+	// from the Brenner, 07:00-22:00; Thursday 25 March 2027 (§ 1 (1) b):
+	// southbound, 07:00-22:00.
+	w = Windows("AT", 40000, 0, time.Date(2027, 4, 2, 0, 0, 0, 0, vie), time.Date(2027, 4, 2, 23, 0, 0, 0, vie), vie)
+	if len(w) != 1 || !w[0].Rule.Listed || !strings.Contains(w[0].Rule.Note, "towards Innsbruck") || w[0].From.Hour() != 7 || w[0].To.Hour() != 22 {
+		t.Errorf("2 April 2027: %+v", w)
+	}
+	w = Windows("AT", 40000, 0, time.Date(2027, 3, 25, 0, 0, 0, 0, vie), time.Date(2027, 3, 25, 23, 0, 0, 0, vie), vie)
+	if len(w) != 1 || !w[0].Rule.Listed || !strings.Contains(w[0].Rule.Note, "towards Italy") || w[0].To.Hour() != 22 {
+		t.Errorf("25 March 2027: %+v", w)
 	}
 }
 

@@ -1,0 +1,171 @@
+{
+ "about": "Austria's Luegbrücke truck bans for trucks over 7.5 t (and truck-trailer combinations over 7.5 t together) in 2027, transcribed from the Bundesgesetzblatt in RIS; tools/tables/check_bans.py checks the dates and hours against it. Each ban holds only on the roads, directions or destinations its note names, so a trip is said to may run into it.",
+ "country": "AT",
+ "year": 2027,
+ "check": "words-de",
+ "law": "Lkw-Fahrverbote Generalerneuerung Luegbrücke 2027 (BGBl. II Nr. 385/2026, ausgegeben am 23. Dezember 2026), § 1",
+ "source": {
+  "id": "bgbla-2026-ii-385",
+  "title": "RIS: BGBl. II Nr. 385/2026, Lkw-Fahrverbote Generalerneuerung Luegbrücke 2027, § 1",
+  "url": "https://www.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2026_II_385/BGBLA_2026_II_385.pdf"
+ },
+ "days": [
+  {
+   "from_date": "2027-01-09",
+   "to_date": "2027-02-27",
+   "weekday": "sat",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-03-13",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-03-20",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "from_date": "2027-05-15",
+   "to_date": "2027-05-29",
+   "weekday": "sat",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-06-19",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "from_date": "2027-07-03",
+   "to_date": "2027-09-25",
+   "weekday": "sat",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-10-02",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-03-25",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-03-26",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-05-05",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-05-14",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "date": "2027-05-26",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "southbound on the A 12, A 13 and A 14 when the trip's destination is reached via the A 13 from Nößlach to Brenner Nord (towards Italy)"
+  },
+  {
+   "from_date": "2027-01-09",
+   "to_date": "2027-03-13",
+   "weekday": "sat",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-03-27",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-04-03",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-04-24",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-05-22",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-05-29",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "from_date": "2027-07-03",
+   "to_date": "2027-08-28",
+   "weekday": "sat",
+   "from": "07:00",
+   "to": "15:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-04-02",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  },
+  {
+   "date": "2027-05-28",
+   "from": "07:00",
+   "to": "22:00",
+   "listed": true,
+   "note": "on the A 13 from the Italian border to Nößlach when the destination is reached via Brenner Nord to Nößlach (towards Innsbruck)"
+  }
+ ]
+}

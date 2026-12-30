@@ -268,10 +268,13 @@ def denmark_2027(fetched, out):
     vehicles of 3.501-4.250 kg (§ 1 nr. 2) and gives § 5 stk. 1-3 a column
     for 3.501-11.999 kg (§ 1 nr. 3, 5, 6); the columns of 12 t and over
     must equal LBK 647's."""
-    # The workflow's pdftotext -layout of the law (the PDF, with annex 1's
-    # 25,000 segments, is too big to keep: only the text is).
-    t = open(os.path.join(fetched, "dk-l40-2026.txt"), encoding="utf-8").read()
-    t = re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t))
+    # Retsinformation's XML of the law (its PDF sets the tables in two
+    # columns that a text extraction interleaves): the tags dropped, the
+    # zero-width joiners and soft hyphens its words carry taken out, and
+    # "11. 999" (a number split at its line break) joined again.
+    t = open(os.path.join(fetched, "dk-l40-2026.html"), encoding="utf-8").read()
+    t = re.sub(r"[\u200b-\u200d\u00ad]", "", html.unescape(re.sub(r"<[^>]+>", " ", t)))
+    t = re.sub(r"(\d)\. (\d{3})(?!\d)", r"\1.\2", re.sub(r"CO\s*2\s*-\s*", "CO2-", re.sub(r"\s+", " ", t)))
     txt = t if len(re.findall(r"CO2-emissionsklasse \d (?:\d,\d\d ){3}\d,\d\d", t)) >= 25 else None
     if txt is None:
         i = t.find("Afgiftssatser")

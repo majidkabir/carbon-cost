@@ -2938,7 +2938,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2023-03-09",
    "valid_to": "2024-03-10",
-   "sha256": "2b70f96a2d6f7ce61c2035545c041779038fc2b883c0777a6929cfb504e0d096",
+   "sha256": "54872e1f00ccde5a63535267b32ce2f40db7f786c8025d01b7a3c5c59e5f5e67",
    "coverage": "complete"
   },
   {
@@ -2949,7 +2949,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-03-11",
    "valid_to": "2024-09-10",
-   "sha256": "cb7d73a930abb2016c3c546effdc0e24ba15dcb0893bdfe2f0cb10d33ef7a5b5",
+   "sha256": "20f39938f59ba664e3f92940b883814f3b6936e42e3c241374464cbfd9cd08a2",
    "coverage": "complete"
   },
   {
@@ -2960,7 +2960,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2024-09-11",
    "valid_to": "2025-03-10",
-   "sha256": "b21adf7578ae5f80459f5f161cb53f07b2cd860e58c585ca22521eef59307d33",
+   "sha256": "b9b8ed3aeac2fa70982764d7a3183d4974dcb4ca1f9404a539de5dc138334fed",
    "coverage": "complete"
   },
   {
@@ -2971,7 +2971,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-03-11",
    "valid_to": "2025-09-10",
-   "sha256": "47176ba8a034eb2731a8c22989a4bd5dc94ae49db024a8b99d65f20ebbfaff00",
+   "sha256": "853247d57479f6d7d43e744169b50ebb740d0ecfce6ee95515229563ea89e63f",
    "coverage": "complete"
   },
   {
@@ -2982,7 +2982,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2025-09-11",
    "valid_to": "2026-03-10",
-   "sha256": "d6c1fa16569da6f6087811dd270396f82bf38c0715fda614e8b9747918e7c1c7",
+   "sha256": "5c82ccf83dd11f0d00b0178e5de53ab75e449d621a83b71d72932c0d7919317e",
    "coverage": "complete"
   },
   {
@@ -2993,7 +2993,7 @@
    "name": "A2 Świecko-Konin (Autostrada Wielkopolska)",
    "valid_from": "2026-03-11",
    "valid_to": "2026-09-10",
-   "sha256": "5aa72e03ae1caaf4c82a4fcf77a1f09fdcf794512fa8ba5e9240a15ec6e53ab5",
+   "sha256": "8e2c1b29731f5e89cc98c810214f396ab9d956c35e2fa3d862aa0632c019761e",
    "coverage": "complete"
   },
   {
@@ -3015,7 +3015,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2023-04-03",
    "valid_to": "2024-01-15",
-   "sha256": "11e17d23b1b1ab848dbee22d1a896d73a77c2e4ec1b88c686ed758264bef29d3",
+   "sha256": "333deddae7ba4a5133f8993f048226e31208c0a22808aa1aa84286b11f30e0bb",
    "coverage": "complete"
   },
   {
@@ -3026,7 +3026,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-01-16",
    "valid_to": "2024-03-31",
-   "sha256": "8302caa87cfda0e27d573f43b047ffe732adad2b56a3d75c8f2468f0aed260c5",
+   "sha256": "7b410bb87ccccc863ee87ffb48435cb46ee51f1ebfcfe8a0b546d5c09bc16a97",
    "coverage": "complete"
   },
   {
@@ -3037,7 +3037,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2024-04-01",
    "valid_to": "2025-03-31",
-   "sha256": "0caab6edece9b443ab278f1cedf0cd5ba4258ac61a2f58f86d17d440d4766699",
+   "sha256": "4a5c31421959f031a38795ab97160063045aa8913ae50a85f0b1278b8252f43f",
    "coverage": "complete"
   },
   {
@@ -3048,7 +3048,7 @@
    "name": "A4 Katowice-Kraków (Stalexport Autostrada Małopolska)",
    "valid_from": "2025-04-01",
    "valid_to": "2026-03-31",
-   "sha256": "cd52c41db1707fbf4a138b5ce68f194bd22364d014d25f964af463059e6af16d",
+   "sha256": "e5c9bf5d10269c13493e30d3cf0afa50ee060247982d98da5356931c147dec64",
    "coverage": "complete"
   },
   {

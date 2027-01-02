@@ -1,0 +1,568 @@
+{
+"source": "Bina-Istra toll calculator (https://bina-istra.com/karta/hamburger.html, tablica_euro_2024.php), full prices in EUR including VAT (the column without discount), fetched 2027-01-02",
+"stations": [
+"Tunel Učka",
+"Vranja",
+"Lupoglav",
+"Cerovlje",
+"Ivoli",
+"Rogovići",
+"Žminj",
+"Kanfanar",
+"Vodnjan Sjever",
+"Vodnjan Jug",
+"Pula",
+"Medaki",
+"Baderna",
+"Višnjan",
+"Nova Vas",
+"Buje",
+"Umag"
+],
+"prices": {
+"Tunel Učka|Vranja": {
+"III": 12.1,
+"IV": 24.2
+},
+"Tunel Učka|Lupoglav": {
+"III": 13.7,
+"IV": 26.6
+},
+"Tunel Učka|Cerovlje": {
+"III": 16.7,
+"IV": 31.6
+},
+"Tunel Učka|Ivoli": {
+"III": 18.1,
+"IV": 33.9
+},
+"Tunel Učka|Rogovići": {
+"III": 19.4,
+"IV": 36.7
+},
+"Tunel Učka|Žminj": {
+"III": 22.2,
+"IV": 41.1
+},
+"Tunel Učka|Kanfanar": {
+"III": 23.5,
+"IV": 43.6
+},
+"Tunel Učka|Vodnjan Sjever": {
+"III": 26.8,
+"IV": 48.3
+},
+"Tunel Učka|Vodnjan Jug": {
+"III": 28.2,
+"IV": 51.0
+},
+"Tunel Učka|Pula": {
+"III": 29.5,
+"IV": 53.3
+},
+"Tunel Učka|Medaki": {
+"III": 25.9,
+"IV": 46.7
+},
+"Tunel Učka|Baderna": {
+"III": 27.8,
+"IV": 50.2
+},
+"Tunel Učka|Višnjan": {
+"III": 29.5,
+"IV": 53.3
+},
+"Tunel Učka|Nova Vas": {
+"III": 33.3,
+"IV": 59.4
+},
+"Tunel Učka|Buje": {
+"III": 34.6,
+"IV": 62.1
+},
+"Tunel Učka|Umag": {
+"III": 35.8,
+"IV": 64.2
+},
+"Vranja|Lupoglav": {
+"III": 1.6,
+"IV": 2.5
+},
+"Vranja|Cerovlje": {
+"III": 4.8,
+"IV": 7.7
+},
+"Vranja|Ivoli": {
+"III": 6.2,
+"IV": 10.3
+},
+"Vranja|Rogovići": {
+"III": 7.5,
+"IV": 13.1
+},
+"Vranja|Žminj": {
+"III": 10.9,
+"IV": 17.9
+},
+"Vranja|Kanfanar": {
+"III": 12.2,
+"IV": 20.6
+},
+"Vranja|Vodnjan Sjever": {
+"III": 15.2,
+"IV": 25.4
+},
+"Vranja|Vodnjan Jug": {
+"III": 16.7,
+"IV": 27.9
+},
+"Vranja|Pula": {
+"III": 17.9,
+"IV": 30.2
+},
+"Vranja|Medaki": {
+"III": 14.2,
+"IV": 23.5
+},
+"Vranja|Baderna": {
+"III": 16.3,
+"IV": 27.2
+},
+"Vranja|Višnjan": {
+"III": 17.9,
+"IV": 30.2
+},
+"Vranja|Nova Vas": {
+"III": 21.7,
+"IV": 36.7
+},
+"Vranja|Buje": {
+"III": 23.3,
+"IV": 39.2
+},
+"Vranja|Umag": {
+"III": 24.5,
+"IV": 41.6
+},
+"Lupoglav|Cerovlje": {
+"III": 3.5,
+"IV": 5.5
+},
+"Lupoglav|Ivoli": {
+"III": 4.8,
+"IV": 7.7
+},
+"Lupoglav|Rogovići": {
+"III": 6.2,
+"IV": 10.9
+},
+"Lupoglav|Žminj": {
+"III": 9.5,
+"IV": 15.7
+},
+"Lupoglav|Kanfanar": {
+"III": 10.7,
+"IV": 18.0
+},
+"Lupoglav|Vodnjan Sjever": {
+"III": 13.6,
+"IV": 23.0
+},
+"Lupoglav|Vodnjan Jug": {
+"III": 15.2,
+"IV": 25.5
+},
+"Lupoglav|Pula": {
+"III": 16.5,
+"IV": 27.9
+},
+"Lupoglav|Medaki": {
+"III": 12.7,
+"IV": 21.2
+},
+"Lupoglav|Baderna": {
+"III": 14.8,
+"IV": 24.6
+},
+"Lupoglav|Višnjan": {
+"III": 16.5,
+"IV": 27.9
+},
+"Lupoglav|Nova Vas": {
+"III": 20.3,
+"IV": 34.3
+},
+"Lupoglav|Buje": {
+"III": 21.8,
+"IV": 36.9
+},
+"Lupoglav|Umag": {
+"III": 23.1,
+"IV": 39.3
+},
+"Cerovlje|Ivoli": {
+"III": 1.5,
+"IV": 2.4
+},
+"Cerovlje|Rogovići": {
+"III": 3.1,
+"IV": 5.4
+},
+"Cerovlje|Žminj": {
+"III": 6.1,
+"IV": 10.2
+},
+"Cerovlje|Kanfanar": {
+"III": 7.3,
+"IV": 12.5
+},
+"Cerovlje|Vodnjan Sjever": {
+"III": 10.5,
+"IV": 17.5
+},
+"Cerovlje|Vodnjan Jug": {
+"III": 11.8,
+"IV": 20.0
+},
+"Cerovlje|Pula": {
+"III": 13.1,
+"IV": 22.5
+},
+"Cerovlje|Medaki": {
+"III": 9.5,
+"IV": 15.7
+},
+"Cerovlje|Baderna": {
+"III": 11.4,
+"IV": 19.2
+},
+"Cerovlje|Višnjan": {
+"III": 13.1,
+"IV": 22.5
+},
+"Cerovlje|Nova Vas": {
+"III": 16.9,
+"IV": 28.7
+},
+"Cerovlje|Buje": {
+"III": 18.4,
+"IV": 31.4
+},
+"Cerovlje|Umag": {
+"III": 19.9,
+"IV": 33.9
+},
+"Ivoli|Rogovići": {
+"III": 1.6,
+"IV": 3.0
+},
+"Ivoli|Žminj": {
+"III": 4.6,
+"IV": 7.7
+},
+"Ivoli|Kanfanar": {
+"III": 5.9,
+"IV": 10.3
+},
+"Ivoli|Vodnjan Sjever": {
+"III": 9.1,
+"IV": 15.2
+},
+"Ivoli|Vodnjan Jug": {
+"III": 10.5,
+"IV": 17.6
+},
+"Ivoli|Pula": {
+"III": 11.7,
+"IV": 20.1
+},
+"Ivoli|Medaki": {
+"III": 7.8,
+"IV": 13.2
+},
+"Ivoli|Baderna": {
+"III": 10.1,
+"IV": 16.9
+},
+"Ivoli|Višnjan": {
+"III": 11.7,
+"IV": 20.1
+},
+"Ivoli|Nova Vas": {
+"III": 15.6,
+"IV": 26.6
+},
+"Ivoli|Buje": {
+"III": 17.1,
+"IV": 29.0
+},
+"Ivoli|Umag": {
+"III": 18.3,
+"IV": 31.5
+},
+"Rogovići|Žminj": {
+"III": 3.3,
+"IV": 4.8
+},
+"Rogovići|Kanfanar": {
+"III": 4.5,
+"IV": 7.1
+},
+"Rogovići|Vodnjan Sjever": {
+"III": 7.4,
+"IV": 12.1
+},
+"Rogovići|Vodnjan Jug": {
+"III": 9.1,
+"IV": 14.7
+},
+"Rogovići|Pula": {
+"III": 10.3,
+"IV": 17.1
+},
+"Rogovići|Medaki": {
+"III": 6.5,
+"IV": 10.3
+},
+"Rogovići|Baderna": {
+"III": 8.5,
+"IV": 13.7
+},
+"Rogovići|Višnjan": {
+"III": 10.3,
+"IV": 17.1
+},
+"Rogovići|Nova Vas": {
+"III": 14.1,
+"IV": 23.4
+},
+"Rogovići|Buje": {
+"III": 15.7,
+"IV": 26.1
+},
+"Rogovići|Umag": {
+"III": 16.9,
+"IV": 28.4
+},
+"Žminj|Kanfanar": {
+"III": 2.3,
+"IV": 3.3
+},
+"Žminj|Vodnjan Sjever": {
+"III": 5.0,
+"IV": 7.8
+},
+"Žminj|Vodnjan Jug": {
+"III": 6.5,
+"IV": 10.3
+},
+"Žminj|Pula": {
+"III": 7.8,
+"IV": 12.8
+},
+"Žminj|Medaki": {
+"III": 4.2,
+"IV": 6.3
+},
+"Žminj|Baderna": {
+"III": 5.9,
+"IV": 9.7
+},
+"Žminj|Višnjan": {
+"III": 7.8,
+"IV": 12.8
+},
+"Žminj|Nova Vas": {
+"III": 11.5,
+"IV": 19.2
+},
+"Žminj|Buje": {
+"III": 12.8,
+"IV": 21.7
+},
+"Žminj|Umag": {
+"III": 14.6,
+"IV": 24.2
+},
+"Kanfanar|Vodnjan Sjever": {
+"III": 3.7,
+"IV": 5.5
+},
+"Kanfanar|Vodnjan Jug": {
+"III": 5.0,
+"IV": 7.8
+},
+"Kanfanar|Pula": {
+"III": 6.5,
+"IV": 10.3
+},
+"Kanfanar|Medaki": {
+"III": 2.7,
+"IV": 3.7
+},
+"Kanfanar|Baderna": {
+"III": 4.5,
+"IV": 7.1
+},
+"Kanfanar|Višnjan": {
+"III": 6.5,
+"IV": 10.3
+},
+"Kanfanar|Nova Vas": {
+"III": 9.9,
+"IV": 16.4
+},
+"Kanfanar|Buje": {
+"III": 11.5,
+"IV": 19.2
+},
+"Kanfanar|Umag": {
+"III": 12.8,
+"IV": 21.7
+},
+"Vodnjan Sjever|Vodnjan Jug": {
+"III": 2.2,
+"IV": 3.2
+},
+"Vodnjan Sjever|Pula": {
+"III": 3.7,
+"IV": 5.5
+},
+"Vodnjan Sjever|Medaki": {
+"III": 5.5,
+"IV": 9.0
+},
+"Vodnjan Sjever|Baderna": {
+"III": 7.4,
+"IV": 12.1
+},
+"Vodnjan Sjever|Višnjan": {
+"III": 9.5,
+"IV": 15.7
+},
+"Vodnjan Sjever|Nova Vas": {
+"III": 12.8,
+"IV": 21.7
+},
+"Vodnjan Sjever|Buje": {
+"III": 14.6,
+"IV": 24.2
+},
+"Vodnjan Sjever|Umag": {
+"III": 16.1,
+"IV": 26.9
+},
+"Vodnjan Jug|Pula": {
+"III": 2.3,
+"IV": 3.3
+},
+"Vodnjan Jug|Medaki": {
+"III": 7.0,
+"IV": 11.4
+},
+"Vodnjan Jug|Baderna": {
+"III": 9.1,
+"IV": 14.7
+},
+"Vodnjan Jug|Višnjan": {
+"III": 11.1,
+"IV": 18.0
+},
+"Vodnjan Jug|Nova Vas": {
+"III": 14.6,
+"IV": 24.2
+},
+"Vodnjan Jug|Buje": {
+"III": 16.1,
+"IV": 26.9
+},
+"Vodnjan Jug|Umag": {
+"III": 17.3,
+"IV": 29.1
+},
+"Pula|Medaki": {
+"III": 8.5,
+"IV": 13.7
+},
+"Pula|Baderna": {
+"III": 10.3,
+"IV": 17.1
+},
+"Pula|Višnjan": {
+"III": 12.4,
+"IV": 21.0
+},
+"Pula|Nova Vas": {
+"III": 16.1,
+"IV": 26.9
+},
+"Pula|Buje": {
+"III": 17.3,
+"IV": 29.1
+},
+"Pula|Umag": {
+"III": 19.3,
+"IV": 32.3
+},
+"Medaki|Baderna": {
+"III": 2.6,
+"IV": 3.9
+},
+"Medaki|Višnjan": {
+"III": 4.5,
+"IV": 7.1
+},
+"Medaki|Nova Vas": {
+"III": 7.8,
+"IV": 12.8
+},
+"Medaki|Buje": {
+"III": 9.5,
+"IV": 15.7
+},
+"Medaki|Umag": {
+"III": 11.1,
+"IV": 18.0
+},
+"Baderna|Višnjan": {
+"III": 2.6,
+"IV": 3.9
+},
+"Baderna|Nova Vas": {
+"III": 5.9,
+"IV": 9.7
+},
+"Baderna|Buje": {
+"III": 7.4,
+"IV": 12.1
+},
+"Baderna|Umag": {
+"III": 9.1,
+"IV": 14.7
+},
+"Višnjan|Nova Vas": {
+"III": 4.2,
+"IV": 6.3
+},
+"Višnjan|Buje": {
+"III": 5.5,
+"IV": 9.0
+},
+"Višnjan|Umag": {
+"III": 7.0,
+"IV": 11.4
+},
+"Nova Vas|Buje": {
+"III": 2.2,
+"IV": 3.1
+},
+"Nova Vas|Umag": {
+"III": 3.7,
+"IV": 5.5
+},
+"Buje|Umag": {
+"III": 2.2,
+"IV": 3.0
+}
+}
+}

@@ -1,0 +1,20 @@
+{
+ "orct": "0.3",
+ "derived_from": {
+  "url": "https://github.com/majidkabir/carbon-cost",
+  "commit": "f0813b5076b24f760af17c8f050874354ce9dba5"
+ },
+ "datasets": [
+  {
+   "id": "carbon-cost/hr/2026-01-01",
+   "scheme": "hr",
+   "country": "HR",
+   "file": "hr/hr-2026-01-01.orct.json",
+   "name": "Croatian motorway toll (Hrvatske autoceste)",
+   "valid_from": "2026-01-01",
+   "valid_to": null,
+   "sha256": "f99b1e4466c03f7e80c25173fff4c846ef339d5f29457168834fcdd88710b3bc",
+   "coverage": "complete"
+  }
+ ]
+}

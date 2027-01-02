@@ -139,7 +139,7 @@
  "extensions": {
   "io.github.majidkabir.carboncost": {
    "crossings": true,
-   "osm_extract": "2027-01-01"
+   "osm_extract": "2027-01-02"
   }
  }
 }

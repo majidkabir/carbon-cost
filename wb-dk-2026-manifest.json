@@ -1,0 +1,20 @@
+[
+ {
+  "id": "dk-storebaelt",
+  "url": "https://storebaelt.dk/priser-rabatter/erhverv/",
+  "capture": "20260512225419",
+  "original": "https://www.storebaelt.dk/priser-rabatter/erhverv/",
+  "archived": "https://web.archive.org/web/20260512225419/https://www.storebaelt.dk/priser-rabatter/erhverv/",
+  "size": 155182,
+  "sha256": "b6a83f4ee44ec259725179f7ec68461d2491c012792cc5421121f564c3f8be19",
+  "reused": true
+ },
+ {
+  "id": "dk-oresund-priser",
+  "url": "https://www.oresundsbron.com/da/erhverv/priser",
+  "live": true,
+  "fetched": "2027-01-02",
+  "size": 451750,
+  "sha256": "e5e2c71d34c92a21823d8141dfff7ef97f3a5a130b46925882ede22cb78d8b1c"
+ }
+]

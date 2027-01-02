@@ -1,0 +1,52 @@
+[
+ {
+  "id": "pl-a2-tolls",
+  "url": "https://www.autostrada-a2.pl/oplaty/",
+  "capture": "20231210204723",
+  "original": "https://www.autostrada-a2.pl/oplaty/",
+  "archived": "https://web.archive.org/web/20231210204723/https://www.autostrada-a2.pl/oplaty/",
+  "size": 78850,
+  "sha256": "4acef9df2522d8f01c3136b9b1697d094e9542a10b068665e3942d9a7031262e",
+  "reused": true
+ },
+ {
+  "id": "pl-a2-news",
+  "url": "https://www.autostrada-a2.pl/aktualnosci/nowa-kategoria-i-waloryzacja-stawek-oplat-za-przejazd-a2-na-odcinku-nowy-tomysl-konin/",
+  "capture": "20230327061539",
+  "original": "https://www.autostrada-a2.pl/aktualnosci/nowa-kategoria-i-waloryzacja-stawek-oplat-za-przejazd-a2-na-odcinku-nowy-tomysl-konin/",
+  "archived": "https://web.archive.org/web/20230327061539/https://www.autostrada-a2.pl/aktualnosci/nowa-kategoria-i-waloryzacja-stawek-oplat-za-przejazd-a2-na-odcinku-nowy-tomysl-konin/",
+  "size": 76469,
+  "sha256": "f863fba9fc1bd3252a2b24dc4b0c1889f08ad868f2eb64b7f390bba8fcfacaa0",
+  "reused": true
+ },
+ {
+  "id": "pl-a2-cat2",
+  "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_02.pdf",
+  "capture": "20230327072256",
+  "original": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_02.pdf",
+  "archived": "https://web.archive.org/web/20230327072256/https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_02.pdf",
+  "size": 51261,
+  "sha256": "36faa25e7d04626207c92cc28b40a10466ec62430d9313e26f5a2fff4c196153",
+  "reused": true
+ },
+ {
+  "id": "pl-a2-cat3",
+  "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_03.pdf",
+  "capture": "20230327072637",
+  "original": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_03.pdf",
+  "archived": "https://web.archive.org/web/20230327072637/https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_03.pdf",
+  "size": 49142,
+  "sha256": "ae7ab71ca8908134423f21cd8230d6e5341ca81cb2c59daaa6646be6e3026b1c",
+  "reused": true
+ },
+ {
+  "id": "pl-a2-cat4",
+  "url": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_04.pdf",
+  "capture": "20230327073020",
+  "original": "https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_04.pdf",
+  "archived": "https://web.archive.org/web/20230327073020/https://www.autostrada-a2.pl/wp-content/uploads/2023/03/2023-AW-tabele-oplat_04.pdf",
+  "size": 48624,
+  "sha256": "b48cce758fe579daad83b7bd10d0c89803d2d45b3ecde7b94ef721c1e2dc234b",
+  "reused": true
+ }
+]

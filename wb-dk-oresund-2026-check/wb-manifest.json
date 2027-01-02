@@ -1,0 +1,22 @@
+[
+ {
+  "id": "dk-oresund-priser",
+  "url": "https://www.oresundsbron.com/da/erhverv/priser",
+  "capture": "20260316024443",
+  "original": "https://www.oresundsbron.com/da/erhverv/priser",
+  "archived": "https://web.archive.org/web/20260316024443/https://www.oresundsbron.com/da/erhverv/priser",
+  "size": 2346,
+  "sha256": "2b05f0586475d4cd7362c61de7f40b711b2075bc3d7da9ac5ba82b6ccccd34a8",
+  "reused": true
+ },
+ {
+  "id": "dk-oresund",
+  "url": "https://www.oresundsbron.com/da/erhverv/lastbil",
+  "capture": "20260811082709",
+  "original": "https://www.oresundsbron.com/da/erhverv/lastbil",
+  "archived": "https://web.archive.org/web/20260811082709/https://www.oresundsbron.com/da/erhverv/lastbil",
+  "size": 376970,
+  "sha256": "a502b9e2c6932764c8fc96f4c1f51655f55e58139b017413574d30bf8f00ee42",
+  "reused": true
+ }
+]

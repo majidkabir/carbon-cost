@@ -1,0 +1,42 @@
+{
+ "orct": "0.3",
+ "derived_from": {
+  "url": "https://github.com/majidkabir/carbon-cost",
+  "commit": "f0813b5076b24f760af17c8f050874354ce9dba5"
+ },
+ "datasets": [
+  {
+   "id": "carbon-cost/fr/2026-02-01",
+   "scheme": "fr",
+   "country": "FR",
+   "file": "fr/fr-2026-02-01.orct.json",
+   "name": "French motorway tolls",
+   "valid_from": "2026-02-01",
+   "valid_to": "2026-04-30",
+   "sha256": "2c3e6403676a41579926c94134883e84a37c8524e40480182ed13c482bc6a067",
+   "coverage": "partial"
+  },
+  {
+   "id": "carbon-cost/fr/2026-05-01",
+   "scheme": "fr",
+   "country": "FR",
+   "file": "fr/fr-2026-05-01.orct.json",
+   "name": "French motorway tolls",
+   "valid_from": "2026-05-01",
+   "valid_to": "2026-05-31",
+   "sha256": "fc14d054ef68b1a799127ee96ac407f4424790b0b1a0f86cb12f1d3e36797df0",
+   "coverage": "partial"
+  },
+  {
+   "id": "carbon-cost/fr/2026-06-01",
+   "scheme": "fr",
+   "country": "FR",
+   "file": "fr/fr-2026-06-01.orct.json",
+   "name": "French motorway tolls",
+   "valid_from": "2026-06-01",
+   "valid_to": "2027-01-31",
+   "sha256": "02bb2c7785720d3e935330c52c438dcb6bc1e5348ea47d48c25c8b876b2fce6e",
+   "coverage": "partial"
+  }
+ ]
+}

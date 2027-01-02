@@ -1,0 +1,87 @@
+{
+ "orct": "0.3",
+ "dataset": {
+  "id": "carbon-cost/fuelco2-no/2027-01-01",
+  "scheme": {
+   "id": "fuelco2-no",
+   "name": "CO2-avgift on mineral oil",
+   "country": "NO"
+  },
+  "publisher": {
+   "name": "carbon-cost",
+   "role": "third_party",
+   "url": "https://github.com/majidkabir/carbon-cost"
+  },
+  "valid_from": "2027-01-01",
+  "valid_to": "2027-12-31",
+  "currency": "NOK",
+  "timezone": "Europe/Oslo",
+  "license": "MIT",
+  "method": "Stortingets vedtak om CO2-avgift på mineralske produkter (under særavgiftsloven): the CO2-avgift on mineral oil, generell sats, kr 5.13 per litre from 2027-01-01 to 2027-12-31, as the Stortingsvedtak of 14 December 2026 (FOR-2026-12-14-2936, on Lovdata) sets it, read in the committee's recommendation it follows, Innst. 3 S (2026-2027) 10.12.3. The importer or producer pays it and passes it on in the pump price, so a trip pays it where its fuel is bought. Litres are the trip's road fuel as given (diesel_l), or its tank-to-wheel CO2 at 2.67 kg per litre of diesel (EN 16258:2012).",
+  "derived_from": {
+   "url": "https://github.com/majidkabir/carbon-cost",
+   "path": "fuelco2-no-2027-01-01.json"
+  },
+  "required_features": ["type.quantity"]
+ },
+ "sources": [
+  {
+   "id": "s1",
+   "title": "Stortinget: Innst. 3 S (2026-2027) om Skatter og avgifter 2027, 10.12.3: the Stortingsvedtak om CO2-avgift på mineralske produkter for 2027 § 2 as the majority proposed it, adopted on 14 December 2026",
+   "url": "https://www.stortinget.no/globalassets/pdf/innstillinger/stortinget/2026-2027/inns-202627-003s.pdf"
+  },
+  {
+   "id": "s2",
+   "title": "Stortingsvedtak om CO2-avgift på mineralske produkter for 2027 (FOR-2026-12-14-2936), Lovdata",
+   "url": "https://lovdata.no/dokument/STV/forskrift/2026-12-14-2936"
+  }
+ ],
+ "tax": {
+  "basis": "unknown",
+  "note": "carbon-cost states the tax basis in each table's text (dataset.method), not as a field."
+ },
+ "liable_vehicles": {
+  "description": "CO2 from fuel bought in the country",
+  "criteria": {}
+ },
+ "vehicle_class_sets": [
+  {
+   "id": "all",
+   "classes": [
+    {
+     "id": "any",
+     "criteria": {}
+    }
+   ]
+  }
+ ],
+ "charge_objects": [
+  {
+   "id": "country",
+   "type": "jurisdiction",
+   "jurisdiction": {
+    "country": "NO"
+   }
+  }
+ ],
+ "charges": [
+  {
+   "id": "fuel-co2",
+   "name": "CO2-avgift on mineral oil",
+   "type": "quantity",
+   "component": "carbon_price",
+   "unit": "litre",
+   "objects": ["country"],
+   "columns": ["amount"],
+   "rows": [["5.13"]],
+   "sources": ["s1", "s2"],
+   "basis": "transcribed"
+  }
+ ],
+ "coverage": [
+  {
+   "scope": "dataset",
+   "status": "complete"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+                 TRAJEKTNA LINIJA br. 635
+        STARI GRAD (Hvar) - SPLIT i obratno
+     PRIVREMENI RED PLOVIDBE za 2027. godinu
+
+                         IZVANSEZONA
+            01.01. - 05.05. & 04.10. - 31.12.
+     STARI GRAD                                      SPLIT
+                          Svaki dan
+         05:30**               I                 06:00*
+         11:30                 II                08:30**
+         14:30*                III               14:30
+         17:30                 IV                20:30
+ * Plovi radnim danom od 12.04. do 05.05. i od 04.10. do 22.10.
+   (ne plovi subotom, nedjeljom i blagdanom)
+** Ne plovi na blagdane: 25.12. i 26.12.
+
+                        NISKA SEZONA
+            06.05. - 17.06. & 23.08. - 03.10.
+     STARI GRAD                                      SPLIT
+                          Svaki dan
+         05:30                 I                 05:00
+         07:45                 II                08:30
+         11:30                 III               11:00
+         14:00                 IV                14:30
+         17:30                 V                 17:00*
+         20:00*                VI                20:30
+ * Plovi od 05.06. do 17.06. i od 23.08. do 05.09.
+
+
+                        VISOKA SEZONA
+                        18.06. - 22.08.
+     STARI GRAD                                      SPLIT
+                          Svaki dan
+         05:30                 I                 01:30*
+         07:45                 II                05:00
+         11:30                 III               08:30
+         14:00                 IV                11:00
+         17:30                 V                 14:30
+         20:00                 VI                17:00
+         23:00                 VII               20:30
+ * Plovi od 19.06. do 23.08.
+
+
+
+        ● Putovanje u jednom smjeru traje 110 minuta
+           ● Red plovidbe podložan je promjenama
+            ♦ Liniju održava brodar JADROLINIJA
+

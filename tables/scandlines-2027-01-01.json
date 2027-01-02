@@ -1,0 +1,335 @@
+{
+ "country": "DK",
+ "currency": "EUR",
+ "valid_from": "2027-01-01",
+ "valid_to": "2027-12-31",
+ "crossings": true,
+ "ferry": true,
+ "name": "Scandlines' ferries Puttgarden–Rødby and Rostock–Gedser and Øresundslinjen's Helsingør–Helsingborg, trucks",
+ "law": "Scandlines' gross freight tariffs per single crossing, excluding VAT, loaded (Germany–Denmark from 10 m, valid from 2027-01-01; small units to 9 m, valid from 2027-01-01; transit Germany–Sweden North, valid from 2027-01-01), and Øresundslinjen's freight tariff Helsingør–Helsingborg (2027-01-01 to 2027-12-31: trucks to 8 m EUR 93.3, to 13 m EUR 148.9, to 16 m EUR 161.1, to 26 m EUR 172.6); by the truck's length in whole metres up. With the surcharges per commencing metre (at least 7) as from 2027-01-01: Puttgarden–Rødby BAF 1.24 and GIR 0.88, Rostock–Gedser BAF 3.44 and GIR 1.66, Helsingør–Helsingborg energy 1.96 and green 0.45 EUR. Scandlines' ETS surcharge (0.18 and 0.75 EUR per metre) isn't in the fare: carbon-cost prices it as the crossing's EU ETS (ferries/data/ets-surcharges.json). A trip over Puttgarden–Rødby or Rostock–Gedser and Helsingør–Helsingborg pays the transit ticket. Over-length (over 26 m), over-width and over-weight surcharges aren't applied. Ports at OpenStreetMap's ferry terminals, priced where the line goes out on its car ferry line.",
+ "sources": [
+  {
+   "title": "Scandlines Freight: freight tariffs",
+   "url": "https://freight.scandlines.com/freight-conditions/freight-tariffs/"
+  },
+  {
+   "title": "Scandlines Freight: surcharges",
+   "url": "https://freight.scandlines.com/freight-conditions/fuel-surcharges/"
+  },
+  {
+   "title": "OpenStreetMap (Overpass API): ferry lines and terminals",
+   "url": "https://www.openstreetmap.org/"
+  }
+ ],
+ "vehicles": "Trucks over 3.5 t, by length (truck.length_m)",
+ "min_kg": 3501,
+ "tolled_roads": "The ferries Puttgarden–Rødby, Rostock–Gedser and Helsingør–Helsingborg.",
+ "closed_systems": [
+  {
+   "name": "Scandlines and Øresundslinjen: Puttgarden–Rødby / Rostock–Gedser / Helsingør–Helsingborg",
+   "law": "Scandlines' and Øresundslinjen's freight tariffs and surcharges, loaded",
+   "groups": [
+    {
+     "name": "up to 7 m",
+     "min_kg": 3501,
+     "max_length_m": 7
+    },
+    {
+     "name": "7-8 m",
+     "min_kg": 3501,
+     "max_length_m": 8,
+     "min_length_m": 7
+    },
+    {
+     "name": "8-9 m",
+     "min_kg": 3501,
+     "max_length_m": 9,
+     "min_length_m": 8
+    },
+    {
+     "name": "9-10 m",
+     "min_kg": 3501,
+     "max_length_m": 10,
+     "min_length_m": 9
+    },
+    {
+     "name": "10-11 m",
+     "min_kg": 3501,
+     "max_length_m": 11,
+     "min_length_m": 10
+    },
+    {
+     "name": "11-12 m",
+     "min_kg": 3501,
+     "max_length_m": 12,
+     "min_length_m": 11
+    },
+    {
+     "name": "12-13 m",
+     "min_kg": 3501,
+     "max_length_m": 13,
+     "min_length_m": 12
+    },
+    {
+     "name": "13-14 m",
+     "min_kg": 3501,
+     "max_length_m": 14,
+     "min_length_m": 13
+    },
+    {
+     "name": "14-15 m",
+     "min_kg": 3501,
+     "max_length_m": 15,
+     "min_length_m": 14
+    },
+    {
+     "name": "15-16 m",
+     "min_kg": 3501,
+     "max_length_m": 16,
+     "min_length_m": 15
+    },
+    {
+     "name": "16-17 m",
+     "min_kg": 3501,
+     "max_length_m": 17,
+     "min_length_m": 16
+    },
+    {
+     "name": "17-18 m",
+     "min_kg": 3501,
+     "max_length_m": 18,
+     "min_length_m": 17
+    },
+    {
+     "name": "18-19 m",
+     "min_kg": 3501,
+     "max_length_m": 19,
+     "min_length_m": 18
+    },
+    {
+     "name": "19-20 m",
+     "min_kg": 3501,
+     "max_length_m": 20,
+     "min_length_m": 19
+    },
+    {
+     "name": "20-21 m",
+     "min_kg": 3501,
+     "max_length_m": 21,
+     "min_length_m": 20
+    },
+    {
+     "name": "21-22 m",
+     "min_kg": 3501,
+     "max_length_m": 22,
+     "min_length_m": 21
+    },
+    {
+     "name": "22-23 m",
+     "min_kg": 3501,
+     "max_length_m": 23,
+     "min_length_m": 22
+    },
+    {
+     "name": "23-24 m",
+     "min_kg": 3501,
+     "max_length_m": 24,
+     "min_length_m": 23
+    },
+    {
+     "name": "24-25 m",
+     "min_kg": 3501,
+     "max_length_m": 25,
+     "min_length_m": 24
+    },
+    {
+     "name": "25-26 m",
+     "min_kg": 3501,
+     "max_length_m": 26,
+     "min_length_m": 25
+    }
+   ],
+   "stations": [
+    {
+     "name": "Gedser",
+     "points": [
+      {
+       "name": "Gedser port, 0.5 km out on the line to Rostock (OSM way 1349018822)",
+       "lat": 54.569509,
+       "lon": 11.927163
+      }
+     ]
+    },
+    {
+     "name": "Helsingborg",
+     "points": [
+      {
+       "name": "Helsingborg port, 0.5 km out on the line to Helsingør (OSM way 4066778)",
+       "lat": 56.040775,
+       "lon": 12.685027
+      }
+     ]
+    },
+    {
+     "name": "Helsingør",
+     "points": [
+      {
+       "name": "Helsingør port, 0.5 km out on the line to Helsingborg (OSM way 4066778)",
+       "lat": 56.034108,
+       "lon": 12.623761
+      },
+      {
+       "name": "Helsingør port, 0.5 km out on the line to Helsingborg (OSM way 1476699074)",
+       "lat": 56.033558,
+       "lon": 12.624016
+      }
+     ]
+    },
+    {
+     "name": "Puttgarden",
+     "points": [
+      {
+       "name": "Puttgarden port, 0.5 km out on the line to Rødby (OSM way 47681503)",
+       "lat": 54.506517,
+       "lon": 11.231603
+      }
+     ]
+    },
+    {
+     "name": "Rostock",
+     "points": [
+      {
+       "name": "Rostock port, 16.5 km out on the line to Gedser (OSM way 1349018822)",
+       "lat": 54.293513,
+       "lon": 12.026699
+      }
+     ]
+    },
+    {
+     "name": "Rødby",
+     "points": [
+      {
+       "name": "Rødby port, 0.5 km out on the line to Puttgarden (OSM way 47681503)",
+       "lat": 54.650674,
+       "lon": 11.34562
+      }
+     ]
+    }
+   ],
+   "station_match_km": 0.15,
+   "prices": {
+    "Puttgarden|Rødby": {
+     "up to 7 m": 124.24,
+     "7-8 m": 126.36,
+     "8-9 m": 128.48,
+     "9-10 m": 180.4,
+     "10-11 m": 199.52,
+     "11-12 m": 216.34,
+     "12-13 m": 235.56,
+     "13-14 m": 253.58,
+     "14-15 m": 270.6,
+     "15-16 m": 289.62,
+     "16-17 m": 306.64,
+     "17-18 m": 325.76,
+     "18-19 m": 343.88,
+     "19-20 m": 361.8,
+     "20-21 m": 379.92,
+     "21-22 m": 397.94,
+     "22-23 m": 415.86,
+     "23-24 m": 433.98,
+     "24-25 m": 452.0,
+     "25-26 m": 470.02
+    },
+    "Rostock|Gedser": {
+     "up to 7 m": 142.0,
+     "7-8 m": 147.1,
+     "8-9 m": 152.2,
+     "9-10 m": 193.2,
+     "10-11 m": 211.0,
+     "11-12 m": 231.0,
+     "12-13 m": 249.9,
+     "13-14 m": 268.9,
+     "14-15 m": 288.8,
+     "15-16 m": 307.6,
+     "16-17 m": 327.6,
+     "17-18 m": 346.5,
+     "18-19 m": 365.5,
+     "19-20 m": 385.4,
+     "20-21 m": 404.2,
+     "21-22 m": 423.2,
+     "22-23 m": 443.1,
+     "23-24 m": 460.8,
+     "24-25 m": 480.9,
+     "25-26 m": 500.9
+    },
+    "Helsingør|Helsingborg": {
+     "up to 7 m": 110.17,
+     "7-8 m": 112.58,
+     "8-9 m": 170.59,
+     "9-10 m": 173.0,
+     "10-11 m": 175.41,
+     "11-12 m": 177.82,
+     "12-13 m": 180.23,
+     "13-14 m": 194.84,
+     "14-15 m": 197.25,
+     "15-16 m": 199.66,
+     "16-17 m": 213.57,
+     "17-18 m": 215.98,
+     "18-19 m": 218.39,
+     "19-20 m": 220.8,
+     "20-21 m": 223.21,
+     "21-22 m": 225.62,
+     "22-23 m": 228.03,
+     "23-24 m": 230.44,
+     "24-25 m": 232.85,
+     "25-26 m": 235.26
+    },
+    "Puttgarden|Helsingborg": {
+     "up to 7 m": 177.71,
+     "7-8 m": 182.24,
+     "8-9 m": 186.77,
+     "9-10 m": 302.1,
+     "10-11 m": 324.73,
+     "11-12 m": 350.36,
+     "12-13 m": 374.19,
+     "13-14 m": 396.62,
+     "14-15 m": 426.65,
+     "15-16 m": 455.58,
+     "16-17 m": 488.81,
+     "17-18 m": 514.44,
+     "18-19 m": 540.27,
+     "19-20 m": 562.9,
+     "20-21 m": 583.33,
+     "21-22 m": 603.76,
+     "22-23 m": 624.19,
+     "23-24 m": 644.62,
+     "24-25 m": 667.25,
+     "25-26 m": 685.48
+    },
+    "Rostock|Helsingborg": {
+     "up to 7 m": 193.37,
+     "7-8 m": 200.88,
+     "8-9 m": 208.39,
+     "9-10 m": 321.3,
+     "10-11 m": 346.91,
+     "11-12 m": 373.52,
+     "12-13 m": 399.03,
+     "13-14 m": 425.64,
+     "14-15 m": 455.35,
+     "15-16 m": 487.26,
+     "16-17 m": 523.57,
+     "17-18 m": 550.08,
+     "18-19 m": 578.89,
+     "19-20 m": 603.4,
+     "20-21 m": 624.71,
+     "21-22 m": 649.12,
+     "22-23 m": 670.43,
+     "23-24 m": 692.84,
+     "24-25 m": 718.35,
+     "25-26 m": 737.46
+    }
+   }
+  }
+ ],
+ "rows": []
+}
